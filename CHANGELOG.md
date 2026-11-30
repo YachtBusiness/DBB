@@ -4,6 +4,8 @@ Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-i
 
 ## 0.3.46 (30 November 2026)
 
+- Feeds function (deployed 30 Nov 2026, version 7): RSS items with no link and a non-link guid (Buzzsprout podcasts) are no longer dropped. An empty link used to resolve to the feed's own address and fail the own-site check; now such items link to their Buzzsprout episode page (from the enclosure), or the show's site for other hosts, and count as the feed's own. Guid falls back to the enclosure address. Bar Karate Podcast feed added (https://feeds.buzzsprout.com/392416.rss).
+
 - The map filter bar is hidden on pages with no map (D, 30 Nov 2026: on #media it just confuses things): the Media page and the editor dashboard on all screens, and on phones also while a form or task has replaced the map. A `nomap` / `nomapm` class on body, set in render().
 - Media page filter (D, 30 Nov 2026: it didn't seem to work, built when the page was a directory of titles rather than mostly news): Latest from the media is rebuilt from every piece held (about 10 per feed, not just the newest 3 per title), newest first, up to 60; titles match on all their pieces' headlines; the featured title hides while filtering; headings over empty sections hide; Show more hides while filtering.
 

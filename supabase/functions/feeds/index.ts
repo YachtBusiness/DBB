@@ -115,24 +115,38 @@ function parseFeed(xml: string, base: string): Parsed | null {
   if (doc.rss?.channel || doc["rdf:RDF"]) {
     const ch = doc.rss?.channel || doc["rdf:RDF"].channel || {};
     const items = arr(doc.rss?.channel?.item ?? doc["rdf:RDF"]?.item);
+    const own = new Set<Item>();
     for (const it of items) {
-      const url = abs(text(it.link) || (it.guid?.["@_isPermaLink"] !== "false" ? text(it.guid) : ""));
+      // an empty link must stay empty (new URL("", base) would give the feed's own address)
+      const given = (text(it.link) || (it.guid?.["@_isPermaLink"] !== "false" ? text(it.guid) : "")).trim();
+      let url = given ? abs(given) : "";
+      // 30 Nov 2026: some podcast feeds (Buzzsprout: Bar Karate) give items no link and a non-link guid.
+      // Use the host's episode page when it has one, else the show's own site; such items are the feed's own.
+      let noLink = false;
+      if (!url) {
+        const eu = abs(String(attr(it.enclosure, "@_url") || ""));
+        const bz = eu.match(/^https:\/\/www\.buzzsprout\.com\/\d+\/episodes\/\d+/);
+        url = bz ? bz[0] : abs(text(ch.link));
+        noLink = true;
+      }
       const title = cut(plain(text(it.title)), 300);
       const published_at = when(text(it.pubDate) || text(it["dc:date"]) || text(it.published));
       if (!url || !title || !published_at) continue;
       const enc = arr(it.enclosure).find((e: any) => /^(audio|video)\//.test(String(e?.["@_type"] || "")));
       const isYT = /youtube\.com|youtu\.be/.test(url);
-      out.push({
-        guid: cut(text(it.guid) || url, 500), url, title,
+      const item: Item = {
+        guid: cut(text(it.guid) || String(attr(it.enclosure, "@_url") || "") || url, 500), url, title,
         snippet: cut(boiler(plain(text(it.description) || text(it["itunes:summary"]) || text(it["content:encoded"]))), 220),
         published_at,
         kind: enc ? (String(enc["@_type"]).startsWith("video") ? "video" : "episode") : isYT ? "video" : "article",
         duration_s: enc || isYT ? duration(it["itunes:duration"]) : null,
         image_url: feedImage(it),
-      });
+      };
+      out.push(item);
+      if (noLink) own.add(item);
     }
     const site = domain(text(ch.link));
-    return { title: cut(plain(text(ch.title)), 200), items: site ? out.filter((i) => domain(i.url) === site) : out };
+    return { title: cut(plain(text(ch.title)), 200), items: site ? out.filter((i) => own.has(i) || domain(i.url) === site) : out };
   }
   if (doc.feed) {
     const f = doc.feed;
