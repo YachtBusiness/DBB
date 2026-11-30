@@ -2,6 +2,14 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.3.47 (30 November 2026)
+
+News and Media told apart (D, 30 Nov 2026: one is curated business news, the other wider aggregated coverage; keep the Media page and the stories' mechanics as they are, change the wording).
+- The News page (#yacht-racing-news) is titled Yacht racing news, in two labelled parts: Business news (the editors' stories, unchanged: tagging, Featured, Add a story, plain page and RSS) and From the media (the newest 10 pieces from the outlets' feeds, at most 2 a title, marked as not checked by the editors, with More on the Media page). Feed items load only when the page opens.
+- A story list filtered to an entry reads "Business news tagged with …".
+- Overview: In the news says it's business news picked by the editors.
+- /news plain page: intro says business news curated by the editors.
+
 ## 0.3.46 (30 November 2026)
 
 - Feeds function (deployed 30 Nov 2026, version 7): RSS items with no link and a non-link guid (Buzzsprout podcasts) are no longer dropped. An empty link used to resolve to the feed's own address and fail the own-site check; now such items link to their Buzzsprout episode page (from the enclosure), or the show's site for other hosts, and count as the feed's own. Guid falls back to the enclosure address. Bar Karate Podcast feed added (https://feeds.buzzsprout.com/392416.rss).

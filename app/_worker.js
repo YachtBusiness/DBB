@@ -66,7 +66,7 @@ ${ents ? `<p class="t">In the book: ${ents}</p>` : ''}</article></li>`;
 ${STYLE}</head><body>
 <header><a href="${APP}"><div class="b">The Dark Blue Book</div><p>The who’s who of yacht racing</p></a></header>
 <main><h1>Yacht racing news</h1>
-<p class="n">Stories about the people, teams, clubs, organisations and events in The Dark Blue Book, newest first. ${list.length} ${list.length === 1 ? 'story' : 'stories'}.</p>
+<p class="n">Business news curated by the editors: the deals, appointments, sponsorships and moves that matter to the business of yacht racing, each linked to the people, teams, clubs, organisations and events in The Dark Blue Book. Newest first. ${list.length} ${list.length === 1 ? 'story' : 'stories'}.</p>
 <p><a class="app" href="${APP}#yacht-racing-news">Open in the app</a><a class="app" href="${APP}news.xml">RSS feed</a></p>
 <ol>
 ${items || '<li>No stories yet.</li>'}

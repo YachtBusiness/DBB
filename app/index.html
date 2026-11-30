@@ -323,7 +323,7 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 <noscript><p style="padding:12px 20px;margin:0;background:#fff3cd;color:#12264d">The map needs JavaScript. You can still read the <a href="/news">yacht racing news</a> or the <a href="/privacy">privacy notice</a>.</p></noscript>
 <div class="offbar" id="offbar" hidden role="status"></div>
 <header class="top">
-  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.3.46</a></span></div>
+  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.3.47</a></span></div>
   <nav class="topnav" aria-label="Sections"><button type="button" data-cal="1">Calendar</button><button type="button" data-allnews="1">News</button><button type="button" data-jobs="1">Jobs</button><button type="button" data-media="1">Media</button><button type="button" data-dashboard="1" hidden>Dashboard</button></nav>
   <div class="join"><button type="button" class="apply" data-join="1">Join</button><button type="button" class="acct" data-acct="1" aria-haspopup="true" aria-expanded="false">Sign in</button><span class="offlab" id="offlab" hidden>Offline</span>
     <nav class="menu umenu" id="umenu" hidden aria-label="Your account"><small class="uwho" id="uwho"></small><button type="button" class="acct" data-uprofile="1">Your profile</button><button type="button" class="acct" data-upoints="1" hidden>Points <span class="n"></span></button><button type="button" class="acct" data-invite="1" hidden>Invite people</button><button type="button" class="acct" data-usignout="1">Sign out</button></nav></div>
@@ -501,7 +501,7 @@ function featured(){
     ${group('spon','Partners',8)}${group('ppl','People',6)}</section>`}
 function inTheNews(){
   const items=newsItems(),r=items.filter(n=>n.featured);if(!items.length)return'';
-  return`<section><h3><b style="border-color:var(--c-own)"></b>In the news</h3>${r.length?`<ul class="rel">${r.map(n=>newsRow(n,false)).join('')}</ul>`:''}
+  return`<section><h3><b style="border-color:var(--c-own)"></b>In the news</h3><p class="note">Business news picked by the editors.</p>${r.length?`<ul class="rel">${r.map(n=>newsRow(n,false)).join('')}</ul>`:''}
     <div class="acts"><button type="button" class="btn" data-allnews="1">All news</button></div></section>`}
 
 /* ---------- deep links ---------- */
@@ -1752,10 +1752,21 @@ function newsRow(n,tick){const host=newsHost(n.url),d=newsDay(n.date);
   return`<li><div class="rl"><a class="nhead" href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title||host||'Read the story')} ↗</a></div>
     <div class="meta">${d?`<span>${esc(d)}</span>`:''}${host?`<span>${esc(host)}</span>`:''}${n.ents.map(e=>`<button type="button" class="ent" data-go="${esc(e.id)}">${esc(e.name)}</button>`).join('')}${tick&&canEdit?`<button type="button" class="linky" data-news="${esc(n.id)}">Edit</button><label class="ftick"><input type="checkbox" data-nfeat="${esc(n.id)}"${n.featured?' checked':''}> Featured</label>`:''}</div></li>`}
 function listNews(){const f=newsFor&&E.get(newsFor),r=newsItems().filter(n=>!f||n.ents.some(x=>x.id===f.id));
-  panel.innerHTML=`<div><h2>${f?'News: '+esc(f.name):'All news'}</h2><p class="note">${f?`Stories tagged with ${esc(f.name)}, newest first.`:'Stories about people and organisations in the book, newest first. Select a name to see the entry. Also as a <a href="/news" target="_blank" rel="noopener">plain page</a> and an <a href="/news.xml" target="_blank" rel="noopener">RSS feed</a>.'}</p>${canEdit&&!f?'<p class="note">Editors: tick Featured to show a story under In the news on the overview.</p>':''}</div>
+  /* 0.3.47 (D, 30 Nov 2026): one News page, two kinds of news. Business news is curated by the editors (stories, unchanged);
+     From the media is the wider coverage from the outlets' feeds (as on the Media page, newest 10, at most 2 a title) */
+  let mediaHtml='';
+  if(!f){if(MEDIA_ITEMS===null){loadMediaItems().then(()=>{if(mode==='allnews'&&!newsFor)render()});mediaHtml='<p class="note">Loading the latest from the media…</p>'}
+    else{const outlets=[...E.values()].filter(isMediaOrg);
+      const river=outlets.flatMap(o=>piecesOf(o).slice(0,2).map(p=>({...p,o}))).sort((a,b)=>(b.ts||'').localeCompare(a.ts||'')).slice(0,10);
+      mediaHtml=river.length?`<ul class="rel">${river.map(p=>`<li class="mrow">${mthumb(p,p.o)}<div class="mtext"><div class="rl"><a class="nhead" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)} ↗</a></div><div class="meta"><button type="button" class="ent" data-go="${esc(p.o.id)}">${esc(p.o.name)}</button>${ITEM_KIND[p.kind]?`<span class="role">${esc(ITEM_KIND[p.kind])}</span>`:''}${p.date?`<span>${esc(newsDay(p.date))}</span>`:''}${p.dur?`<span>${esc(durLabel(p.dur))}</span>`:''}</div></div></li>`).join('')}</ul>`:'<p class="note">Nothing from the media just now.</p>'}
+    mediaHtml=`<h3 class="mhead">From the media</h3><p class="note">Wider yacht racing coverage: the newest articles, episodes and videos from the outlets’ own feeds, updated every hour. Not checked by the editors.</p>${mediaHtml}<div class="acts"><button type="button" class="btn" data-media="1">More on the Media page</button></div>`}
+  panel.innerHTML=`<div><h2>${f?'News: '+esc(f.name):'Yacht racing news'}</h2><p class="note">${f?`Business news tagged with ${esc(f.name)}, newest first.`:'Business news picked by the editors, then the latest from the yacht racing media.'}</p></div>
     ${msg?`<div class="msg">${esc(msg)}</div>`:''}
+    ${f?'':`<h3 class="mhead">Business news</h3><p class="note">Curated by the editors: the deals, appointments, sponsorships and moves that matter to the business of yacht racing, each linked to the people and organisations in the book. Select a name to see the entry. Also as a <a href="/news" target="_blank" rel="noopener">plain page</a> and an <a href="/news.xml" target="_blank" rel="noopener">RSS feed</a>.</p>`}
+    ${canEdit&&!f?'<p class="note">Editors: tick Featured to show a story under In the news on the overview.</p>':''}
     ${canEdit?`<div class="acts"><button type="button" class="btn go" data-news="new"${f?` data-for="${esc(f.id)}"`:''}>Add a story</button></div>`:''}
     ${r.length?`<ul class="rel">${r.map(n=>newsRow(n,true)).join('')}</ul>`:'<p class="note">No stories yet.</p>'}
+    ${mediaHtml}
     <div class="acts">${f?`<button type="button" class="btn" data-go="${esc(f.id)}">Back to ${esc(f.name)}</button><button type="button" class="btn" data-newsall="1">All news</button>`:`<button type="button" class="btn" data-newscopy="1">Copy link</button><button type="button" class="btn" data-cancel="1">Back to the map</button>`}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-allnews]');if(!b)return;const m=document.getElementById('menu');if(m)m.hidden=true;sel=null;editing=null;newsFor=null;mode='allnews';msg='';paint();render();showPanel();syncHash()});
 panel.addEventListener('change',async e=>{const c=e.target.closest('[data-nfeat]');if(!c||!canEdit)return;const id=c.dataset.nfeat,on=c.checked;c.disabled=true;
@@ -2179,6 +2190,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'0.3.47',d:'2026-11-30',t:'News: business news and the wider media',i:['The News page now shows two kinds of news, clearly labelled. Business news is picked by the editors: the deals, appointments, sponsorships and moves that matter to the business of yacht racing, each linked to the people and organisations in the book. Under it, From the media brings the newest articles, episodes and videos from the yacht racing outlets’ own feeds, with a link to the Media page for more.']},
  {v:'0.3.46',d:'2026-11-30',t:'No map filters where there’s no map',i:['The map filters no longer show on pages without a map, such as the Media page and the dashboard. On phones the Filters button also hides while a form is open.','The filter on the Media page now searches every recent headline from the outlets’ feeds, not just the newest few on show, and the page tidies itself while you filter: the featured title and any empty sections step aside.']},
  {v:'0.3.45',d:'2026-11-28',t:'The Media page reworked',i:['The Media page now pulls in the newest articles, episodes and videos straight from the outlets’ own feeds, updated every hour: the headline, date and a short snippet, each linking through to the outlet.','Everything new from every title in one list, newest first, and a card for each title with its latest three pieces. The most recently active titles come first.','Each piece shows its picture, and a featured title leads the page.','The page uses the full width. See media on the map opens the map’s Media view.']},
  {v:'0.3.44',d:'2026-11-18',t:'Faster sign-in on slow connections',i:['The app checks whether you’re signed in at the same time as it loads the map, instead of afterwards, so your account and what you can see appear sooner. On a device you’ve used before, your name shows in the top bar straight away.']},
