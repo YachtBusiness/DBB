@@ -55,7 +55,7 @@ ul.mspotgrid{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template
 @media (max-width:860px){.mthumb{width:104px}.mthumb span{font-size:11.5px}.mthumb.sm{width:88px}ul.mspotgrid{grid-template-columns:1fr 1fr;gap:12px}ul.mspotgrid .snip{display:none}}
 .mspot{border:2px solid var(--navy);border-radius:10px;padding:16px 18px;background:var(--surface);display:flex;flex-direction:column;gap:8px}.mspot h3{margin:0;background:none;border:0;padding:0;font-family:Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:0;text-transform:none}.mspot h3 .ent{font:inherit;font-weight:600}.mspot .note{margin:0}.mspot ul.rel{margin-top:4px}.mcard.spot{border:2px solid var(--navy)}
 main.wide aside>*{max-width:none}main.wide aside>.mfilter{max-width:720px}main.wide .chart{display:none}
-@media (min-width:861px){main.wide{grid-template-columns:1fr}}@media (max-width:860px){main.wide aside{display:flex}}
+@media (min-width:861px){main.wide{grid-template-columns:1fr}}body.nomap .filters,body.nomap .filters-btn{display:none!important}@media (max-width:860px){body.nomapm .filters,body.nomapm .filters-btn{display:none!important}}@media (max-width:860px){main.wide aside{display:flex}}
 ul.mgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:861px){ul.mgrid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start}}
 .mcard{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--surface);display:flex;flex-direction:column;gap:8px}.mcard .meta{flex-wrap:wrap}
 ol.mlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}ol.mlist li{display:flex;flex-direction:column;font-size:13.5px;line-height:1.35}ol.mlist a{color:var(--ink);font-weight:600;overflow-wrap:anywhere}ol.mlist span{font-size:12px;color:var(--muted)}.mquiet{margin:0;font-size:12.5px;color:var(--muted)}
@@ -323,7 +323,7 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 <noscript><p style="padding:12px 20px;margin:0;background:#fff3cd;color:#12264d">The map needs JavaScript. You can still read the <a href="/news">yacht racing news</a> or the <a href="/privacy">privacy notice</a>.</p></noscript>
 <div class="offbar" id="offbar" hidden role="status"></div>
 <header class="top">
-  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.3.45</a></span></div>
+  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.3.46</a></span></div>
   <nav class="topnav" aria-label="Sections"><button type="button" data-cal="1">Calendar</button><button type="button" data-allnews="1">News</button><button type="button" data-jobs="1">Jobs</button><button type="button" data-media="1">Media</button><button type="button" data-dashboard="1" hidden>Dashboard</button></nav>
   <div class="join"><button type="button" class="apply" data-join="1">Join</button><button type="button" class="acct" data-acct="1" aria-haspopup="true" aria-expanded="false">Sign in</button><span class="offlab" id="offlab" hidden>Offline</span>
     <nav class="menu umenu" id="umenu" hidden aria-label="Your account"><small class="uwho" id="uwho"></small><button type="button" class="acct" data-uprofile="1">Your profile</button><button type="button" class="acct" data-upoints="1" hidden>Points <span class="n"></span></button><button type="button" class="acct" data-invite="1" hidden>Invite people</button><button type="button" class="acct" data-usignout="1">Sign out</button></nav></div>
@@ -549,6 +549,9 @@ function render(){navMark();
   const mainEl=document.querySelector('main');if(mainEl)mainEl.classList.toggle('task',mode!=='view');if(mainEl)mainEl.classList.toggle('dash',mode==='dashboard');
   /* 0.3.45: the Media page uses the full width, with no map (See media on the map opens the Media lens) */
   if(mainEl)mainEl.classList.toggle('wide',mode==='view'&&!!sel&&!!E.get(sel)&&E.get(sel).type==='group');
+  /* 0.3.46: no map on screen (Media page, dashboard; on phones also forms and tasks), so no map filters either */
+  {const noMap=!!mainEl&&(mainEl.classList.contains('wide')||mainEl.classList.contains('dash'));document.body.classList.toggle('nomap',noMap);document.body.classList.toggle('nomapm',noMap||mode!=='view');
+   if(noMap||mode!=='view'){const t=document.querySelector('.top.showf');if(t){t.classList.remove('showf');const b=document.getElementById('filtersBtn');if(b)b.setAttribute('aria-expanded','false')}}}
   if(mode==='entity')return formEntity();
   if(mode==='link')return formLink();
   if(mode==='signin')return formSignin();
@@ -2164,6 +2167,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'0.3.46',d:'2026-11-30',t:'No map filters where there’s no map',i:['The map filters no longer show on pages without a map, such as the Media page and the dashboard. On phones the Filters button also hides while a form is open.']},
  {v:'0.3.45',d:'2026-11-28',t:'The Media page reworked',i:['The Media page now pulls in the newest articles, episodes and videos straight from the outlets’ own feeds, updated every hour: the headline, date and a short snippet, each linking through to the outlet.','Everything new from every title in one list, newest first, and a card for each title with its latest three pieces. The most recently active titles come first.','Each piece shows its picture, and a featured title leads the page.','The page uses the full width. See media on the map opens the map’s Media view.']},
  {v:'0.3.44',d:'2026-11-18',t:'Faster sign-in on slow connections',i:['The app checks whether you’re signed in at the same time as it loads the map, instead of afterwards, so your account and what you can see appear sooner. On a device you’ve used before, your name shows in the top bar straight away.']},
  {v:'0.3.43',d:'2026-11-18',t:'Jobs from teams and clubs',i:['Teams and clubs can now list jobs too, not just organisations. Members see a team’s or club’s open jobs on its entry.']},

@@ -2,6 +2,10 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.3.46 (30 November 2026)
+
+- The map filter bar is hidden on pages with no map (D, 30 Nov 2026: on #media it just confuses things): the Media page and the editor dashboard on all screens, and on phones also while a form or task has replaced the map. A `nomap` / `nomapm` class on body, set in render().
+
 ## 0.3.45 (28 November 2026)
 
 The Media page reworked (D, 28 Nov 2026: the map matters less on this page; go "upstream" and pull in the outlets' own feeds).
