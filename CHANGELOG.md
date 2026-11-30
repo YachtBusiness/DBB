@@ -5,6 +5,7 @@ Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-i
 ## 0.3.46 (30 November 2026)
 
 - The map filter bar is hidden on pages with no map (D, 30 Nov 2026: on #media it just confuses things): the Media page and the editor dashboard on all screens, and on phones also while a form or task has replaced the map. A `nomap` / `nomapm` class on body, set in render().
+- Media page filter (D, 30 Nov 2026: it didn't seem to work, built when the page was a directory of titles rather than mostly news): Latest from the media is rebuilt from every piece held (about 10 per feed, not just the newest 3 per title), newest first, up to 60; titles match on all their pieces' headlines; the featured title hides while filtering; headings over empty sections hide; Show more hides while filtering.
 
 ## 0.3.45 (28 November 2026)
 

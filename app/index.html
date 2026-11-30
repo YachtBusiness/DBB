@@ -1836,7 +1836,7 @@ async function start(){paintAcctEarly();
 const MEDIA_ID='media',MEDIA_HASH='yacht-racing-media';
 const MEDIA_TAGS={website:'Website',youtube:'YouTube channel',podcast:'Podcast',magazine:'Magazine',newsletter:'Newsletter',tv:'TV and video','production company':'Production company',publisher:'Publisher',photographer:'Photographer',agency:'Agency',social:'Social media',other:'Other'};
 const isMediaOrg=e=>e&&e.type==='org'&&e.sectors.includes('media');
-let mediaQ='',mediaTag='';
+let mediaQ='',mediaTag='',mediaRiver=null;
 function listMedia(){
   const cur=L.filter(l=>E.has(l.from)&&E.has(l.to)&&!ended(l));
   const other=(l,id)=>E.get(l.from===id?l.to:l.from);
@@ -1848,7 +1848,7 @@ function listMedia(){
   const outletRow=o=>{const mine=cur.filter(l=>l.from===o.id||l.to===o.id),ppl=mine.filter(l=>other(l,o.id).type==='person'),rest=mine.filter(l=>!['person','group'].includes(other(l,o.id).type));
     ppl.forEach(l=>add(other(l,o.id),l.role,o));
     const pcs=piecesOf(o).slice(0,3);
-    const tags=o.mediaTags||[];const q=[o.name,...tags.map(t=>MEDIA_TAGS[t]||t),...pcs.map(p=>p.title),...ppl.map(l=>other(l,o.id).name+' '+l.role),...rest.map(l=>other(l,o.id).name+' '+l.role)].join(' ').toLowerCase();
+    const tags=o.mediaTags||[];const q=[o.name,...tags.map(t=>MEDIA_TAGS[t]||t),...piecesOf(o).map(p=>p.title),...ppl.map(l=>other(l,o.id).name+' '+l.role),...rest.map(l=>other(l,o.id).name+' '+l.role)].join(' ').toLowerCase();
     const lt=pcs.length?`<ol class="mlist">${pcs.map(p=>`<li><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)} ↗</a><span>${[p.date?newsDay(p.date):'',ITEM_KIND[p.kind]||''].filter(Boolean).map(esc).join(' · ')}</span></li>`).join('')}</ol>`:'<p class="mquiet">Nothing recent listed.</p>';
     const pic=pcs.find(p=>p.img)||(o.logo?pcs[0]:null);
     return`<li class="mcard${o===spot?' spot':''}" data-q="${esc(q)}" data-tags="${esc(tags.join('|'))}">${pic?mthumb(pic,o,'banner'):''}<div class="rl">${go(o)}${tags.map(t=>`<span class="mtag">${esc(MEDIA_TAGS[t]||t)}</span>`).join('')}</div>${lt}
@@ -1876,7 +1876,9 @@ function listMedia(){
   // everything new, all titles together, newest first
   // at most 3 a title, so a busy day at one doesn't fill the list
   const river=outlets.flatMap(o=>piecesOf(o).slice(0,3).map(p=>({...p,o}))).sort((a,b)=>(b.ts||'').localeCompare(a.ts||'')).slice(0,60);
-  const riverRows=river.map(p=>`<li class="mrow" data-q="${esc((p.o.name+' '+p.title+' '+(p.snippet||'')).toLowerCase())}">${mthumb(p,p.o)}<div class="mtext"><div class="rl"><a class="nhead" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)} ↗</a></div>${p.snippet?`<p class="snip">${esc(p.snippet)}</p>`:''}<div class="meta">${go(p.o)}${ITEM_KIND[p.kind]?`<span class="role">${esc(ITEM_KIND[p.kind])}</span>`:''}${p.date?`<span>${esc(newsDay(p.date))}</span>`:''}${p.dur?`<span>${esc(durLabel(p.dur))}</span>`:''}</div></div></li>`);
+  const riverRow=p=>`<li class="mrow" data-q="${esc((p.o.name+' '+p.title+' '+(p.snippet||'')).toLowerCase())}">${mthumb(p,p.o)}<div class="mtext"><div class="rl"><a class="nhead" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)} ↗</a></div>${p.snippet?`<p class="snip">${esc(p.snippet)}</p>`:''}<div class="meta">${go(p.o)}${ITEM_KIND[p.kind]?`<span class="role">${esc(ITEM_KIND[p.kind])}</span>`:''}${p.date?`<span>${esc(newsDay(p.date))}</span>`:''}${p.dur?`<span>${esc(durLabel(p.dur))}</span>`:''}</div></div></li>`,riverRows=river.map(riverRow);
+  /* 0.3.46: the filter searches every piece held (about 10 per feed), not only the newest shown */
+  mediaRiver={all:outlets.flatMap(o=>piecesOf(o).map(p=>({...p,o}))).sort((a,b)=>(b.ts||'').localeCompare(a.ts||'')),row:riverRow,def:riverRows.join('')};
   // until the feeds have loaded, say so rather than show only the pieces set by hand (which can be weeks old)
   const riverHtml=MEDIA_ITEMS===null?'<h3 class="mhead">Latest from the media</h3><p class="note">Loading the latest from the media…</p>':riverRows.length?`<h3 class="mhead">Latest from the media</h3><section class="msec mriver${mediaMore?'':' short'}"><h3>Newest first <span class="cnt">${riverRows.length}</span></h3><ul class="rel">${riverRows.join('')}</ul>${riverRows.length>15?`<div class="acts mmore"><button type="button" class="btn" data-mmore="1">${mediaMore?'Show fewer':'Show more'}</button></div>`:''}</section>`:(MEDIA_ITEMS===null?'<p class="note">Loading the latest from the media…</p>':'');
   const tagCount=t=>outlets.filter(o=>(o.mediaTags||[]).includes(t)).length+(t==='photographer'?free.length:0);
@@ -1902,8 +1904,18 @@ function listMedia(){
   if(canEdit&&MEDIA_FEEDS===null)loadMediaFeeds().then(()=>{if(mode==='view'&&sel===MEDIA_ID)render()});
   mediaFilter()}
 function mediaFilter(){const q=mediaQ.trim().toLowerCase();let any=false;
-  const rv=document.querySelector('.mriver');if(rv)rv.classList.toggle('short',!q&&!mediaMore);
-  document.querySelectorAll('.msec').forEach(s=>{let n=0;s.querySelectorAll('li[data-q]').forEach(li=>{const ok=(!q||li.dataset.q.includes(q))&&(!mediaTag||li.dataset.tags===undefined||li.dataset.tags.split('|').includes(mediaTag));li.hidden=!ok;if(ok)n++});s.hidden=!n;if(n)any=true});
+  /* 0.3.46: the newest-first list is rebuilt from every piece when filtering, newest first; the featured title steps aside; empty headings hide */
+  const rv=document.querySelector('.mriver');
+  if(rv&&mediaRiver){const ul=rv.querySelector('ul.rel'),cnt=rv.querySelector('h3 .cnt'),mm=rv.querySelector('.mmore');
+    const hit=q?mediaRiver.all.filter(p=>(p.o.name+' '+p.title+' '+(p.snippet||'')).toLowerCase().includes(q)).slice(0,60):null;
+    if(ul)ul.innerHTML=hit?hit.map(mediaRiver.row).join(''):mediaRiver.def;
+    if(cnt)cnt.textContent=hit?hit.length:ul?ul.children.length:'';
+    if(mm)mm.hidden=!!q;rv.classList.toggle('short',!q&&!mediaMore);rv.hidden=!!hit&&!hit.length;if(!rv.hidden)any=true}
+  const sp=document.querySelector('.mspot');if(sp)sp.hidden=!!q;
+  document.querySelectorAll('.msec:not(.mriver)').forEach(s=>{let n=0;s.querySelectorAll('li[data-q]').forEach(li=>{const ok=(!q||li.dataset.q.includes(q))&&(!mediaTag||li.dataset.tags===undefined||li.dataset.tags.split('|').includes(mediaTag));li.hidden=!ok;if(ok)n++});s.hidden=!n;if(n)any=true});
+  document.querySelectorAll('h3.mhead').forEach(h=>{let el=h.nextElementSibling,show=false,seen=false;
+    while(el&&!(el.matches('h3.mhead')||el.id==='media-none')){if(el.matches('section,.mchips')){if(el.matches('section'))seen=true;if(el.matches('section')&&!el.hidden)show=true}else if(el.matches('p.note'))show=true;el=el.nextElementSibling}
+    h.hidden=seen&&!show});
   const none=document.getElementById('media-none');if(none)none.hidden=any}
 panel.addEventListener('input',e=>{if(e.target.id!=='media-q')return;mediaQ=e.target.value;mediaFilter()});
 panel.addEventListener('click',e=>{const b=e.target.closest('[data-mtag]');if(!b)return;mediaTag=b.dataset.mtag;document.querySelectorAll('.mchip').forEach(x=>x===b?x.setAttribute('aria-pressed','true'):x.removeAttribute('aria-pressed'));mediaFilter()});
@@ -2167,7 +2179,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
- {v:'0.3.46',d:'2026-11-30',t:'No map filters where there’s no map',i:['The map filters no longer show on pages without a map, such as the Media page and the dashboard. On phones the Filters button also hides while a form is open.']},
+ {v:'0.3.46',d:'2026-11-30',t:'No map filters where there’s no map',i:['The map filters no longer show on pages without a map, such as the Media page and the dashboard. On phones the Filters button also hides while a form is open.','The filter on the Media page now searches every recent headline from the outlets’ feeds, not just the newest few on show, and the page tidies itself while you filter: the featured title and any empty sections step aside.']},
  {v:'0.3.45',d:'2026-11-28',t:'The Media page reworked',i:['The Media page now pulls in the newest articles, episodes and videos straight from the outlets’ own feeds, updated every hour: the headline, date and a short snippet, each linking through to the outlet.','Everything new from every title in one list, newest first, and a card for each title with its latest three pieces. The most recently active titles come first.','Each piece shows its picture, and a featured title leads the page.','The page uses the full width. See media on the map opens the map’s Media view.']},
  {v:'0.3.44',d:'2026-11-18',t:'Faster sign-in on slow connections',i:['The app checks whether you’re signed in at the same time as it loads the map, instead of afterwards, so your account and what you can see appear sooner. On a device you’ve used before, your name shows in the top bar straight away.']},
  {v:'0.3.43',d:'2026-11-18',t:'Jobs from teams and clubs',i:['Teams and clubs can now list jobs too, not just organisations. Members see a team’s or club’s open jobs on its entry.']},
