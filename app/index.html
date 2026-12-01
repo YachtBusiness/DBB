@@ -54,7 +54,7 @@ ul.rel li.mrow,.nitem.mrow{display:flex;gap:14px;align-items:flex-start}.mrow .m
 ul.mspotgrid{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}ul.mspotgrid li{display:flex;flex-direction:column;gap:6px;min-width:0}ul.mspotgrid .snip{margin:0}
 @media (max-width:860px){.mthumb{width:104px}.mthumb span{font-size:11.5px}.mthumb.sm{width:88px}ul.mspotgrid{grid-template-columns:1fr 1fr;gap:12px}ul.mspotgrid .snip{display:none}}
 .mspot{border:2px solid var(--navy);border-radius:10px;padding:16px 18px;background:var(--surface);display:flex;flex-direction:column;gap:8px}.mspot h3{margin:0;background:none;border:0;padding:0;font-family:Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:0;text-transform:none}.mspot h3 .ent{font:inherit;font-weight:600}.mspot .note{margin:0}.mspot ul.rel{margin-top:4px}.mcard.spot{border:2px solid var(--navy)}
-.about ul.rel li>p{margin:0 0 4px}.about form.aboutf{margin-top:8px}.afoot{margin-top:18px;font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:6px;align-items:flex-start}.afoot .linky{font-size:12.5px}.achg summary{cursor:pointer;color:var(--muted)}.achg summary::marker{content:'+ '}.achg[open] summary::marker{content:'\2212  '}.achg ul.rel{margin-top:6px}.achg ul.rel li p.note{margin:2px 0 0}main.wide aside>*{max-width:none}main.wide aside>.mfilter{max-width:720px}main.wide .chart{display:none}
+.about ul.rel li>p{margin:0 0 4px}.about form.aboutf{margin-top:8px}.afoot{margin-top:18px;font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:6px;align-items:flex-start}.afoot .linky{font-size:12.5px}.achg summary{cursor:pointer;color:var(--muted)}.achg summary::marker{content:'+ '}.achg[open] summary::marker{content:'\2212  '}.achg ul.rel{margin-top:6px}.achg ul.rel li p.note{margin:2px 0 0}.notefab{position:fixed;right:18px;bottom:18px;z-index:30;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:11px 18px;font:inherit;font-weight:600;font-size:14px;box-shadow:0 2px 8px rgb(0 0 0/.25);cursor:pointer}.notefab:hover{filter:brightness(1.15)}@media (max-width:860px){.notefab{right:12px;bottom:12px;padding:10px 16px}}.noteit .rl{display:flex;gap:10px;align-items:flex-start}.noteit .ntext{flex:1;min-width:0}.noteit .ntext p{margin:2px 0 0;white-space:pre-wrap}.noteit.done .ntext{opacity:.6;text-decoration:line-through}.ntick input{width:18px;height:18px;margin-top:2px}.due{font-weight:600}.due.over{color:#b3261e}label.tick{display:flex;gap:8px;align-items:center}label.tick input{width:auto;height:auto}main.wide aside>*{max-width:none}main.wide aside>.mfilter{max-width:720px}main.wide .chart{display:none}
 @media (min-width:861px){main.wide{grid-template-columns:1fr}}body.nomap .filters,body.nomap .filters-btn{display:none!important}@media (max-width:860px){body.nomapm .filters,body.nomapm .filters-btn{display:none!important}}@media (max-width:860px){main.wide aside{display:flex}}
 ul.mgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:861px){ul.mgrid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start}}
 .mcard{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--surface);display:flex;flex-direction:column;gap:8px}.mcard .meta{flex-wrap:wrap}
@@ -323,10 +323,10 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 <noscript><p style="padding:12px 20px;margin:0;background:#fff3cd;color:#12264d">The map needs JavaScript. You can still read the <a href="/news">yacht racing news</a> or the <a href="/privacy">privacy notice</a>.</p></noscript>
 <div class="offbar" id="offbar" hidden role="status"></div>
 <header class="top">
-  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.3.48</a></span></div>
+  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.3.49</a></span></div>
   <nav class="topnav" aria-label="Sections"><button type="button" data-cal="1">Calendar</button><button type="button" data-allnews="1">News</button><button type="button" data-jobs="1">Jobs</button><button type="button" data-media="1">Media</button><button type="button" data-dashboard="1" hidden>Dashboard</button></nav>
   <div class="join"><button type="button" class="apply" data-join="1">Join</button><button type="button" class="acct" data-acct="1" aria-haspopup="true" aria-expanded="false">Sign in</button><span class="offlab" id="offlab" hidden>Offline</span>
-    <nav class="menu umenu" id="umenu" hidden aria-label="Your account"><small class="uwho" id="uwho"></small><button type="button" class="acct" data-uprofile="1">Your profile</button><button type="button" class="acct" data-upoints="1" hidden>Points <span class="n"></span></button><button type="button" class="acct" data-invite="1" hidden>Invite people</button><button type="button" class="acct" data-usignout="1">Sign out</button></nav></div>
+    <nav class="menu umenu" id="umenu" hidden aria-label="Your account"><small class="uwho" id="uwho"></small><button type="button" class="acct" data-uprofile="1">Your profile</button><button type="button" class="acct" data-upoints="1" hidden>Points <span class="n"></span></button><button type="button" class="acct" data-mynotes="1" hidden>My notes <span class="n"></span></button><button type="button" class="acct" data-invite="1" hidden>Invite people</button><button type="button" class="acct" data-usignout="1">Sign out</button></nav></div>
   <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   <nav class="menu" id="menu" hidden aria-label="Menu"><button type="button" class="acct mo" data-cal="1">Calendar</button><button type="button" class="acct mo" data-allnews="1">News</button><button type="button" class="acct mo" data-jobs="1">Jobs</button><button type="button" class="acct mo" data-media="1">Media</button><button type="button" class="acct mo" data-dashboard="1" hidden>Dashboard</button><button type="button" class="acct" data-updates="1">What’s new</button><button type="button" class="acct" data-fb="1">Send feedback</button><button type="button" class="acct" id="installBtn" hidden>Install app</button><a href="privacy.html">Privacy</a><details class="sub"><summary>Contact us</summary><a href="https://wa.me/61439790410" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.linkedin.com/groups/2023604/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.facebook.com/darkbluebook" target="_blank" rel="noopener">Facebook</a><a href="mailto:editor@darkbluebook.com">Email</a></details><small>© The Dark Blue Book · v0.3.45</small></nav>
   <button type="button" class="filters-btn" id="filtersBtn" aria-expanded="false" aria-controls="filters">Filters</button>
@@ -350,6 +350,7 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
     <button type="button" class="mapsize" id="mapsize" aria-pressed="false">Expand map</button>
   </section>
   <aside id="panel" aria-live="polite"></aside>
+  <button type="button" class="notefab" id="notefab" data-noteadd="1" hidden aria-label="Add a note">+ Note</button>
 </main>
 
 
@@ -508,7 +509,7 @@ function inTheNews(){
 let booted=false;
 const CAL_HASH='yacht-racing-calendar',NEWS_HASH='yacht-racing-news',UPD_HASH_='update';
 function navMark(){document.querySelectorAll('.topnav [data-media]').forEach(b=>sel==='media'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('[data-dashboard]').forEach(b=>{if(b.closest('.topnav')||b.closest('.menu')){b.hidden=!canEdit;mode==='dashboard'&&b.closest('.topnav')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}});document.querySelectorAll('.topnav [data-cal]').forEach(b=>mode==='calendar'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('.topnav [data-allnews]').forEach(b=>mode==='allnews'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('.topnav [data-jobs]').forEach(b=>mode==='jobs'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
-function syncHash(){const want=sel?'#'+encodeURIComponent(sel):mode==='calendar'?'#'+CAL_HASH:mode==='allnews'?'#'+NEWS_HASH:mode==='updates'?'#'+UPD_HASH_:mode==='dashboard'?'#dashboard':mode==='invite'?'#invite':mode==='jobs'?'#'+JOBS_HASH:'';if(location.hash===want)return;try{history.pushState(null,'',want||location.pathname+location.search)}catch(e){}}
+function syncHash(){const want=sel?'#'+encodeURIComponent(sel):mode==='calendar'?'#'+CAL_HASH:mode==='allnews'?'#'+NEWS_HASH:mode==='updates'?'#'+UPD_HASH_:mode==='dashboard'?'#dashboard':mode==='invite'?'#invite':mode==='jobs'?'#'+JOBS_HASH:mode==='mynotes'?'#my-notes':'';if(location.hash===want)return;try{history.pushState(null,'',want||location.pathname+location.search)}catch(e){}}
 function reveal(id){if(!E.has(id))return false;if(nodes.some(n=>n.id===id))return true;
   if(lens!=='all'){lens='all';document.querySelectorAll('.lens button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.lens==='all'))}
   if(scope){scope='';scEl.value=''}needFit=true;build();
@@ -516,6 +517,7 @@ function reveal(id){if(!E.has(id))return false;if(nodes.some(n=>n.id===id))retur
 function fromHash(){let id='';try{id=decodeURIComponent(location.hash.slice(1))}catch(e){}
   if(id==='yacht-racing-media'){mediaQ='';loadMediaItems();pick('media',true);if(typeof showPanel==='function')showPanel();return}
   if(id==='dashboard'){sel=null;editing=null;msg='';if(typeof showPanel==='function')showPanel();openDashboard();return}
+  if(id==='my-notes'){sel=null;editing=null;msg='';mode='mynotes';paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id==='invite'){sel=null;editing=null;msg='';mode='invite';paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id.startsWith('confirm=')){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}sel=null;editing=null;msg='';mode='confirmed';CONFIRM={state:'working'};paint();render();if(typeof showPanel==='function')showPanel();confirmToken(id.slice(8));return}
   if(/^job-[0-9a-f]{8}$/.test(id)){sel=null;editing=null;msg='';jobsFor=null;jobType='';JOB_SHORT=id.slice(4);mode='jobs';paint();render();if(typeof showPanel==='function')showPanel();return}
@@ -525,7 +527,7 @@ function fromHash(){let id='';try{id=decodeURIComponent(location.hash.slice(1))}
   if(id==='sign-in'){sel=null;editing=null;mode=auth?'account':'signin';paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id===UPD_HASH_){sel=null;editing=null;msg='';mode='updates';paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id===CAL_HASH||id===NEWS_HASH){sel=null;editing=null;msg='';mode=id===CAL_HASH?'calendar':'allnews';if(id===NEWS_HASH)newsFor=null;paint();render();if(typeof showPanel==='function')showPanel();return}
-  if(id&&reveal(id))pick(id,true);else if(!id&&(sel||mode==='calendar'||mode==='allnews'||mode==='updates'||mode==='dashboard'||mode==='invite'||mode==='jobs'))pick(null,true)}
+  if(id&&reveal(id))pick(id,true);else if(!id&&(sel||mode==='calendar'||mode==='allnews'||mode==='updates'||mode==='dashboard'||mode==='invite'||mode==='jobs'||mode==='mynotes'))pick(null,true)}
 function boot(){if(booted||!loaded.e||!loaded.l||!E.size)return;booted=true;fromHash()}
 window.addEventListener('popstate',fromHash);window.addEventListener('hashchange',fromHash);
 
@@ -552,6 +554,9 @@ function render(){navMark();
   /* 0.3.46: no map on screen (Media page, dashboard; on phones also forms and tasks), so no map filters either */
   {const noMap=!!mainEl&&(mainEl.classList.contains('wide')||mainEl.classList.contains('dash'));document.body.classList.toggle('nomap',noMap);document.body.classList.toggle('nomapm',noMap||mode!=='view');
    if(noMap||mode!=='view'){const t=document.querySelector('.top.showf');if(t){t.classList.remove('showf');const b=document.getElementById('filtersBtn');if(b)b.setAttribute('aria-expanded','false')}}}
+  notesFab();
+  if(mode==='note')return formNote();
+  if(mode==='mynotes')return listMyNotes();
   if(mode==='entity')return formEntity();
   if(mode==='link')return formLink();
   if(mode==='signin')return formSignin();
@@ -588,7 +593,7 @@ function render(){navMark();
       if(g.length)h+=`<details class="grp"${h?'':' open'}><summary><b style="border-color:var(--c-${c})"></b>${c==='ppl'&&e.type==='person'?'Role':CATS[c]} <span class="cnt">${g.length}</span></summary><ul class="rel">${g.map(l=>row(l,sel)).join('')}</ul></details>`}
     if(past.length)h+=`<details class="grp"><summary><b style="border-color:var(--muted)"></b>Past <span class="cnt">${past.length}</span></summary><ul class="rel">${past.map(l=>row(l,sel)).join('')}</ul></details>`;
     panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' \u00b7 '))}</span>`:''}${e.origin==='member'?'<span class="chip mem">added by member</span>':''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>${canEdit&&e.origin==='member'?`<div class="owner"><span>Added by a member${e.sectorNote?': “'+esc(e.sectorNote)+'”':''}. Check it, then</span><button type="button" class="btn" data-promote="entities" data-pid="${esc(e.id)}">Mark as checked</button></div>`:''}
-      <h2>${esc(e.name)}</h2>${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${profileBlock(e)}${e.type!=='org'?aboutBlock(e):''}${e.type!=='org'?newsBlock(e):''}${orgProfileBlock(e)}${e.type==='org'?aboutBlock(e):''}${latestBlock(e)}${e.type==='org'?newsBlock(e):''}${jobsOrgBlock(e)}${m}
+      <h2>${esc(e.name)}</h2>${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${profileBlock(e)}${e.type!=='org'?aboutBlock(e):''}${e.type!=='org'?notesBlock({entity:e.id}):''}${e.type!=='org'?newsBlock(e):''}${orgProfileBlock(e)}${e.type==='org'?aboutBlock(e):''}${e.type==='org'?notesBlock({entity:e.id}):''}${latestBlock(e)}${e.type==='org'?newsBlock(e):''}${jobsOrgBlock(e)}${m}
       ${h||'<p class="note">No links recorded yet.</p>'}${(t=>t?`<details class="tld"><summary>Timeline</summary>${t}</details>`:'')(timeline(mine,sel))}${tools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>${aboutFoot(e)}`;
     return}
   const vis=new Set(visibleLinks().map(l=>l.id)),A=scope?L.filter(l=>vis.has(l.id)):L.filter(active);
@@ -700,7 +705,7 @@ async function checkAuth(){canEdit=false;who='';const t=await token().catch(()=>
   document.querySelectorAll('[data-acct]').forEach(b=>{b.textContent=acctLabel();b.title=auth?'Your account':'Sign in'});
   document.querySelectorAll('[data-join]').forEach(b=>b.hidden=!!ME||(canEdit&&!!auth));
   document.querySelectorAll('#umenu [data-invite],#umenu [data-upoints]').forEach(b=>b.hidden=!(ME&&ME.status==='member'));umenuPoints();const uw=document.getElementById('uwho');if(uw)uw.textContent=auth?(ME&&ME.name?ME.name:who):'';
-  document.querySelectorAll('[data-acct]').forEach(b=>b.setAttribute('aria-expanded','false'));const um=document.getElementById('umenu');if(um)um.hidden=true}
+  document.querySelectorAll('[data-acct]').forEach(b=>b.setAttribute('aria-expanded','false'));const um=document.getElementById('umenu');if(um)um.hidden=true;notesAfterAuth()}
 function formSignin(){panel.innerHTML=`<form id="fs"><h2>Sign in</h2>${msg?`<div class="msg">${esc(msg)}</div>`:''}
   <p class="note">For members, applicants and editors. Enter your email and we’ll send you a sign-in link. Open it on this device.</p>
   <label>Email<input id="fs-email" type="email" required autocomplete="email"></label>
@@ -729,7 +734,7 @@ async function sendLink(){const email=val('fs-email');if(!email)return;
   const r=await fetch(`${SB_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(location.origin+location.pathname)}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,create_user:false})}).catch(()=>null);
   if(r&&r.ok){panel.innerHTML=`<div><h2>Check your email</h2><p class="note">If ${esc(email)} has an account, a sign-in link is on its way. It works once and expires after an hour.</p><div class="acts"><button type="button" class="btn" data-cancel="1">Back</button></div></div>`;return}
   let t='';try{const j=await r.json();t=j.msg||j.error_description||j.message||''}catch(e){}msg=r&&r.status===429?'Too many sign-in emails. Wait a few minutes and try again.':/signups? not allowed|not found|not authori[sz]ed/i.test(t)?'There’s no account for '+email+'. To join, apply below; you’ll confirm your email as part of it.':'The link could not be sent. Please try again in a moment.'+(t?' ('+t+')':'');render()}
-async function signOut(){const t=auth&&auth.access_token;saveAuth(null);canEdit=false;who='';uid='';ME=null;msg='Signed out.';
+async function signOut(){if(!(await notesBeforeSignOut()))return;const t=auth&&auth.access_token;saveAuth(null);canEdit=false;who='';uid='';ME=null;msg='Signed out.';
   if(t)fetch(`${SB_URL}/auth/v1/logout`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(()=>{});
   await checkAuth();mode='view';editing=null;paint();render()}
 const umenu=()=>document.getElementById('umenu');
@@ -739,7 +744,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-acct]');if
   if(!auth)saveReturn();closeUmenu();mode=auth?'account':'signin';editing=null;msg='';render();showPanel()});
 document.addEventListener('click',e=>{if(!e.target.closest('#umenu,.join [data-acct]'))closeUmenu();
   const b=e.target.closest('#umenu button');if(!b)return;closeUmenu();
-  if(b.dataset.uprofile){sel=null;mode='account';editing=null;msg='';render();showPanel();syncHash()}else if(b.dataset.upoints)goPoints();else if(b.dataset.usignout)signOut()});
+  if(b.dataset.uprofile){sel=null;mode='account';editing=null;msg='';render();showPanel();syncHash()}else if(b.dataset.mynotes)goMyNotes();else if(b.dataset.upoints)goPoints();else if(b.dataset.usignout)signOut()});
 document.addEventListener('keydown',e=>{const u=umenu();if(e.key==='Escape'&&u&&!u.hidden){closeUmenu();const a=document.querySelector('.join [data-acct]');if(a)a.focus()}});
 
 panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -1000,7 +1005,7 @@ function jobFull(j,manage){const org=E.get(j.entity_id);
   return`<li class="job"${want?' id="jobwant"':''}><details${want?' open':''}><summary><strong>${esc(j.title)}</strong>${org?` <span class="role">${esc(org.name)}</span>`:j.org_name?` <span class="role">${esc(j.org_name)}</span>`:''}<div class="meta">${jobMeta(j)}</div><p class="jobsnip">${esc(jobSnip(j.description))}</p></summary>
     <div class="jobbody">${j.salary?`<p><strong>Salary:</strong> ${esc(j.salary)}</p>`:''}<div class="jobdesc">${jobRich(j.description)}</div>
     ${j.closes_on?`<p class="who">Applications close ${esc(fmtDate(j.closes_on))}.</p>`:''}${canEdit&&j.posted_by_name?`<p class="who">Posted by ${esc(j.posted_by_name)} (editors only).</p>`:''}${!canEdit&&!myOrgRole(j.entity_id)?`<p class="who">When you click Apply now, ${esc(org?org.name:j.org_name||'the employer')} can see your name and your entry in the book.</p>`:''}
-    <div class="acts"><a class="btn go" href="${esc(applyHref(j.apply_to))}" target="_blank" rel="noopener nofollow" data-jobapply="${esc(j.id)}">Apply now ↗</a>${org?`<button type="button" class="btn" data-go="${esc(org.id)}">${esc(org.name)}</button>`:''}<button type="button" class="btn" data-jobcopy="${esc(jobShort(j.id))}">Copy link</button>${canPostFor(j.entity_id)?`<button type="button" class="btn" data-jobedit="${esc(j.id)}" data-jobent="${esc(j.entity_id)}">Edit</button>`:''}</div></div></details></li>`}
+    <div class="acts"><a class="btn go" href="${esc(applyHref(j.apply_to))}" target="_blank" rel="noopener nofollow" data-jobapply="${esc(j.id)}">Apply now ↗</a>${notesOn()?`<button type="button" class="btn" data-noteadd="1" data-job="${esc(j.id)}">Add a note</button>`:''}${org?`<button type="button" class="btn" data-go="${esc(org.id)}">${esc(org.name)}</button>`:''}<button type="button" class="btn" data-jobcopy="${esc(jobShort(j.id))}">Copy link</button>${canPostFor(j.entity_id)?`<button type="button" class="btn" data-jobedit="${esc(j.id)}" data-jobent="${esc(j.entity_id)}">Edit</button>`:''}</div></div></details></li>`}
 function jobTeaser(j){const open=JOB_WANT===j.id;
   return`<li class="job jteaser"${open?' id="jobwant"':''}><button type="button" class="ent jobt" data-jobwant="${esc(j.id)}" aria-expanded="${open}">${esc(j.title)}</button><div class="meta">${jobMeta(j)}</div>
     ${open?(auth?'<p class="who">You’ll see who’s hiring and the full ad once your application is accepted.</p>':`<div class="owner"><span>Sign in to see who’s hiring, the full ad and how to apply. Not a member yet? Apply to join.</span><button type="button" class="btn go" data-acct="1">Sign in</button><button type="button" class="btn" data-join="1">Apply to join</button></div>`):''}</li>`}
@@ -1685,6 +1690,124 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('[data-abo
     else await api('POST','about_entries',{entity_id:ent,body,fact_date,source});
     aboutEdit=null;aboutBusy=false;await loadAbout(ent,true)}
   catch(err){aboutBusy=false;aboutMsg='Couldn’t save: '+(err&&err.message||err);render()}});
+/* ---------- Notes and actions (0.3.49; spec agreed with D 30 Nov 2026, claude/notes-feature.md) ----------
+   Private notes for accepted members: an idea, or an action with a due date and a Done tick, attached to what was open
+   when it was made (an entry or a job ad) or to nothing. Only the author sees them; the database enforces it.
+   Offline first: every note lives on this device (IndexedDB, one store per account) and is sent when there's a
+   connection. Ids are made here, so a retry never duplicates; the newest edit wins and a deletion beats an edit
+   (both enforced by the database too). Signing out sends what's waiting, warns if it can't, then clears this device. */
+let NOTES=new Map(),notesDB=null,notesDBuid='',notesSyncing=false,notesErr='',noteEdit=null,noteTab='actions',notesBack=null;
+const NOTES_UID_KEY='dbb-notes-uid';
+/* offline, an expired sign-in can't be refreshed, so read who this is from the saved token itself */
+const nUid=()=>uid||(auth&&auth.access_token?(()=>{try{return JSON.parse(atob(auth.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub||''}catch(e){return''}})():'');
+const notesOn=()=>!!auth&&!!nUid()&&(ME?ME.status==='member':(!navigator.onLine&&(()=>{try{return localStorage.getItem(NOTES_UID_KEY)===nUid()}catch(e){return false}})()));
+function idbReq(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function notesOpen(){const u=nUid();if(notesDB&&notesDBuid===u)return notesDB;if(notesDB){notesDB.close();notesDB=null}
+  if(!window.indexedDB||!u)return null;const r=indexedDB.open('dbb-notes-'+u,1);r.onupgradeneeded=()=>{r.result.createObjectStore('notes',{keyPath:'id'})};
+  notesDB=await idbReq(r).catch(()=>null);notesDBuid=u;return notesDB}
+const notesStore=m=>notesDB.transaction('notes',m).objectStore('notes');
+async function notesPut(n){if(await notesOpen())await idbReq(notesStore('readwrite').put(n)).catch(()=>{})}
+async function notesDrop(id){if(await notesOpen())await idbReq(notesStore('readwrite').delete(id)).catch(()=>{})}
+async function notesAfterAuth(){
+  document.querySelectorAll('#umenu [data-mynotes]').forEach(b=>b.hidden=!notesOn());
+  if(!notesOn()){if(!auth){NOTES=new Map();if(notesDB){notesDB.close();notesDB=null}}notesFab();return}
+  try{if(ME&&ME.status==='member')localStorage.setItem(NOTES_UID_KEY,nUid())}catch(e){}
+  if(await notesOpen()){const all=await idbReq(notesStore('readonly').getAll()).catch(()=>[]);NOTES=new Map(all.map(n=>[n.id,n]))}
+  notesMenuCount();notesFab();if(['view','mynotes','jobs'].includes(mode))render();notesSync()}
+const notesLive=()=>[...NOTES.values()].filter(n=>!n.deleted_at);
+const notesWaiting=()=>[...NOTES.values()].filter(n=>n.dirty).length;
+const todayIso=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const isOverdue=n=>n.is_action&&!n.done_at&&!!n.due_date&&n.due_date<todayIso();
+function notesMenuCount(){const due=notesLive().filter(n=>n.is_action&&!n.done_at&&n.due_date&&n.due_date<=todayIso()).length;
+  document.querySelectorAll('#umenu [data-mynotes] .n').forEach(x=>x.textContent=due?String(due):'')}
+const NOTE_FIELDS=['id','entity_id','job_id','ref_label','title','body','is_action','due_date','done_at','created_at','updated_at','deleted_at'];
+async function notesSync(){if(notesSyncing||!navigator.onLine||!notesOn()||!(ME&&ME.status==='member'))return;notesSyncing=true;
+  try{const t=await token();if(!t)return;const hd={apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'};
+    const send=[...NOTES.values()].filter(n=>n.dirty);
+    if(send.length){const r=await fetch(`${SB_URL}/rest/v1/notes?on_conflict=id`,{method:'POST',headers:{...hd,Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(send.map(n=>Object.fromEntries(NOTE_FIELDS.map(k=>[k,n[k]??null]))))});
+      if(!r.ok){const j=await r.json().catch(()=>({}));notesErr=/too_many/.test(j.message||'')?'You’ve reached the limit of 5,000 notes.':'Some notes couldn’t be sent yet. They’re safe on this device and will be tried again.';throw new Error(j.message||r.status)}
+      const back=await r.json();for(const row of back){const sent=send.find(x=>x.id===row.id),cur=NOTES.get(row.id);
+        if(cur&&sent&&cur.updated_at!==sent.updated_at)continue; /* edited again while sending: keep it waiting */
+        const n={...row,dirty:0};NOTES.set(n.id,n);await notesPut(n)}}
+    const r2=await fetch(`${SB_URL}/rest/v1/notes?select=${NOTE_FIELDS.join(',')}&order=updated_at.desc&limit=10000`,{headers:hd});
+    if(r2.ok){const rows=await r2.json(),seen=new Set();
+      for(const row of rows){seen.add(row.id);const cur=NOTES.get(row.id);if(cur&&cur.dirty)continue;const n={...row,dirty:0};NOTES.set(n.id,n);await notesPut(n)}
+      for(const n of [...NOTES.values()])if(!n.dirty&&!seen.has(n.id)){NOTES.delete(n.id);await notesDrop(n.id)}}
+    notesErr=''}catch(e){}finally{notesSyncing=false}
+  notesMenuCount();if(mode==='mynotes'||(mode==='view'&&sel))render()}
+window.addEventListener('online',()=>{if(auth&&!ME)checkAuth();else notesSync()}); /* back online after starting offline: find out who this is first, which then syncs */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)notesSync()});
+async function notesBeforeSignOut(){const u=nUid();if(!u)return true;
+  if(notesWaiting()&&navigator.onLine)await notesSync();
+  if(notesWaiting()&&!confirm(`${notesWaiting()} of your notes haven’t been sent yet (no connection). Signing out removes them from this device and they will be lost. Sign out anyway?`))return false;
+  try{if(notesDB){notesDB.close();notesDB=null}if(window.indexedDB)indexedDB.deleteDatabase('dbb-notes-'+u);localStorage.removeItem(NOTES_UID_KEY)}catch(e){}
+  NOTES=new Map();return true}
+async function noteSave(n){n.updated_at=new Date().toISOString();n.dirty=1;NOTES.set(n.id,n);await notesPut(n);notesMenuCount();notesSync()}
+/* the floating button: members only, and not while a form is open */
+function notesFab(){const f=document.getElementById('notefab');if(!f)return;f.hidden=!notesOn()||!['view','jobs','allnews','calendar','mynotes','updates','invite','dashboard'].includes(mode)}
+/* what the note is about: the entry open now, or the job ad open on the Jobs page */
+function noteContext(job){if(job){const j=(JOBS.full||[]).find(x=>x.id===job);return{job_id:job,entity_id:null,ref_label:j?j.title:'Job ad'}}
+  if(mode==='view'&&sel&&E.has(sel))return{entity_id:sel,job_id:null,ref_label:E.get(sel).name};
+  if(mode==='jobs'&&JOB_WANT){const j=(JOBS.full||[]).find(x=>x.id===JOB_WANT);if(j)return{job_id:j.id,entity_id:null,ref_label:j.title}}
+  return{entity_id:null,job_id:null,ref_label:''}}
+const noteRef=n=>n.entity_id&&E.has(n.entity_id)?`<button type="button" class="ent" data-go="${esc(n.entity_id)}">${esc(E.get(n.entity_id).name)}</button>`:n.job_id?`<button type="button" class="ent" data-notejob="${esc(n.job_id)}">Job: ${esc(n.ref_label||'job ad')}</button>`:n.ref_label?`<span>${esc(n.ref_label)} (no longer in the book)</span>`:'';
+const dueLabel=n=>n.due_date&&!n.done_at?(isOverdue(n)?`<span class="due over">Overdue: ${esc(newsDay(n.due_date))}</span>`:`<span class="due">Due ${esc(newsDay(n.due_date))}</span>`):'';
+function noteItem(n,showRef){const head=n.title||'';return`<li class="noteit${n.done_at?' done':''}${isOverdue(n)?' over':''}">
+  <div class="rl">${n.is_action?`<label class="ntick"><input type="checkbox" data-notedone="${esc(n.id)}"${n.done_at?' checked':''} aria-label="Done"></label>`:''}<div class="ntext">${head?`<strong>${esc(head)}</strong>`:''}${n.body?`<p>${esc(n.body)}</p>`:''}</div></div>
+  <div class="meta">${n.is_action?`<span class="role">${n.done_at?'Done':'Action'}</span>`:''}${dueLabel(n)}${showRef?noteRef(n):''}<span>${esc(aboutDay(n.updated_at))}</span>${n.dirty?'<span class="role">Not synced yet</span>':''}<button type="button" class="linky" data-noteedit="${esc(n.id)}">Edit</button></div></li>`}
+/* on an entry: the member's own notes on it, nothing at all when there are none */
+function notesBlock(ctx){if(!notesOn())return'';const r=notesLive().filter(n=>n.entity_id===ctx.entity).sort((a,b)=>(a.done_at?1:0)-(b.done_at?1:0)||(b.updated_at||'').localeCompare(a.updated_at||''));
+  if(!r.length)return'';
+  return`<section class="mynotes"><h3>Your notes <span class="cnt">only you can see these</span></h3><ul class="rel">${r.map(n=>noteItem(n,false)).join('')}</ul></section>`}
+function goMyNotes(){const m=document.getElementById('umenu');if(m)m.hidden=true;sel=null;editing=null;msg='';mode='mynotes';paint();render();showPanel();syncHash();notesSync()}
+function listMyNotes(){if(!notesOn()){mode='view';return render()}
+  const all=notesLive(),acts=all.filter(n=>n.is_action&&!n.done_at).sort((a,b)=>(a.due_date||'9999').localeCompare(b.due_date||'9999')||(b.updated_at||'').localeCompare(a.updated_at||'')),
+    notes=all.filter(n=>!n.is_action).sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||'')),
+    done=all.filter(n=>n.is_action&&n.done_at).sort((a,b)=>(b.done_at||'').localeCompare(a.done_at||''));
+  const tabs=[['actions','Actions',acts],['notes','Notes',notes],['done','Done',done]],cur=tabs.find(t=>t[0]===noteTab)||tabs[0];
+  const over=acts.filter(isOverdue).length,wait=notesWaiting();
+  panel.innerHTML=`<div><h2>My notes</h2><p class="note">Ideas and actions, private to you: nobody else can see them, editors included.${navigator.onLine?'':' You’re offline: new notes are kept on this device and sent when you’re back online.'}</p>
+    ${wait?`<p class="note"><span class="role">${wait} not synced yet</span>${navigator.onLine?' Sending…':' Waiting for a connection.'}</p>`:''}${notesErr?`<div class="msg">${esc(notesErr)}</div>`:''}</div>
+    <div class="acts"><button type="button" class="btn go" data-noteadd="1">Add a note</button></div>
+    <div class="mchips" role="group" aria-label="Show">${tabs.map(([k,l,a])=>`<button type="button" class="mchip" data-notetab="${k}"${k===cur[0]?' aria-pressed="true"':''}>${l} <span>${a.length}</span></button>`).join('')}</div>
+    ${cur[0]==='actions'&&over?`<p class="note"><span class="due over">${over} overdue</span></p>`:''}
+    ${cur[2].length?`<ul class="rel">${cur[2].map(n=>noteItem(n,true)).join('')}</ul>`:`<p class="note">${cur[0]==='actions'?'No open actions. Tick “Action required” on a note to give it a due date.':cur[0]==='done'?'Nothing done yet.':'No notes yet. Use + Note at the bottom right, on any page.'}</p>`}
+    <div class="acts"><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
+function formNote(){if(!notesOn()||!noteEdit){mode='view';return render()}const d=noteEdit;
+  panel.innerHTML=`<form id="fnote" novalidate><div><h2>${d.isNew?'Add a note':'Edit note'}</h2><p class="note">Only you can see your notes.${navigator.onLine?'':' You’re offline: it will be saved on this device and sent when you’re back online.'}</p></div>
+    ${d.msg?`<div class="msg">${esc(d.msg)}</div>`:''}
+    ${d.entity_id||d.job_id||d.ref_label?`<p class="note">About: <strong>${esc(d.entity_id&&E.has(d.entity_id)?E.get(d.entity_id).name:d.ref_label||'')}</strong> <button type="button" class="linky" data-notedetach="1">Don’t attach</button></p>`:''}
+    <label>Heading (optional)<input id="nt-title" maxlength="200" value="${esc(d.title)}"></label>
+    <label>Note<textarea id="nt-body" rows="6" maxlength="5000">${esc(d.body)}</textarea></label>
+    <label class="tick"><input type="checkbox" id="nt-act"${d.is_action?' checked':''}> Action required</label>
+    <div id="nt-actf"${d.is_action?'':' hidden'}><label>Due date (optional)<input id="nt-due" type="date" value="${esc(d.due_date||'')}"></label>
+      ${d.isNew?'':`<label class="tick"><input type="checkbox" id="nt-done"${d.done_at?' checked':''}> Done</label>`}</div>
+    <div class="acts"><button class="btn go">Save</button>${d.isNew?'':'<button type="button" class="btn bad" data-notedel="1">Delete</button>'}<button type="button" class="btn" data-notecancel="1">Cancel</button></div></form>`;
+  const t=document.getElementById(d.isNew?'nt-body':'nt-title');if(t)t.focus()}
+function noteGrab(){const d=noteEdit;if(!d)return;const v=id=>document.getElementById(id);
+  if(v('nt-title'))d.title=v('nt-title').value;if(v('nt-body'))d.body=v('nt-body').value;if(v('nt-act'))d.is_action=v('nt-act').checked;
+  if(v('nt-due'))d.due_date=v('nt-due').value||null;if(v('nt-done'))d.done_at=v('nt-done').checked?(d.done_at||new Date().toISOString()):null}
+function noteLeave(){const b=notesBack||{mode:'view',sel:null};noteEdit=null;notesBack=null;mode=b.mode||'view';sel=b.sel||null;if(b.mode==='jobs'&&b.job)JOB_WANT=b.job;paint();render();showPanel();syncHash()}
+const newUuid=()=>crypto.randomUUID?crypto.randomUUID():([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+document.addEventListener('click',async e=>{const t=e.target;let b;
+  if(b=t.closest('[data-noteadd]')){e.preventDefault();if(!notesOn())return;const job=b.dataset.job||'';const c=noteContext(job);
+    notesBack={mode:mode==='note'?'view':mode,sel,job:job||(mode==='jobs'?JOB_WANT:null)};
+    noteEdit={isNew:true,id:newUuid(),...c,title:'',body:'',is_action:false,due_date:null,done_at:null,created_at:new Date().toISOString(),deleted_at:null};
+    mode='note';editing=null;render();showPanel();return}
+  if(b=t.closest('[data-noteedit]')){const n=NOTES.get(b.dataset.noteedit);if(!n)return;notesBack={mode,sel,job:mode==='jobs'?JOB_WANT:null};noteEdit={...n,isNew:false};mode='note';render();showPanel();return}
+  if(t.closest('[data-notecancel]')){noteLeave();return}
+  if(t.closest('[data-notedetach]')){noteGrab();Object.assign(noteEdit,{entity_id:null,job_id:null,ref_label:''});render();return}
+  if(t.closest('[data-notedel]')){const n=NOTES.get(noteEdit.id);if(n)await noteSave({...n,deleted_at:new Date().toISOString(),title:'',body:''});noteLeave();return}
+  if(b=t.closest('[data-notetab]')){noteTab=b.dataset.notetab;render();return}
+  if(b=t.closest('[data-notejob]')){sel=null;mode='jobs';JOB_WANT=b.dataset.notejob;jobsFor=null;paint();render();showPanel();syncHash();return}});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.id==='nt-act'){const f=document.getElementById('nt-actf');if(f)f.hidden=!t.checked;return}
+  if(t.dataset&&t.dataset.notedone){const n=NOTES.get(t.dataset.notedone);if(!n)return;await noteSave({...n,done_at:t.checked?new Date().toISOString():null});render()}});
+document.addEventListener('submit',async e=>{if(e.target.id!=='fnote')return;e.preventDefault();noteGrab();const d=noteEdit;
+  d.title=d.title.trim();d.body=d.body.trim();if(!d.title&&!d.body){d.msg='Write something first.';return render()}
+  if(!d.is_action){d.due_date=null;d.done_at=null}
+  const n=Object.fromEntries(NOTE_FIELDS.map(k=>[k,d[k]??null]));n.title=d.title;n.body=d.body;n.ref_label=n.ref_label||'';
+  await noteSave(n);noteLeave()});
 function formNews(){
   const st=editing&&editing!=='new'?STORIES.find(x=>x.id===editing):null;if(editing!=='new'&&!st){mode='view';editing=null;return render()}
   const d=ndraft||(ndraft=st?{url:st.url,title:st.title,date:st.date,ents:[...st.ents]}:{url:'',title:'',date:'',ents:newsBack&&E.has(newsBack)?[newsBack]:[]});
@@ -2250,6 +2373,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'0.3.49',d:'2026-12-01',t:'Notes and actions',i:['Members can keep private notes: + Note at the bottom right, on any page. A note can be just an idea, or an action with a due date that you tick off when it’s done.','A note made with an entry or a job ad open is attached to it, and shows on that entry for you alone. Only you can see your notes; nobody else can, editors included.','My notes, in the account menu (click your name): Actions by due date with overdue ones first, Notes, and Done.','Notes work offline: they’re kept on your device and sent when you’re back online.']},
  {v:'0.3.48',d:'2026-12-01',t:'About: what the editors know',i:['Entries can now have an About section: short, dated notes from the editors about a person, team, organisation or event, picked up from news, events and conversations, with the source where there is one and the date each was added.','Every change is kept in a public log under Changes.']},
  {v:'0.3.47',d:'2026-11-30',t:'News: business news and the wider media',i:['The News page now shows two kinds of news, clearly labelled. Business news is picked by the editors: the deals, appointments, sponsorships and moves that matter to the business of yacht racing, each linked to the people and organisations in the book. Under it, From the media brings the newest articles, episodes and videos from the yacht racing outlets’ own feeds, with a link to the Media page for more.']},
  {v:'0.3.46',d:'2026-11-30',t:'No map filters where there’s no map',i:['The map filters no longer show on pages without a map, such as the Media page and the dashboard. On phones the Filters button also hides while a form is open.','The filter on the Media page now searches every recent headline from the outlets’ feeds, not just the newest few on show, and the page tidies itself while you filter: the featured title and any empty sections step aside.']},

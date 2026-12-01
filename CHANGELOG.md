@@ -2,6 +2,15 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.3.49 (1 December 2026, on the sandbox)
+
+Notes and actions (spec agreed with D 30 Nov 2026: claude/notes-feature.md in the project).
+- Private notes for accepted members: optional heading, text, "Action required" with an optional due date, and Done. + Note floats at the bottom right on browsing pages (hidden while a form is open). A note made with an entry or a job ad open is attached to it (Don't attach removes it); job ads also get an Add a note button beside Apply now.
+- Your notes show on the entry they're attached to, for the author only, and nothing shows when there are none. My notes (account menu, #my-notes): Actions by due date with overdue first, Notes newest first, Done; tick actions done in place; a count of actions due today or overdue beside My notes in the menu.
+- Offline: notes live on the device (IndexedDB, one store per account) and are sent when there's a connection (on load, when the page comes back into view, and when the connection returns); each shows "Not synced yet" until then. Works offline even after the sign-in has expired (the account is read from the saved token; only for an account that was confirmed as a member on this device). Signing out sends what's waiting, warns if some can't be sent, then clears the device.
+- Migration 20261201000002_notes.sql: notes (id made on the device; upserts on id; the database keeps the newest edit by updated_at, a deletion always wins and empties the note, user and created date can't change; 5,000 notes per member). Readable and writable by the author only; writing needs an accepted member (is_member()). Editors can't read them. Deleted with the account. Deleted notes' tombstones purged after 90 days (pg_cron notes-purge, monthly). Tested on the sandbox as member, editor, signed-in non-member and visitor.
+- Sandbox brought up to date with live first: media feeds and About tables (they had gone straight to live).
+
 ## 0.3.48 (1 December 2026)
 
 Editors' About section (D's brief, 1 Dec 2026): short, dated knowledge snippets on any entry, from news, events and conversations, without writing an article or editing old ones.
