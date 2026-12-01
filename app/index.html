@@ -1696,7 +1696,7 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('[data-abo
    Offline first: every note lives on this device (IndexedDB, one store per account) and is sent when there's a
    connection. Ids are made here, so a retry never duplicates; the newest edit wins and a deletion beats an edit
    (both enforced by the database too). Signing out sends what's waiting, warns if it can't, then clears this device. */
-let NOTES=new Map(),notesDB=null,notesDBuid='',notesSyncing=false,notesErr='',noteEdit=null,noteTab='actions',notesBack=null;
+let NOTES=new Map(),notesDB=null,notesDBuid='',notesSyncing=false,notesErr='',noteEdit=null,noteTab='all',notesBack=null;
 const NOTES_UID_KEY='dbb-notes-uid';
 /* offline, an expired sign-in can't be refreshed, so read who this is from the saved token itself */
 const nUid=()=>uid||(auth&&auth.access_token?(()=>{try{return JSON.parse(atob(auth.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub||''}catch(e){return''}})():'');
@@ -1764,19 +1764,21 @@ function listMyNotes(){if(!notesOn()){mode='view';return render()}
   const all=notesLive(),acts=all.filter(n=>n.is_action&&!n.done_at).sort((a,b)=>(a.due_date||'9999').localeCompare(b.due_date||'9999')||(b.updated_at||'').localeCompare(a.updated_at||'')),
     notes=all.filter(n=>!n.is_action).sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||'')),
     done=all.filter(n=>n.is_action&&n.done_at).sort((a,b)=>(b.done_at||'').localeCompare(a.done_at||''));
-  const tabs=[['actions','Actions',acts],['notes','Notes',notes],['done','Done',done]],cur=tabs.find(t=>t[0]===noteTab)||tabs[0];
+  /* D, 2 Dec 2026: everything not done in one list by default (overdue actions first, then newest), filters for the rest */
+  const open=all.filter(n=>!n.done_at).sort((a,b)=>isOverdue(b)-isOverdue(a)||(isOverdue(a)&&isOverdue(b)?a.due_date.localeCompare(b.due_date):0)||(b.updated_at||'').localeCompare(a.updated_at||''));
+  const tabs=[['all','All',open],['actions','Actions',acts],['notes','Notes',notes],['done','Done',done]],cur=tabs.find(t=>t[0]===noteTab)||tabs[0];
   const over=acts.filter(isOverdue).length,wait=notesWaiting();
   panel.innerHTML=`<div><h2>My notes</h2><p class="note">Ideas and actions, private to you: nobody else can see them, editors included.${navigator.onLine?'':' You’re offline: new notes are kept on this device and sent when you’re back online.'}</p>
     ${wait?`<p class="note"><span class="role">${wait} not synced yet</span>${navigator.onLine?' Sending…':' Waiting for a connection.'}</p>`:''}${notesErr?`<div class="msg">${esc(notesErr)}</div>`:''}</div>
     <div class="acts"><button type="button" class="btn go" data-noteadd="1">Add a note</button></div>
-    <div class="mchips" role="group" aria-label="Show">${tabs.map(([k,l,a])=>`<button type="button" class="mchip" data-notetab="${k}"${k===cur[0]?' aria-pressed="true"':''}>${l} <span>${a.length}</span></button>`).join('')}</div>
-    ${cur[0]==='actions'&&over?`<p class="note"><span class="due over">${over} overdue</span></p>`:''}
+    <div class="mchips" role="group" aria-label="Show only">${tabs.map(([k,l,a])=>`<button type="button" class="mchip" data-notetab="${k}"${k===cur[0]?' aria-pressed="true"':''}>${l} <span>${a.length}</span></button>`).join('')}</div>
+    ${(cur[0]==='actions'||cur[0]==='all')&&over?`<p class="note"><span class="due over">${over} overdue</span></p>`:''}
     ${cur[2].length?`<ul class="rel">${cur[2].map(n=>noteItem(n,true)).join('')}</ul>`:`<p class="note">${cur[0]==='actions'?'No open actions. Tick “Action required” on a note to give it a due date.':cur[0]==='done'?'Nothing done yet.':'No notes yet. Use + Note at the bottom right, on any page.'}</p>`}
     <div class="acts"><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
 function formNote(){if(!notesOn()||!noteEdit){mode='view';return render()}const d=noteEdit;
   panel.innerHTML=`<form id="fnote" novalidate><div><h2>${d.isNew?'Add a note':'Edit note'}</h2><p class="note">Only you can see your notes.${navigator.onLine?'':' You’re offline: it will be saved on this device and sent when you’re back online.'}</p></div>
     ${d.msg?`<div class="msg">${esc(d.msg)}</div>`:''}
-    ${d.entity_id||d.job_id||d.ref_label?`<p class="note">About: <strong>${esc(d.entity_id&&E.has(d.entity_id)?E.get(d.entity_id).name:d.ref_label||'')}</strong> <button type="button" class="linky" data-notedetach="1">Don’t attach</button></p>`:''}
+    ${d.entity_id||d.job_id||d.ref_label?`<p class="note">Attached to <strong>${esc(d.entity_id&&E.has(d.entity_id)?E.get(d.entity_id).name:d.ref_label||'')}</strong>: it will show there for you. <button type="button" class="linky" data-notedetach="1">Detach</button></p>`:''}
     <label>Heading (optional)<input id="nt-title" maxlength="200" value="${esc(d.title)}"></label>
     <label>Note<textarea id="nt-body" rows="6" maxlength="5000">${esc(d.body)}</textarea></label>
     <label class="tick"><input type="checkbox" id="nt-act"${d.is_action?' checked':''}> Action required</label>
@@ -2373,7 +2375,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
- {v:'0.3.49',d:'2026-12-01',t:'Notes and actions',i:['Members can keep private notes: + Note at the bottom right, on any page. A note can be just an idea, or an action with a due date that you tick off when it’s done.','A note made with an entry or a job ad open is attached to it, and shows on that entry for you alone. Only you can see your notes; nobody else can, editors included.','My notes, in the account menu (click your name): Actions by due date with overdue ones first, Notes, and Done.','Notes work offline: they’re kept on your device and sent when you’re back online.']},
+ {v:'0.3.49',d:'2026-12-01',t:'Notes and actions',i:['Members can keep private notes: + Note at the bottom right, on any page. A note can be just an idea, or an action with a due date that you tick off when it’s done.','A note made with an entry or a job ad open is attached to it, and shows on that entry for you alone. Only you can see your notes; nobody else can, editors included.','My notes, in the account menu (click your name): everything not yet done, overdue actions first, with filters for just actions, just notes, or what’s done.','Notes work offline: they’re kept on your device and sent when you’re back online.']},
  {v:'0.3.48',d:'2026-12-01',t:'About: what the editors know',i:['Entries can now have an About section: short, dated notes from the editors about a person, team, organisation or event, picked up from news, events and conversations, with the source where there is one and the date each was added.','Every change is kept in a public log under Changes.']},
  {v:'0.3.47',d:'2026-11-30',t:'News: business news and the wider media',i:['The News page now shows two kinds of news, clearly labelled. Business news is picked by the editors: the deals, appointments, sponsorships and moves that matter to the business of yacht racing, each linked to the people and organisations in the book. Under it, From the media brings the newest articles, episodes and videos from the yacht racing outlets’ own feeds, with a link to the Media page for more.']},
  {v:'0.3.46',d:'2026-11-30',t:'No map filters where there’s no map',i:['The map filters no longer show on pages without a map, such as the Media page and the dashboard. On phones the Filters button also hides while a form is open.','The filter on the Media page now searches every recent headline from the outlets’ feeds, not just the newest few on show, and the page tidies itself while you filter: the featured title and any empty sections step aside.']},
