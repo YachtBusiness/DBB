@@ -2,7 +2,7 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
-## 0.3.48 (1 December 2026, on preview)
+## 0.3.48 (1 December 2026)
 
 Editors' About section (D's brief, 1 Dec 2026): short, dated knowledge snippets on any entry, from news, events and conversations, without writing an article or editing old ones.
 - About section on every entry (after the person's profile, or the organisation's profile), shown when it has entries; editors always see it with Add to About. Separate from the Note (unchanged), the organisation profile's About text, news stories (not linked) and members' private notes. One entity per entry: a fact about two entities goes in the link's note (the form says so).
