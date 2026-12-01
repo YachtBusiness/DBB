@@ -1768,7 +1768,7 @@ function listMyNotes(){if(!notesOn()){mode='view';return render()}
   const open=all.filter(n=>!n.done_at).sort((a,b)=>isOverdue(b)-isOverdue(a)||(isOverdue(a)&&isOverdue(b)?a.due_date.localeCompare(b.due_date):0)||(b.updated_at||'').localeCompare(a.updated_at||''));
   const tabs=[['all','All',open],['actions','Actions',acts],['notes','Notes',notes],['done','Done',done]],cur=tabs.find(t=>t[0]===noteTab)||tabs[0];
   const over=acts.filter(isOverdue).length,wait=notesWaiting();
-  panel.innerHTML=`<div><h2>My notes</h2><p class="note">Ideas and actions, private to you: nobody else can see them, editors included.${navigator.onLine?'':' You’re offline: new notes are kept on this device and sent when you’re back online.'}</p>
+  panel.innerHTML=`<div><h2>My Notes and Actions</h2><p class="note">Ideas and actions, private to you: nobody else can see them, editors included.${navigator.onLine?'':' You’re offline: new notes are kept on this device and sent when you’re back online.'}</p>
     ${wait?`<p class="note"><span class="role">${wait} not synced yet</span>${navigator.onLine?' Sending…':' Waiting for a connection.'}</p>`:''}${notesErr?`<div class="msg">${esc(notesErr)}</div>`:''}</div>
     <div class="acts"><button type="button" class="btn go" data-noteadd="1">Add a note</button></div>
     <div class="mchips" role="group" aria-label="Show only">${tabs.map(([k,l,a])=>`<button type="button" class="mchip" data-notetab="${k}"${k===cur[0]?' aria-pressed="true"':''}>${l} <span>${a.length}</span></button>`).join('')}</div>
