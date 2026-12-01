@@ -2,6 +2,15 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.3.50 (2 December 2026)
+
+Bookmarks (D, 2 Dec 2026): personal shortcuts, so members don't have to search for the same entry every time.
+- ☆ Bookmark under the name on every entry, for accepted members (★ Bookmarked when on; click again to remove).
+- Bookmarks section at the top of My notes (#my-notes), A to Z, one click to open the entry, × to remove. Moves to the member dashboard when that's built.
+- Private to the member, editors included. Offline first like notes: kept on the device (the notes IndexedDB, version 2, store bookmarks) and sent on the same triggers; signing out sends what's waiting, warns if it can't, then clears the device.
+- Migration 20261202000001_bookmarks.sql: bookmarks (one row per member and entry; upserts on it; removing sets deleted_at; the latest change wins by updated_at; user and created date can't change; 1,000 per member). Readable and writable by the member only; writing needs an accepted member (is_member()). Deleted with the account or the entry. Removed bookmarks purged after 90 days (pg_cron bookmarks-purge, monthly). Tested on the sandbox as member, editor, signed-in non-member and visitor; applied to live before preview.
+- Privacy notice: new section, Your notes and bookmarks (also covers notes, which hadn't had one).
+
 ## Media list trimmed (2 December 2026, straight to live)
 
 - Latest from the media shows the newest 10 pieces in all (was up to 60, 15 before Show more), still at most 3 a title (D, 2 Dec 2026: each title's card below has its own). The filter still searches every piece held.
