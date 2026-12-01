@@ -437,7 +437,7 @@ function setMapFull(on){const m=document.querySelector('main'),b=document.getEle
 document.getElementById('mapsize').addEventListener('click',()=>setMapFull(!document.querySelector('main').classList.contains('mapfull')));
 document.getElementById('filtersBtn').addEventListener('click',e=>{const t=document.querySelector('.top'),on=!t.classList.contains('showf');t.classList.toggle('showf',on);e.currentTarget.setAttribute('aria-expanded',on?'true':'false')});size();
 
-function visibleLinks(){const c=LENS[lens],k=core();return L.filter(l=>E.has(l.from)&&E.has(l.to)&&E.get(l.from).type!=='group'&&E.get(l.to).type!=='group'&&active(l)&&(showMember||(l.origin!=='member'&&E.get(l.from).origin!=='member'&&E.get(l.to).origin!=='member'))&&(!c||(c==='media'?(mediaEnd(l.from)||mediaEnd(l.to)):c.includes(l.cat)))&&(!k||k.has(l.from)||k.has(l.to)))}
+function visibleLinks(){const c=LENS[lens],k=core();return L.filter(l=>E.has(l.from)&&E.has(l.to)&&E.get(l.from).type!=='group'&&E.get(l.to).type!=='group'&&active(l)&&(showMember||(l.origin!=='member'&&E.get(l.from).origin!=='member'&&E.get(l.to).origin!=='member'))&&(!c||(c==='media'?(mediaEnd(l.from)||mediaEnd(l.to))&&!(l.to==='darkbluebook'&&l.role==='Listed in'):c.includes(l.cat)))&&(!k||k.has(l.from)||k.has(l.to)))}
 function build(){
   nodes.forEach(n=>pos.set(n.id,{x:n.x,y:n.y}));
   const vl=visibleLinks(),deg=new Map();
