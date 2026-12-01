@@ -1784,7 +1784,7 @@ function formNote(){if(!notesOn()||!noteEdit){mode='view';return render()}const 
     <label class="tick"><input type="checkbox" id="nt-act"${d.is_action?' checked':''}> Action required</label>
     <div id="nt-actf"${d.is_action?'':' hidden'}><label>Due date (optional)<input id="nt-due" type="date" value="${esc(d.due_date||'')}"></label>
       ${d.isNew?'':`<label class="tick"><input type="checkbox" id="nt-done"${d.done_at?' checked':''}> Done</label>`}</div>
-    <div class="acts"><button class="btn go">Save</button>${d.isNew?'':'<button type="button" class="btn bad" data-notedel="1">Delete</button>'}<button type="button" class="btn" data-notecancel="1">Cancel</button></div></form>`;
+    ${d.confirmDel?`<div class="owner"><span>Delete this note? This can’t be undone, on this device or any other.</span><button type="button" class="btn bad" data-notedelyes="1">Delete</button><button type="button" class="btn" data-notedelno="1">Keep it</button></div>`:`<div class="acts"><button class="btn go">Save</button>${d.isNew?'':'<button type="button" class="btn bad" data-notedel="1">Delete</button>'}<button type="button" class="btn" data-notecancel="1">Cancel</button></div>`}</form>`;
   const t=document.getElementById(d.isNew?'nt-body':'nt-title');if(t)t.focus()}
 function noteGrab(){const d=noteEdit;if(!d)return;const v=id=>document.getElementById(id);
   if(v('nt-title'))d.title=v('nt-title').value;if(v('nt-body'))d.body=v('nt-body').value;if(v('nt-act'))d.is_action=v('nt-act').checked;
@@ -1799,7 +1799,9 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
   if(b=t.closest('[data-noteedit]')){const n=NOTES.get(b.dataset.noteedit);if(!n)return;notesBack={mode,sel,job:mode==='jobs'?JOB_WANT:null};noteEdit={...n,isNew:false};mode='note';render();showPanel();return}
   if(t.closest('[data-notecancel]')){noteLeave();return}
   if(t.closest('[data-notedetach]')){noteGrab();Object.assign(noteEdit,{entity_id:null,job_id:null,ref_label:''});render();return}
-  if(t.closest('[data-notedel]')){const n=NOTES.get(noteEdit.id);if(n)await noteSave({...n,deleted_at:new Date().toISOString(),title:'',body:''});noteLeave();return}
+  if(t.closest('[data-notedel]')){noteGrab();noteEdit.confirmDel=true;render();return}
+  if(t.closest('[data-notedelno]')){noteEdit.confirmDel=false;render();return}
+  if(t.closest('[data-notedelyes]')){const n=NOTES.get(noteEdit.id);if(n)await noteSave({...n,deleted_at:new Date().toISOString(),title:'',body:''});noteLeave();return}
   if(b=t.closest('[data-notetab]')){noteTab=b.dataset.notetab;render();return}
   if(b=t.closest('[data-notejob]')){sel=null;mode='jobs';JOB_WANT=b.dataset.notejob;jobsFor=null;paint();render();showPanel();syncHash();return}});
 document.addEventListener('change',async e=>{const t=e.target;
