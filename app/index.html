@@ -2072,8 +2072,8 @@ function listMedia(){
       ${spot.website?`<div class="acts"><a class="btn go" href="${esc(spot.website)}" target="_blank" rel="noopener">Visit ${esc(newsHost(spot.website)||spot.name)} ↗</a></div>`:''}</section>`})():'';
   const outletHtml=byRecent.length?`<section class="msec"><h3>Titles <span class="cnt">${byRecent.length}</span></h3><p class="note">Most recently active first.</p><ul class="mgrid">${byRecent.map(outletRow).join('')}</ul></section>`:'';
   // everything new, all titles together, newest first
-  // at most 3 a title, so a busy day at one doesn't fill the list
-  const river=outlets.flatMap(o=>piecesOf(o).slice(0,3).map(p=>({...p,o}))).sort((a,b)=>(b.ts||'').localeCompare(a.ts||'')).slice(0,60);
+  // at most 3 a title, so a busy day at one doesn't fill the list; 10 in all
+  const river=outlets.flatMap(o=>piecesOf(o).slice(0,3).map(p=>({...p,o}))).sort((a,b)=>(b.ts||'').localeCompare(a.ts||'')).slice(0,10); // the newest 10 (D, 2 Dec 2026); each title's card below has its own
   const riverRow=p=>`<li class="mrow" data-q="${esc((p.o.name+' '+p.title+' '+(p.snippet||'')).toLowerCase())}">${mthumb(p,p.o)}<div class="mtext"><div class="rl"><a class="nhead" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)} ↗</a></div>${p.snippet?`<p class="snip">${esc(p.snippet)}</p>`:''}<div class="meta">${go(p.o)}${ITEM_KIND[p.kind]?`<span class="role">${esc(ITEM_KIND[p.kind])}</span>`:''}${p.date?`<span>${esc(newsDay(p.date))}</span>`:''}${p.dur?`<span>${esc(durLabel(p.dur))}</span>`:''}</div></div></li>`,riverRows=river.map(riverRow);
   /* 0.3.46: the filter searches every piece held (about 10 per feed), not only the newest shown */
   mediaRiver={all:outlets.flatMap(o=>piecesOf(o).map(p=>({...p,o}))).sort((a,b)=>(b.ts||'').localeCompare(a.ts||'')),row:riverRow,def:riverRows.join('')};

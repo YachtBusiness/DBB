@@ -2,6 +2,10 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## Media list trimmed (2 December 2026, straight to live)
+
+- Latest from the media shows the newest 10 pieces in all (was up to 60, 15 before Show more), still at most 3 a title (D, 2 Dec 2026: each title's card below has its own). The filter still searches every piece held.
+
 ## Feeds function fix (2 December 2026, no app change)
 
 - Podcast feeds hosted on Transistor (and any host that links episodes to its own pages) came back empty: the same-site check meant for Sailing Anarchy's feed dropped every item whose link wasn't on the channel's site, and Transistor links episodes to share.transistor.fm while the channel links to the show's site (Sailfaster: sailfaster.com). Items with an audio or video enclosure are now always kept as the feed's own. Edge Function `feeds` redeployed (version 8).
