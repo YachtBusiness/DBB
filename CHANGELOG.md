@@ -2,6 +2,16 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.3.48 (1 December 2026, on preview)
+
+Editors' About section (D's brief, 1 Dec 2026): short, dated knowledge snippets on any entry, from news, events and conversations, without writing an article or editing old ones.
+- About section on every entry (after the person's profile, or the organisation's profile), shown when it has entries; editors always see it with Add to About. Separate from the Note (unchanged), the organisation profile's About text, news stories (not linked) and members' private notes. One entity per entry: a fact about two entities goes in the link's note (the form says so).
+- Each entry: text (required, up to 1,000 characters), date of the event or fact (optional), source (optional: a link, shown as a link with nofollow, or free text such as "Told to the editor, WYRF Amsterdam, Nov 2026"), date added and added by (set by the database, shown to readers), edited date.
+- Editors edit and delete in place. Delete offers Delete (the log keeps what it said) or Delete and redact (wrong, unfair or legal: the public log shows only "Entry removed, <date>"; editors still see the text).
+- Change log: public, folded under Changes (+) like the other folded sections: added, edited (with what it said before), deleted (with what it said), removed (redacted). Names are the editor's member name, or "The editors" for the owner account.
+- Migration 20261201000001_about_entries.sql: about_entries (public read, editors insert and update; no direct deletes, they go through about_delete so the log records who). The log reuses audit_log via the existing touch_and_audit trigger; audit_log stays editors-only and the public reads it through about_for(p_entity), which also returns the entries with names. Who and when are stamped by a trigger (about_stamp). Tested as editor, signed-in non-editor and visitor (rolled back). Security advisor: about_stamp execute revoked.
+- Loaded per entry when it opens, so the map's own load and the offline copy are unchanged.
+
 ## 0.3.47 (30 November 2026)
 
 News and Media told apart (D, 30 Nov 2026: one is curated business news, the other wider aggregated coverage; keep the Media page and the stories' mechanics as they are, change the wording).
