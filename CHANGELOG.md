@@ -2,6 +2,13 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.3.51 (2 December 2026)
+
+Orphans and the map (D, 2 Dec 2026).
+- Data, straight to live: the 64 entries not connected to the main map (34 with no links; 30 people in small cut-off groups, e.g. Jamie Boag and B&G Sports) linked to The Dark Blue Book as "Listed in" (source Editor, note "Placeholder until the entry has real links"; l1967–l2030). The internal Media group left out.
+- Migration 20261202000002_listed_in_tidy.sql (applied to live): after any link is added or changed, "Listed in" placeholders whose entry is now reachable from The Dark Blue Book through real links are deleted (the audit log keeps them). Remove-only. Tested on the sandbox; confirmed on live by D (Swiss Sailing Team, Ronstan).
+- Editor dashboard: Entries with no links becomes Not linked to the map (only Listed in, or cut off): entries not reachable from The Dark Blue Book without placeholders (90 at release). Editors-only What's new entry.
+
 ## 0.3.50 (2 December 2026)
 
 Bookmarks (D, 2 Dec 2026): personal shortcuts, so members don't have to search for the same entry every time.
