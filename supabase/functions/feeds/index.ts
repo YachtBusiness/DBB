@@ -143,7 +143,10 @@ function parseFeed(xml: string, base: string): Parsed | null {
         image_url: feedImage(it),
       };
       out.push(item);
-      if (noLink) own.add(item);
+      // 2 Dec 2026: an episode (audio or video enclosure) is always the feed's own. Podcast hosts link episodes to
+      // their own pages (Transistor: share.transistor.fm) while the channel links to the show's site, so the
+      // same-site check below dropped every episode (Sailfaster came back empty).
+      if (noLink || enc) own.add(item);
     }
     const site = domain(text(ch.link));
     return { title: cut(plain(text(ch.title)), 200), items: site ? out.filter((i) => own.has(i) || domain(i.url) === site) : out };
