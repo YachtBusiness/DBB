@@ -11,6 +11,7 @@ Editors' About section (D's brief, 1 Dec 2026): short, dated knowledge snippets 
 - Change log: public, folded under Changes (+) like the other folded sections: added, edited (with what it said before), deleted (with what it said), removed (redacted). Names are the editor's member name, or "The editors" for the owner account.
 - Migration 20261201000001_about_entries.sql: about_entries (public read, editors insert and update; no direct deletes, they go through about_delete so the log records who). The log reuses audit_log via the existing touch_and_audit trigger; audit_log stays editors-only and the public reads it through about_for(p_entity), which also returns the entries with names. Who and when are stamped by a trigger (about_stamp). Tested as editor, signed-in non-editor and visitor (rolled back). Security advisor: about_stamp execute revoked.
 - Loaded per entry when it opens, so the map's own load and the offline copy are unchanged.
+- Reworked after D's review on preview (1 Dec 2026): no heading (profiles don't have one), nothing shown when an entry has no About entries (editors included), and the change log moved to the very foot of the entry as a small "+ Changes (n)" fold, beside the editors' Add to About link.
 
 ## 0.3.47 (30 November 2026)
 

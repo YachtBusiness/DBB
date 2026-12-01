@@ -54,7 +54,7 @@ ul.rel li.mrow,.nitem.mrow{display:flex;gap:14px;align-items:flex-start}.mrow .m
 ul.mspotgrid{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}ul.mspotgrid li{display:flex;flex-direction:column;gap:6px;min-width:0}ul.mspotgrid .snip{margin:0}
 @media (max-width:860px){.mthumb{width:104px}.mthumb span{font-size:11.5px}.mthumb.sm{width:88px}ul.mspotgrid{grid-template-columns:1fr 1fr;gap:12px}ul.mspotgrid .snip{display:none}}
 .mspot{border:2px solid var(--navy);border-radius:10px;padding:16px 18px;background:var(--surface);display:flex;flex-direction:column;gap:8px}.mspot h3{margin:0;background:none;border:0;padding:0;font-family:Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:0;text-transform:none}.mspot h3 .ent{font:inherit;font-weight:600}.mspot .note{margin:0}.mspot ul.rel{margin-top:4px}.mcard.spot{border:2px solid var(--navy)}
-.about ul.rel li>p{margin:0 0 4px}.about form.aboutf{margin-top:8px}.about details.grp ul.rel li p.note{margin:2px 0 0}main.wide aside>*{max-width:none}main.wide aside>.mfilter{max-width:720px}main.wide .chart{display:none}
+.about ul.rel li>p{margin:0 0 4px}.about form.aboutf{margin-top:8px}.afoot{margin-top:18px;font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:6px;align-items:flex-start}.afoot .linky{font-size:12.5px}.achg summary{cursor:pointer;color:var(--muted)}.achg summary::marker{content:'+ '}.achg[open] summary::marker{content:'\2212  '}.achg ul.rel{margin-top:6px}.achg ul.rel li p.note{margin:2px 0 0}main.wide aside>*{max-width:none}main.wide aside>.mfilter{max-width:720px}main.wide .chart{display:none}
 @media (min-width:861px){main.wide{grid-template-columns:1fr}}body.nomap .filters,body.nomap .filters-btn{display:none!important}@media (max-width:860px){body.nomapm .filters,body.nomapm .filters-btn{display:none!important}}@media (max-width:860px){main.wide aside{display:flex}}
 ul.mgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:861px){ul.mgrid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start}}
 .mcard{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--surface);display:flex;flex-direction:column;gap:8px}.mcard .meta{flex-wrap:wrap}
@@ -589,7 +589,7 @@ function render(){navMark();
     if(past.length)h+=`<details class="grp"><summary><b style="border-color:var(--muted)"></b>Past <span class="cnt">${past.length}</span></summary><ul class="rel">${past.map(l=>row(l,sel)).join('')}</ul></details>`;
     panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' \u00b7 '))}</span>`:''}${e.origin==='member'?'<span class="chip mem">added by member</span>':''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>${canEdit&&e.origin==='member'?`<div class="owner"><span>Added by a member${e.sectorNote?': “'+esc(e.sectorNote)+'”':''}. Check it, then</span><button type="button" class="btn" data-promote="entities" data-pid="${esc(e.id)}">Mark as checked</button></div>`:''}
       <h2>${esc(e.name)}</h2>${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${profileBlock(e)}${e.type!=='org'?aboutBlock(e):''}${e.type!=='org'?newsBlock(e):''}${orgProfileBlock(e)}${e.type==='org'?aboutBlock(e):''}${latestBlock(e)}${e.type==='org'?newsBlock(e):''}${jobsOrgBlock(e)}${m}
-      ${h||'<p class="note">No links recorded yet.</p>'}${(t=>t?`<details class="tld"><summary>Timeline</summary>${t}</details>`:'')(timeline(mine,sel))}${tools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>`;
+      ${h||'<p class="note">No links recorded yet.</p>'}${(t=>t?`<details class="tld"><summary>Timeline</summary>${t}</details>`:'')(timeline(mine,sel))}${tools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>${aboutFoot(e)}`;
     return}
   const vis=new Set(visibleLinks().map(l=>l.id)),A=scope?L.filter(l=>vis.has(l.id)):L.filter(active);
   const un=A.filter(l=>!l.source).length;
@@ -1647,23 +1647,26 @@ function aboutForm(e,a){const d=a||{body:'',fact_date:'',source:''};
 function aboutBlock(e){const A=ABOUT.get(e.id);
   if(A===undefined){loadAbout(e.id);return''}
   if(A===null||(A.err&&!canEdit))return'';
-  const ents=A.entries||[],log=A.log||[];
-  if(!ents.length&&!log.length&&!canEdit)return'';
+  const ents=A.entries||[];
+  const adding=canEdit&&aboutEdit&&aboutEdit.entity===e.id&&aboutEdit.id==='new';
+  /* D, 1 Dec 2026: no heading, and nothing at all when there are no entries (editors add from the foot of the entry) */
+  if(!ents.length&&!adding)return'';
   const item=a=>{if(canEdit&&aboutEdit&&aboutEdit.entity===e.id&&aboutEdit.id===a.id)return`<li>${aboutForm(e,a)}</li>`;
     const del=canEdit&&aboutDel===a.id?`<div class="owner"><span>Delete this entry? The change log keeps what it said. Redact if it was wrong, unfair or a legal matter: the log then shows only “Entry removed” (editors still see the text).</span><button type="button" class="btn bad" data-aboutrm="${a.id}">Delete</button><button type="button" class="btn bad" data-aboutrm="${a.id}" data-redact="1">Delete and redact</button><button type="button" class="btn" data-aboutnodel="1">Keep it</button>${aboutMsg?`<div class="msg">${esc(aboutMsg)}</div>`:''}</div>`:'';
     return`<li><p>${esc(a.body)}</p><div class="meta">${a.fact_date?`<span class="role">${esc(newsDay(a.fact_date))}</span>`:''}${a.source?`<span>Source: ${aboutSrc(a.source)}</span>`:''}<span>Added ${esc(aboutDay(a.added))} by ${esc(a.added_by)}</span>${a.edited?`<span>edited ${esc(aboutDay(a.edited))}</span>`:''}${canEdit&&aboutDel!==a.id?`<button type="button" class="linky" data-aboutedit="${a.id}">Edit</button><button type="button" class="linky" data-aboutdel="${a.id}">Delete</button>`:''}</div>${del}</li>`};
+  return`<section class="about">${ents.length?`<ul class="rel">${ents.map(item).join('')}</ul>`:''}${adding?aboutForm(e,null):''}</section>`}
+/* the change log and the editors' Add button sit at the very foot of the entry: for those who go looking */
+function aboutFoot(e){const A=ABOUT.get(e.id);if(!A)return'';const log=A.log||[];
   const q=t=>t&&t.body?`“${esc(t.body)}”${t.fact_date?` (${esc(newsDay(t.fact_date))})`:''}${t.source?` · source: ${esc(t.source)}`:''}`:'';
   const line=x=>{const when=esc(aboutDay(x.at));
     if(x.action==='INSERT')return`<li><div class="meta"><span>${when}</span><span>Added by ${esc(x.by)}</span></div><p class="note">${q(x.after)}</p></li>`;
     if(x.action==='UPDATE')return`<li><div class="meta"><span>${when}</span><span>Edited by ${esc(x.by)}</span></div><p class="note">Before: ${q(x.before)}</p></li>`;
     if(x.action==='REDACTED')return`<li><div class="meta"><span>Entry removed, ${when}</span>${canEdit?`<span class="role">redacted</span><span>by ${esc(x.by)}</span>`:''}</div>${canEdit&&x.before?`<p class="note">Editors only: ${q(x.before)}</p>`:''}</li>`;
     return`<li><div class="meta"><span>${when}</span><span>Deleted by ${esc(x.by)}</span></div><p class="note">It said: ${q(x.before)}</p></li>`};
-  const adding=canEdit&&aboutEdit&&aboutEdit.entity===e.id&&aboutEdit.id==='new';
-  return`<section class="about"><h3>About</h3><p class="note">What the editors know about ${esc(e.name)}: dated notes from news, events and conversations.</p>
-    ${A.err?'<p class="note">Couldn’t load just now.</p>':''}
-    ${ents.length?`<ul class="rel">${ents.map(item).join('')}</ul>`:(canEdit&&!adding?'<p class="note">Nothing yet.</p>':'')}
-    ${adding?aboutForm(e,null):canEdit?`<div class="acts"><button type="button" class="btn" data-aboutadd="${esc(e.id)}">Add to About</button></div>`:''}
-    ${log.length?`<details class="grp"><summary><b style="border-color:var(--muted)"></b>Changes <span class="cnt">${log.length}</span></summary><ul class="rel">${log.map(line).join('')}</ul></details>`:''}</section>`}
+  const adding=aboutEdit&&aboutEdit.entity===e.id&&aboutEdit.id==='new';
+  const add=canEdit&&!adding?`<button type="button" class="linky" data-aboutadd="${esc(e.id)}">Add to About</button>`:'';
+  if(!log.length&&!add)return'';
+  return`<div class="afoot">${add}${log.length?`<details class="achg"><summary>Changes (${log.length})</summary><ul class="rel">${log.map(line).join('')}</ul></details>`:''}</div>`}
 document.addEventListener('click',e=>{const t=e.target;let b;
   if(b=t.closest('[data-aboutadd]')){aboutEdit={entity:b.dataset.aboutadd,id:'new'};aboutDel=null;aboutMsg='';render();const x=document.getElementById('ab-body');if(x)x.focus();return}
   if(b=t.closest('[data-aboutedit]')){aboutEdit={entity:sel,id:+b.dataset.aboutedit};aboutDel=null;aboutMsg='';render();return}
