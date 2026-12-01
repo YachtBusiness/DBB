@@ -2,6 +2,13 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.3.52 (2 December 2026)
+
+Media on the map (D, 2 Dec 2026).
+- The Media cohort (group entry `media`) is drawn as a node under Everything and the Media lens, with spokes worked out in the app (never stored) to every org and person in the media sector (32 at release, including The Dark Blue Book). Faint dotted lines (class lk virt); the node is media-coloured with a dark ring and always labelled; selecting it opens the Media page as before.
+- The spokes aren't links in the book: the editors' Not linked to the map card and the Listed in tidy ignore them, so media outlets with no real relationships stay on the to-do list.
+- Media lens leaves out "Listed in" placeholders: The Dark Blue Book is in the media sector, so every placeholder had counted as a media link (e.g. Matteo de Nora showing under Media).
+
 ## 0.3.51 (2 December 2026)
 
 Orphans and the map (D, 2 Dec 2026).
