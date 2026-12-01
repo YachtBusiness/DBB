@@ -2366,11 +2366,16 @@ async function openDashboard(){mode='dashboard';sel=null;editing=null;msg='';DAS
   const jobsNew=await rpc('jobs_full',{}).catch(()=>[]);
   pendingApps=apps.length;pendingClaims=claims.length;openReports=reps.length;
   // housekeeping, from the book already loaded
-  const linked=new Set();L.forEach(l=>{linked.add(l.from);linked.add(l.to)});
+  /* not on the map: entries that can't be reached from The Dark Blue Book through real links. "Listed in" placeholders
+     (to darkbluebook) don't count, so this covers entries with no links, placeholder-only entries and cut-off islands
+     (D, 2 Dec 2026). The internal Media group is left out. */
+  const isPh=l=>l.to==='darkbluebook'&&l.role==='Listed in',adj=new Map();
+  L.forEach(l=>{if(isPh(l))return;(adj.get(l.from)||adj.set(l.from,[]).get(l.from)).push(l.to);(adj.get(l.to)||adj.set(l.to,[]).get(l.to)).push(l.from)});
+  const onMap=new Set(['darkbluebook']),q=['darkbluebook'];while(q.length)for(const n of adj.get(q.pop())||[])if(!onMap.has(n)){onMap.add(n);q.push(n)}
   const hasPerson=new Set();L.forEach(l=>{const a=E.get(l.from),b=E.get(l.to);if(a&&b){if(a.type==='person')hasPerson.add(b.id);if(b.type==='person')hasPerson.add(a.id)}});
   const ents=[...E.values()].sort((a,b)=>a.name.localeCompare(b.name));
   DASH={apps,claims,reps,usage,searches,ptsRecent:ptsRecent||[],ptRules:ptRules||[],jobs:jobsNew||[],
-    noLinks:ents.filter(e=>!linked.has(e.id)),
+    noLinks:ents.filter(e=>!onMap.has(e.id)&&e.id!=='media'),
     noPeople:ents.filter(e=>['team','club','org','event'].includes(e.type)&&!hasPerson.has(e.id)),
     member:ents.filter(e=>e.origin==='member')};
   if(mode==='dashboard')render()}
@@ -2402,7 +2407,7 @@ function listDashboard(){
     tile('picked','Most searched for (30 days)',S.picked.length,S.picked.map(x=>li(ent(x.id),`<span>${x.n} ${x.n===1?'search':'searches'}</span>`)),'<button type="button" class="btn" data-searches="30">Full search report</button>','No searches yet.'),
     tile('missed','Searched for, not found (30 days)',S.missed.length,S.missed.map(x=>li(`<strong>${esc(x.term)}</strong>`,`<span>${x.n} ${x.n===1?'search':'searches'}</span>`)),'','Nothing missed.'),
     tile('member','Member-added entries to check',D.member.length,D.member.map(e=>li(ent(e.id)+` <span class="role">${esc(kindLabel(e))}</span>`)),'','All member additions checked.'),
-    tile('nolinks','Entries with no links',D.noLinks.length,D.noLinks.map(e=>li(ent(e.id)+` <span class="role">${esc(kindLabel(e))}</span>`)),'','Every entry has a link.'),
+    tile('nolinks','Not linked to the map (only Listed in, or cut off)',D.noLinks.length,D.noLinks.map(e=>li(ent(e.id)+` <span class="role">${esc(kindLabel(e))}</span>`)),'','Every entry is linked to the map.'),
     tile('nopeople','Teams, clubs, organisations and events with no people',D.noPeople.length,D.noPeople.map(e=>li(ent(e.id)+` <span class="role">${esc(kindLabel(e))}</span>`)),'','All have people linked.'),
     `<section class="dt dt-chg">${AUDIT.length?changes().replace('<section class="chg">','<div class="chg">').replace(/<\/section>$/,'</div>'):'<h3>Latest changes</h3><p class="note">No changes yet.</p>'}</section>`];
   panel.innerHTML=`<div><h2>Dashboard</h2><p class="note">Editors only. Each list shows its latest 5.</p></div>${msg?`<div class="msg">${esc(msg)}</div>`:''}
