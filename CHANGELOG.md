@@ -2,7 +2,7 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
-## 0.3.49 (1 December 2026, on the sandbox)
+## 0.3.49 (2 December 2026, on preview)
 
 Notes and actions (spec agreed with D 30 Nov 2026: claude/notes-feature.md in the project).
 - Private notes for accepted members: optional heading, text, "Action required" with an optional due date, and Done. + Note floats at the bottom right on browsing pages (hidden while a form is open). A note made with an entry or a job ad open is attached to it ("Attached to …" in the form, with Detach; not "About", which is the editors' section); job ads also get an Add a note button beside Apply now.
