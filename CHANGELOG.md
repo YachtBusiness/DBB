@@ -2,9 +2,9 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
-## 0.3.54 (2 December 2026, sandbox)
+## 0.3.54 (2 December 2026)
 
-Your account: the member dashboard (D, 2 Dec 2026; design in the project doc claude/member-dashboard.md).
+The Dashboard: home for signed-in members (D, 2 Dec 2026; built on the sandbox, reviewed on preview; design in the project doc claude/member-dashboard.md).
 - New page at #account for accepted members: header (photo, name, Member/Paid/Editor, points, profile progress with Finish your profile, Edit your profile, See yourself on the map) and tiles in the editor dashboard's style: Actions due (open actions, overdue first, then by due date; 5 shown; Done tick inline; Add a note; All notes and actions), Bookmarks (the same anchors as on My notes), Recent notes (3), Your organisations (owners and managers: roles, invites and claims, plus live job ads, views, Apply clicks and ads ending within 7 days), Points (kept small: balance, Show history, photo hint; D, 2 Dec 2026) and Invite people (link, copy/share, joined · waiting · points).
 - Section nav under the header (Actions, Bookmarks, Notes, Organisations, Points, Invite; only the sections shown), sticky at the top of the panel while scrolling (wraps to two rows on phones; flex:none so the panel's column layout can't squash it under the tiles); each button jumps to its tile. Your organisations comes before Points (D, 2 Dec 2026).
 - Home for signed-in members: the overview's In the news and Coming up (same functions) sit on the page too; Featured is left out (it's for new visitors; D, 2 Dec 2026). Desktop: those on the left (a third), the member's tiles on the right in newspaper-style columns (CSS columns, so a long Actions tile doesn't leave gaps beside shorter tiles; one column when the space is under about 680px); phones: one column, Actions due first, then the book's cards, then the rest. The section nav leaves them out (News and Calendar are in the main nav).
