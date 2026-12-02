@@ -2411,11 +2411,11 @@ function listMine(){if(!auth||!ME||ME.status!=='member'){mode=auth?'account':'si
     tiles.push(`<section class="dt" id="mine-notes" data-nav="Notes"><h3>Recent notes <span class="cnt">${recent.length}</span></h3>
       ${recent.length?`<ul class="rel">${recent.slice(0,3).map(n=>noteItem(n,true)).join('')}</ul>`:'<p class="note">No notes yet. Use + Note at the bottom right, on any page: a note made on an entry shows there, for you only.</p>'}
       ${recent.length>3?'<div class="acts"><button type="button" class="btn" data-tomynotes="1">All notes</button></div>':''}</section>`)}
+  /* D, 2 Dec 2026: points kept small for now: balance and one line, history on request */
   tiles.push(`<section class="dt" id="points" data-nav="Points"><h3>Points <span class="cnt">${ok?Number(P.balance).toLocaleString('en-GB'):''}</span></h3>
     ${!P?`<p class="note">${later}</p>`:P.failed?'<p class="note">Points could not be loaded just now.</p>':`
-      <p class="note">Members collect points for helping the book grow.${!ME.photo_path&&ptRule('profile_photo')?` Add a profile photo for ${ptRule('profile_photo').points} points.`:''}</p>
-      ${ptsHistory(P.history,MINE_PTS_ALL?20:3)}<p class="note ptterms">Points have no cash value, can’t be transferred, and how they’re earned and used may change.</p>
-      ${P.history.length>3?`<div class="acts"><button type="button" class="btn" data-minepts="1">${MINE_PTS_ALL?'Show fewer':'Show all'}</button></div>`:''}`}</section>`);
+      ${MINE_PTS_ALL?`${ptsHistory(P.history,20)}<p class="note ptterms">Points have no cash value, can’t be transferred, and how they’re earned and used may change.</p>`:''}
+      <div class="acts"><button type="button" class="btn" data-minepts="1">${MINE_PTS_ALL?'Hide history':'Show history'}</button>${!ME.photo_path&&ptRule('profile_photo')?`<span class="note">Add a profile photo for ${ptRule('profile_photo').points} points.</span>`:''}</div>`}</section>`);
   tiles.push(navigator.onLine||(MYINVITE&&MYINVITE!=='loading')?inviteSection().replace('<section class="psec">','<section class="dt" id="mine-invite" data-nav="Invite">'):`<section class="dt" id="mine-invite" data-nav="Invite"><h3>Invite people</h3><p class="note">${later}</p></section>`);
   /* D, 2 Dec 2026: this is home for signed-in members, so it also carries the overview's In the news and Coming up (same
      functions as the overview; Featured left out, it's for new visitors: D, 2 Dec 2026). Desktop: those on the left, the member's own tiles on the right. Phones: one
