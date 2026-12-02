@@ -2,6 +2,10 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.3.55 (2 December 2026)
+
+- Dashboard, members with no organisation: Find your organisation used to put the cursor in the top search bar, which was easy to miss, so the button seemed to do nothing. It now opens a search box under the button that lists matching organisations as you type (up to 8, names starting with the text first), each with Claim (opens the claim form) and a link to the entry. Nothing found: a line on adding it as a role first. The prompt now says "organisation" (only organisations can be claimed). Straight to preview (D, 2 Dec 2026).
+
 ## 0.3.54 (2 December 2026)
 
 The Dashboard: home for signed-in members (D, 2 Dec 2026; built on the sandbox, reviewed on preview; design in the project doc claude/member-dashboard.md).
