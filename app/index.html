@@ -42,7 +42,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--t-team);outline-offset:2px}
 
 .dgrid{display:grid;grid-template-columns:1fr;gap:14px}
-.mhead{display:flex;gap:16px;align-items:flex-start;margin-bottom:6px;max-width:720px}.mhead .mcol{flex:1;min-width:0}.mhead h2{margin:0 0 2px}.mhead .acts{margin-top:8px}.mprog{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--muted);margin-top:6px}.mprog .bar{display:inline-block;width:120px;height:6px;border-radius:3px;background:var(--wash);overflow:hidden}.mprog .bar i{display:block;height:100%;background:var(--navy)}.dt .meta strong{color:var(--ink)}main.dash aside>.mhead{max-width:720px}
+.mhead{display:flex;gap:16px;align-items:flex-start;margin-bottom:6px;max-width:720px}.mhead .mcol{flex:1;min-width:0}.mhead h2{margin:0 0 2px}.mhead .acts{margin-top:8px}.mprog{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--muted);margin-top:6px}.mprog .bar{display:inline-block;width:120px;height:6px;border-radius:3px;background:var(--wash);overflow:hidden}.mprog .bar i{display:block;height:100%;background:var(--navy)}.dt .meta strong{color:var(--ink)}main.dash aside>.mhead{max-width:720px}.minenav{position:sticky;top:0;z-index:5;background:var(--surface);padding:8px 0;margin:0 0 4px;border-bottom:1px solid var(--line);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.minenav::-webkit-scrollbar{display:none}.minenav .mchip{flex:none}main.dash .dt[id]{scroll-margin-top:56px}
 main.dash aside>*{max-width:none}main.dash aside>div:first-child,main.dash aside>.msg{max-width:720px}
 @media (min-width:861px){main.dash{grid-template-columns:1fr}main.dash .chart{display:none}.dgrid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr));align-items:start}}
 .mthumb{flex:none;position:relative;display:block;width:168px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:linear-gradient(135deg,var(--navy),color-mix(in srgb,var(--navy) 70%,#2a6bb0));text-decoration:none}
@@ -2371,6 +2371,7 @@ function goMine(){['umenu','menu'].forEach(i=>{const m=document.getElementById(i
 document.addEventListener('click',e=>{const t=e.target;let b;
   if(t.closest('[data-tomine]')){e.preventDefault();return goMine()}
   if(t.closest('[data-tomynotes]')){e.preventDefault();return goMyNotes()}
+  if(b=t.closest('[data-minego]')){e.preventDefault();const el=document.getElementById(b.dataset.minego);if(el)el.scrollIntoView({block:'start',behavior:'smooth'});return}
   if(t.closest('[data-minepts]')){e.preventDefault();MINE_PTS_ALL=!MINE_PTS_ALL;return render()}});
 function mineOrgJobs(id){if(!JOBS_ORG.has(id)){JOBS_ORG.set(id,null);loadOrgJobs(id).then(()=>{if(mode==='mine')render()})}
   const J=JOBS_ORG.get(id);if(!J)return'';const live=J.filter(j=>j.status==='live');if(!live.length)return'<span>No live job ads</span>';
@@ -2390,25 +2391,27 @@ function listMine(){if(!auth||!ME||ME.status!=='member'){mode=auth?'account':'si
     const acts=all.filter(n=>n.is_action&&!n.done_at).sort((a,b)=>isOverdue(b)-isOverdue(a)||(a.due_date||'9999').localeCompare(b.due_date||'9999')||(b.updated_at||'').localeCompare(a.updated_at||''));
     const recent=all.filter(n=>!n.is_action).sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||''));
     const over=acts.filter(isOverdue).length;
-    tiles.push(`<section class="dt${acts.length?' has':''}"><h3>Actions due <span class="cnt">${acts.length}</span>${over?` <span class="due over">${over} overdue</span>`:''}</h3>
+    tiles.push(`<section class="dt${acts.length?' has':''}" id="mine-actions" data-nav="Actions"><h3>Actions due <span class="cnt">${acts.length}</span>${over?` <span class="due over">${over} overdue</span>`:''}</h3>
       ${acts.length?`<ul class="rel">${acts.slice(0,5).map(n=>noteItem(n,true)).join('')}</ul>`:'<p class="note">No open actions. Tick “Action required” on a note to give it a due date.</p>'}
       ${wait?`<p class="note"><span class="role">${wait} not synced yet</span></p>`:''}
       <div class="acts"><button type="button" class="btn go" data-noteadd="1">Add a note</button><button type="button" class="btn" data-tomynotes="1">All notes and actions</button></div></section>`);
-    tiles.push(bmkSection().replace('<section class="mynotes">','<section class="dt">'));
-    tiles.push(`<section class="dt"><h3>Recent notes <span class="cnt">${recent.length}</span></h3>
+    tiles.push(bmkSection().replace('<section class="mynotes">','<section class="dt" id="mine-bookmarks" data-nav="Bookmarks">'));
+    tiles.push(`<section class="dt" id="mine-notes" data-nav="Notes"><h3>Recent notes <span class="cnt">${recent.length}</span></h3>
       ${recent.length?`<ul class="rel">${recent.slice(0,3).map(n=>noteItem(n,true)).join('')}</ul>`:'<p class="note">No notes yet. Use + Note at the bottom right, on any page: a note made on an entry shows there, for you only.</p>'}
       ${recent.length>3?'<div class="acts"><button type="button" class="btn" data-tomynotes="1">All notes</button></div>':''}</section>`)}
-  tiles.push(`<section class="dt" id="points"><h3>Points <span class="cnt">${ok?Number(P.balance).toLocaleString('en-GB'):''}</span></h3>
+  const R=MYORGS.roles||[];
+  if(R.length||(MYORGS.claims||[]).length||(MYORGS.invites||[]).length){
+    tiles.push(myOrgsSection().replace('<section><h3>Organisations</h3>','<section class="dt" id="mine-orgs" data-nav="Organisations"><h3>Your organisations</h3>')
+      .replace('</ul></section>',`</ul>${R.filter(x=>E.has(x.entity_id)&&JOB_KINDS.includes(E.get(x.entity_id).type)).map(x=>{const j=mineOrgJobs(x.entity_id);return j?`<div class="meta"><strong>${esc(E.get(x.entity_id).name)}</strong>${j}</div>`:''}).join('')}</section>`))}
+  tiles.push(`<section class="dt" id="points" data-nav="Points"><h3>Points <span class="cnt">${ok?Number(P.balance).toLocaleString('en-GB'):''}</span></h3>
     ${!P?`<p class="note">${later}</p>`:P.failed?'<p class="note">Points could not be loaded just now.</p>':`
       <p class="note">Members collect points for helping the book grow.${!ME.photo_path&&ptRule('profile_photo')?` Add a profile photo for ${ptRule('profile_photo').points} points.`:''}</p>
       ${ptsHistory(P.history,MINE_PTS_ALL?20:3)}<p class="note ptterms">Points have no cash value, can’t be transferred, and how they’re earned and used may change.</p>
       ${P.history.length>3?`<div class="acts"><button type="button" class="btn" data-minepts="1">${MINE_PTS_ALL?'Show fewer':'Show all'}</button></div>`:''}`}</section>`);
-  tiles.push(navigator.onLine||(MYINVITE&&MYINVITE!=='loading')?inviteSection().replace('<section class="psec">','<section class="dt">'):`<section class="dt"><h3>Invite people</h3><p class="note">${later}</p></section>`);
-  const R=MYORGS.roles||[];
-  if(R.length||(MYORGS.claims||[]).length||(MYORGS.invites||[]).length){
-    tiles.push(myOrgsSection().replace('<section><h3>Organisations</h3>','<section class="dt"><h3>Your organisations</h3>')
-      .replace('</ul></section>',`</ul>${R.filter(x=>E.has(x.entity_id)&&JOB_KINDS.includes(E.get(x.entity_id).type)).map(x=>{const j=mineOrgJobs(x.entity_id);return j?`<div class="meta"><strong>${esc(E.get(x.entity_id).name)}</strong>${j}</div>`:''}).join('')}</section>`))}
-  panel.innerHTML=`${head}${msg?`<div class="msg">${esc(msg)}</div>`:''}<div class="dgrid">${tiles.join('')}</div>
+  tiles.push(navigator.onLine||(MYINVITE&&MYINVITE!=='loading')?inviteSection().replace('<section class="psec">','<section class="dt" id="mine-invite" data-nav="Invite">'):`<section class="dt" id="mine-invite" data-nav="Invite"><h3>Invite people</h3><p class="note">${later}</p></section>`);
+  /* D, 2 Dec 2026: its own nav, since the tiles stack on phones; stays at the top of the panel while scrolling */
+  const nav=tiles.map(t=>/id="([^"]+)" data-nav="([^"]+)"/.exec(t)).filter(Boolean).map(m=>`<button type="button" class="mchip" data-minego="${m[1]}">${esc(m[2])}</button>`).join('');
+  panel.innerHTML=`${head}<nav class="mchips minenav" aria-label="Your account sections">${nav}</nav>${msg?`<div class="msg">${esc(msg)}</div>`:''}<div class="dgrid">${tiles.join('')}</div>
     <div class="acts"><button type="button" class="btn" data-account="1">Your profile</button><button type="button" class="btn" data-signout="1">Sign out</button><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
 
 /* ---------- editor dashboard (0.3.23) ---------- */
@@ -2488,7 +2491,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
- {v:'0.3.54',d:'2026-12-02',t:'Your account',i:['Signed-in members have a page of their own: Your account, at the top of the menu under your name. It brings together your actions due, your bookmarks, your latest notes, your points, your invite link and the organisations you manage, with a link to edit your profile.','Signing in from the overview now takes you there. Points and Invite people have moved there from your profile.']},
+ {v:'0.3.54',d:'2026-12-02',t:'Your account',i:['Signed-in members have a page of their own: Your account, at the top of the menu under your name. It brings together your actions due, your bookmarks, your latest notes, the organisations you manage, your points and your invite link, with a link to edit your profile. A row of buttons at the top jumps to each section.','Signing in from the overview now takes you there. Points and Invite people have moved there from your profile.']},
  {v:'0.3.53',d:'2026-12-02',t:'Saving when the connection is weak',i:['After you save an entry or link, the app no longer leaves you stuck on the form if the book can’t be fetched again straight away (a weak connection, for example). It now goes back to the entry, or tells you the save went through and to reload the page in a moment.'],x:true},
  {v:'0.3.52',d:'2026-12-02',t:'Media on the map',i:['The map now shows a Media node, linked to every media outlet and freelance photographer in the book, so the media sit together instead of floating off on their own. Select it to open the Media page.','Shown under Everything and the Media lens. Its dotted lines group the media together; they aren’t relationships recorded in the book.']},
  {v:'0.3.51',d:'2026-12-02',x:1,t:'Dashboard: Not linked to the map',i:['Editors: the Entries with no links card is now Not linked to the map. It lists every entry that can’t be reached from The Dark Blue Book through real links: no links at all, only the “Listed in” placeholder, or a small group cut off from the rest.','“Listed in” placeholders now remove themselves once an entry is linked to the map for real.']},
