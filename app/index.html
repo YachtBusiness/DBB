@@ -325,7 +325,7 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 <noscript><p style="padding:12px 20px;margin:0;background:#fff3cd;color:#12264d">The map needs JavaScript. You can still read the <a href="/news">yacht racing news</a> or the <a href="/privacy">privacy notice</a>.</p></noscript>
 <div class="offbar" id="offbar" hidden role="status"></div>
 <header class="top">
-  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.3.55</a></span></div>
+  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.3.56</a></span></div>
   <nav class="topnav" aria-label="Sections"><button type="button" data-cal="1">Calendar</button><button type="button" data-allnews="1">News</button><button type="button" data-jobs="1">Jobs</button><button type="button" data-media="1">Media</button><button type="button" data-dashboard="1" hidden>Editor dashboard</button></nav>
   <div class="join"><button type="button" class="apply" data-join="1">Join</button><button type="button" class="acct" data-acct="1" aria-haspopup="true" aria-expanded="false">Sign in</button><span class="offlab" id="offlab" hidden>Offline</span>
     <nav class="menu umenu" id="umenu" hidden aria-label="Your account"><small class="uwho" id="uwho"></small><button type="button" class="acct" data-upoints="1" hidden>Dashboard <span class="n"></span></button><button type="button" class="acct" data-uprofile="1">Your profile</button><button type="button" class="acct" data-usignout="1">Sign out</button></nav></div>
@@ -719,7 +719,7 @@ async function checkAuth(){canEdit=false;who='';const t=await token().catch(()=>
       const [u,ed]=await Promise.all([fetch(`${SB_URL}/auth/v1/user`,{headers:hd}),fetch(`${SB_URL}/rest/v1/editors?select=user_id`,{headers:hd}).then(async r=>r.ok&&(await r.json()).length>0).catch(()=>false),uid?loadMe():Promise.resolve()]);
       if(!u.ok){saveAuth(null);uid='';who='';ME=null}else{const uj=await u.json();who=uj.email||who;if(uj.id&&uj.id!==uid){uid=uj.id;await loadMe()}
         canEdit=ed;try{ME&&ME.name?localStorage.setItem(NAME_KEY,firstName(ME.name)):localStorage.removeItem(NAME_KEY)}catch(e){}
-        await Promise.all([canEdit?Promise.all([countReports(),countApps(),countClaims(),loadAudit()]):null,loadRoles(),loadMyOrgs()])}}catch(e){}}
+        await Promise.all([canEdit?Promise.all([countReports(),countApps(),countClaims(),loadAudit()]):null,loadRoles(),takeEmailInvites().then(loadMyOrgs)])}}catch(e){}}
   if(!auth){MYPOINTS=null;MYINVITE=null;MEMBER_POINTS.clear();ME=null;EDITOR_ROLES=[];IS_OWNER=false;MYORGS={roles:[],claims:[],invites:[],missing:['member']};MEMBERS_BY_ENTITY=new Map()}
   document.querySelectorAll('[data-acct]').forEach(b=>{b.textContent=acctLabel();b.title=auth?'Your account':'Sign in'});
   document.querySelectorAll('[data-join]').forEach(b=>b.hidden=!!ME||(canEdit&&!!auth));
@@ -1196,8 +1196,9 @@ function uniqueId(base){let id=slug(base)||'entry',n=2;while(E.has(id))id=(slug(
 function personIdFor(name){const t=toks(name),last=t[t.length-1]||'',full=slug(name);return last&&!E.has(last)?last:uniqueId(full)}
 const extUrl=(u,base)=>{u=String(u||'').trim();if(!u)return'';if(/^https?:\/\//i.test(u))return u;if(base==='ig')return'https://www.instagram.com/'+u.replace(/^@/,'');if(/^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(u))return'https://'+u;return''};
 const linkOut=(u,base,label)=>{const h=extUrl(u,base);return h?`<a href="${esc(h)}" target="_blank" rel="noopener">${esc(label||u)} ↗</a>`:esc(u)};
+let APP_INV=[];
 async function openReview(id){panel.innerHTML='<p class="note">Loading…</p>';accepted=null;
-  try{const r=await apiGet('members?select=*&user_id=eq.'+encodeURIComponent(id));APP=r[0]||null;const n=await apiGet('member_notes?select=note&user_id=eq.'+encodeURIComponent(id));NOTE=n[0]?n[0].note:'';msg=''}
+  try{const r=await apiGet('members?select=*&user_id=eq.'+encodeURIComponent(id));APP=r[0]||null;const n=await apiGet('member_notes?select=note&user_id=eq.'+encodeURIComponent(id));NOTE=n[0]?n[0].note:'';APP_INV=await rpc('email_invites_for_applicant',{p_user:id}).catch(()=>[])||[];msg=''}
   catch(e){APP=null;msg='That application could not be loaded. '+String(e.message).slice(0,120)}mode='review';render()}
 function formReview(){if(accepted)return acceptedView();const a=APP;if(!a){panel.innerHTML=`<div class="msg">${esc(msg||'That application is no longer there.')}</div><div class="acts"><button type="button" class="btn" data-apps="1">Back to applications</button></div>`;return}
   const o=orgs(),claim=a.claim_entity_id&&E.get(a.claim_entity_id),matches=nameMatches(a.name,6).filter(e=>!claim||e.id!==claim.id),cands=(claim?[claim]:[]).concat(matches);
@@ -1219,7 +1220,7 @@ function formReview(){if(accepted)return acceptedView();const a=APP;if(!a){panel
       ${a.instagram?`<dt>Instagram</dt><dd>${linkOut(a.instagram,'ig',a.instagram)}</dd>`:''}${a.other_social?`<dt>Other</dt><dd>${linkOut(a.other_social,'')}</dd>`:''}
       <dt>Nationality</dt><dd>${esc(nationName(a.nationality))}</dd>
       ${a.connection?`<dt>Connection</dt><dd>${esc(CONNECTIONS[a.connection]||a.connection)}${a.connection_detail?': '+esc(a.connection_detail):''}</dd>`:''}
-      ${a.bio?`<dt>Bio</dt><dd class="rmsg">${esc(a.bio)}</dd>`:''}${a.worked_with?`<dt>Worked with</dt><dd class="rmsg">${esc(a.worked_with)}</dd>`:''}${a.referrer_id?`<dt>Invited by</dt><dd>${esc(memberName(a.referrer_id))} <span class="role">(member, via their invite link; they get the referral points when you accept)</span></dd>`:''}${a.referred_by?`<dt>Referred by</dt><dd>${esc(a.referred_by)}</dd>`:''}</dl>
+      ${a.bio?`<dt>Bio</dt><dd class="rmsg">${esc(a.bio)}</dd>`:''}${a.worked_with?`<dt>Worked with</dt><dd class="rmsg">${esc(a.worked_with)}</dd>`:''}${a.referrer_id?`<dt>Invited by</dt><dd>${esc(memberName(a.referrer_id))} <span class="role">(member, via their invite link; they get the referral points when you accept)</span></dd>`:''}${APP_INV.length?`<dt>Invited to manage</dt><dd>${APP_INV.map(x=>`${E.has(x.entity_id)?`<button type="button" class="ent" data-go="${esc(x.entity_id)}">${esc(E.get(x.entity_id).name)}</button>`:esc(x.entity_id)} <span class="role">by ${esc(x.by)}</span>`).join('<br>')} <span class="role">(if you accept, the invitation shows on their Dashboard)</span></dd>`:''}${a.referred_by?`<dt>Referred by</dt><dd>${esc(a.referred_by)}</dd>`:''}</dl>
     <section><h3>Editor note</h3><form id="fn"><textarea id="rv-note" rows="2" maxlength="2000" placeholder="e.g. WhatsApp’d 6 Nov, confirmed he’s at Luna Rossa">${esc(NOTE)}</textarea><div class="acts"><button class="btn">Save note</button></div></form></section>
     ${pending?`<form id="fv"><h3>On the map</h3>
     ${cands.length?`<div class="match warn"><p>${claim?'They say they’re already in the book.':'Possible match: they didn’t pick one, but check.'}</p></div>`:''}
@@ -1571,8 +1572,14 @@ async function sendClaim(){const d=val('cl-detail');if(d.length<2){msg='Say what
     const id=editing;editing=null;sel=id;mode='view';msg='Thanks: your claim is with the editors. You’ll get an email when it’s approved.'}
   catch(e){msg=/claim_profile_incomplete/.test(e.message)?'Your profile needs a photo, a bio and a role first.':/claim_rate_limit/.test(e.message)?'That’s a lot of claims for one day. Please try again tomorrow.':'That didn’t go through. '+String(e.message).slice(0,120)}render()}
 /* owners and editors: the people behind a profile */
-async function openPeople(id){editing=id;PEOPLE=null;msg='';mode='orgpeople';render();
-  try{PEOPLE=await rpc('org_people',{p_entity:id})}catch(e){msg='Couldn’t load the people. '+String(e.message).slice(0,120)}render()}
+/* 0.3.56 (D, 2 Dec 2026): owners can invite people who aren't members yet. Those invitations wait against the email
+   (org_email_invites, 30 days); once the person's application is accepted and they sign in, they become normal
+   invitations on their Dashboard. */
+let EMAIL_INV=[];
+async function takeEmailInvites(){if(!ME||ME.status!=='member')return 0;try{return await rpc('take_email_invites',{})}catch(e){return 0}}
+async function loadPeople(id){PEOPLE=await rpc('org_people',{p_entity:id});EMAIL_INV=await rpc('org_email_invites_for',{p_entity:id}).catch(()=>[])||[]}
+async function openPeople(id){editing=id;PEOPLE=null;EMAIL_INV=[];msg='';mode='orgpeople';render();
+  try{await loadPeople(id)}catch(e){msg='Couldn’t load the people. '+String(e.message).slice(0,120)}render()}
 function formPeople(){const e=E.get(editing);if(!e){mode='view';return render()}
   if(!PEOPLE){panel.innerHTML=`${msg?`<div class="msg">${esc(msg)}</div>`:'<p class="note">Loading…</p>'}<div class="acts"><button type="button" class="btn" data-go="${esc(e.id)}">Back</button></div>`;return}
   const mineOwner=myOrgRole(e.id)==='owner';
@@ -1583,15 +1590,15 @@ function formPeople(){const e=E.get(editing);if(!e){mode='view';return render()}
     <p class="note">Owners and managers edit the profile. Owners can invite and remove managers; editors have the final say. This isn’t shown publicly.</p></div>
     ${msg?`<div class="msg">${esc(msg)}</div>`:''}
     ${PEOPLE.people.length?`<ul class="rel">${PEOPLE.people.map(row).join('')}</ul>`:'<p class="note">Nobody yet: editors look after it.</p>'}
-    ${PEOPLE.invites.length?`<h3>Invited</h3><ul class="rel">${PEOPLE.invites.map(i=>`<li><div class="rl">${esc(i.name)} <span class="role">invited ${esc(fmtDate(i.created_at))}</span></div><button type="button" class="mini" data-cancelinv="${esc(i.user_id)}">Cancel</button></li>`).join('')}</ul>`:''}
-    <form id="finv" novalidate><h3>Invite a manager</h3><p class="who">They need to be a member already. Use the email they sign in with.</p>
+    ${PEOPLE.invites.length||EMAIL_INV.length?`<h3>Invited</h3><ul class="rel">${PEOPLE.invites.map(i=>`<li><div class="rl">${esc(i.name)} <span class="role">invited ${esc(fmtDate(i.created_at))}</span></div><button type="button" class="mini" data-cancelinv="${esc(i.user_id)}">Cancel</button></li>`).join('')}${EMAIL_INV.map(i=>`<li><div class="rl">${esc(i.email)} <span class="role">invited ${esc(fmtDate(i.created_at))}; not a member yet</span></div><div class="meta"><span>Waiting for them to apply and be accepted. Lapses ${esc(fmtDate(i.expires_at))}.</span></div><button type="button" class="mini" data-cancelemailinv="${esc(i.id)}">Cancel</button></li>`).join('')}</ul>`:''}
+    <form id="finv" novalidate><h3>Invite a manager</h3><p class="who">Anyone can be invited. Members get the invitation on their Dashboard; anyone else is asked to apply to join first (editors review every application), and the invitation waits for them for 30 days.</p>
       <div class="two"><label>Their email<input id="inv-email" type="email" maxlength="200" autocomplete="off"></label><span></span></div>
       <div class="acts"><button class="btn go">Send invitation</button></div></form>
     <div class="acts"><button type="button" class="btn" data-go="${esc(e.id)}">Back to the entry</button></div>`}
 async function sendInvite(){const em=val('inv-email');if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){msg='Check the email address.';return render()}
-  try{await notify({kind:'invite',entity_id:editing,email:em});PEOPLE=await rpc('org_people',{p_entity:editing});msg=`If ${em} belongs to a member, they’ve been sent an invitation. It shows under Invited once it’s on its way.`}
+  try{await notify({kind:'invite_any',entity_id:editing,email:em});await loadPeople(editing);msg=`Invitation sent to ${em}. It shows under Invited.`}
   catch(e){msg=/rate_limit/.test(e.message)?'That’s a lot of invitations for one day. Please try again tomorrow.':'The invitation wasn’t sent. '+String(e.message).slice(0,120)}render()}
-async function peopleAction(fn,args,done){try{await rpc(fn,args);PEOPLE=await rpc('org_people',{p_entity:editing}).catch(()=>null);await loadMyOrgs();msg=done}catch(e){msg='Not changed. '+String(e.message).slice(0,120)}
+async function peopleAction(fn,args,done){try{await rpc(fn,args);PEOPLE=await rpc('org_people',{p_entity:editing}).catch(()=>null);EMAIL_INV=await rpc('org_email_invites_for',{p_entity:editing}).catch(()=>[])||[];await loadMyOrgs();msg=done}catch(e){msg='Not changed. '+String(e.message).slice(0,120)}
   if(!PEOPLE&&!canRunOrg(editing)){const id=editing;editing=null;sel=id;mode='view'}render()}
 /* editors: the claims queue */
 async function openClaims(){panel.innerHTML='<p class="note">Loading claims…</p>';
@@ -1625,6 +1632,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
   if(d.rmyes){stop();return peopleAction('remove_org_role',{p_entity:editing,p_user:d.rmyes},d.rmyes===uid?'You’ve stepped down.':'Removed.')}
   if(d.setrole){stop();return peopleAction('set_org_role',{p_entity:editing,p_user:d.uid,p_role:d.setrole},'Role changed.')}
   if(d.cancelinv){stop();return peopleAction('cancel_invite',{p_entity:editing,p_user:d.cancelinv},'Invitation cancelled.')}
+  if(d.cancelemailinv){stop();return peopleAction('cancel_email_invite',{p_entity:editing,p_id:d.cancelemailinv},'Invitation cancelled.')}
   if(d.claims){stop();return openClaims()}
   if(d.claimrev!==undefined){stop();CLAIM=CLAIMS[+d.claimrev];msg='';mode='claimrev';return render()}
   if(d.approve){stop();return decideClaim(d.approve,b)}
@@ -2514,6 +2522,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'0.3.56',d:'2026-12-02',t:'Invite anyone to help manage your organisation',i:['Owners can now invite anyone to help manage their organisation’s profile, not just members. Someone who isn’t a member yet gets an email asking them to apply; once their application is accepted, the invitation is waiting on their Dashboard. It lasts 30 days, and you can see and cancel it under Invited.']},
  {v:'0.3.55',d:'2026-12-02',t:'Finding your organisation',i:['On your Dashboard, Find your organisation now opens a search box right under the button: type its name and click Claim.']},
  {v:'0.3.54',d:'2026-12-02',t:'Your Dashboard',i:['Signed-in members have a home of their own: the Dashboard, first in the menu under your name, and where The Dark Blue Book at the top left now takes you. It brings together your actions and notes, your bookmarks, the organisations you manage (with their job ads), your points and your invite link, alongside In the news and Coming up.','My notes is now part of the Dashboard: every action and note is there, with Show all and Done. Points and Invite people have moved there from your profile.','If you don’t manage an organisation yet, the Dashboard shows how to claim one.'],e:['The editors’ Dashboard is now called Editor dashboard.']},
  {v:'0.3.53',d:'2026-12-02',t:'Saving when the connection is weak',i:['After you save an entry or link, the app no longer leaves you stuck on the form if the book can’t be fetched again straight away (a weak connection, for example). It now goes back to the entry, or tells you the save went through and to reload the page in a moment.'],x:true},

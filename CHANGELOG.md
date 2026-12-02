@@ -2,6 +2,14 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.3.56 (2 December 2026)
+
+Invite anyone to manage an organisation (D, 2 Dec 2026). Built straight on preview (the sandbox can't send email), with every change additive.
+- Migration 20261202000003_org_email_invites.sql (applied to live before review): new table `org_email_invites` (entity, email, invited_by, 30-day expiry; RLS on, no policies, read and written only through functions) and functions `invite_manager_any` (service role only: an accepted member's email gets the normal invitation via `invite_manager`; any other email is stored, one per organisation and address, and the inviter's invite code returned), `take_email_invites` (a signed-in member's emailed invitations become normal `org_invites`), `org_email_invites_for` and `cancel_email_invite` (owners and editors), `email_invites_for_applicant` (editors). Same daily limit of 10 invitations per inviter, now counting both kinds. `org_invites`, `invite_manager` and the accept step are unchanged.
+- Edge Function `notify` version 2: new kind `invite_any`. Members get the invitation email pointing to their Dashboard; anyone else gets an email asking them to apply, with the inviter's invite link (?ref=…#apply, so the inviter gets referral points when they're accepted). The kinds `invite` and `claim_approved` are unchanged (version 1 is the rollback).
+- App: Invite a manager takes any email ("Invitation sent to …"); pending emailed invitations show under Invited with their lapse date and Cancel. On sign-in, accepted members' emailed invitations turn into normal ones (Dashboard: Accept or Decline). Editors reviewing an application see "Invited to manage … by …".
+- Privacy notice: new section, Invitations to manage an organisation.
+
 ## 0.3.55 (2 December 2026)
 
 - Dashboard, members with no organisation: Find your organisation used to put the cursor in the top search bar, which was easy to miss, so the button seemed to do nothing. It now opens a search box under the button that lists matching organisations as you type (up to 8, names starting with the text first), each with Claim (opens the claim form) and a link to the entry. Nothing found: a line on adding it as a role first. The prompt now says "organisation" (only organisations can be claimed). Straight to preview (D, 2 Dec 2026).

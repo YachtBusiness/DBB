@@ -2,6 +2,9 @@
 //  - kind "invite": an owner (or editor) invites a member to manage an organisation's profile, by email.
 //    The invitation is stored by public.invite_manager and the invited member is emailed. The answer to the
 //    owner is the same whether or not that email belongs to a member.
+//  - kind "invite_any" (0.3.56): the same, but the email needn't belong to a member. A member gets the normal
+//    invitation; anyone else is invited to apply (the link carries the inviter's invite code) and the invitation
+//    waits against their email for 30 days (public.invite_manager_any). Same answer to the owner either way.
 //  - kind "claim_approved": after an editor approves a claim, the member is emailed.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -75,6 +78,34 @@ Deno.serve(async (req) => {
         `Hi ${first(inv.name || "")},`,
         `${inv.by || "The owner"} has invited you to help manage the profile of ${inv.org} on The Dark Blue Book.`,
         `Sign in and open your profile to accept or decline: ${APP}#${entity}`,
+      ]);
+    }
+    return reply(200, { result: "ok" });
+  }
+
+  if (b.kind === "invite_any") {
+    const email = String(b.email || "").trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) return reply(400, { error: "email" });
+    const r = await svc("/rest/v1/rpc/invite_manager_any", { method: "POST", body: JSON.stringify({ p_entity: entity, p_email: email, p_by: caller }) });
+    const t = await r.text();
+    if (!r.ok) {
+      const m = (() => { try { return JSON.parse(t).message || t; } catch { return t; } })();
+      return reply(/not_owner/.test(m) ? 403 : /rate_limit/.test(m) ? 429 : 500, { error: /not_owner|rate_limit/.test(m) ? m : "server" });
+    }
+    const inv = t && t !== "null" ? JSON.parse(t) : null;
+    if (inv && inv.email && inv.kind === "member") {
+      await send(inv.email, `Invitation: help manage ${inv.org} on The Dark Blue Book`, [
+        `Hi ${first(inv.name || "")},`,
+        `${inv.by || "The owner"} has invited you to help manage the profile of ${inv.org} on The Dark Blue Book.`,
+        `Sign in to accept or decline it on your Dashboard: ${APP}#account`,
+      ]);
+    } else if (inv && inv.email && inv.kind === "email") {
+      const link = /^[a-z0-9]{8}$/.test(inv.ref || "") ? `${APP}?ref=${inv.ref}#apply` : `${APP}#apply`;
+      await send(inv.email, `Invitation: help manage ${inv.org} on The Dark Blue Book`, [
+        `Hello,`,
+        `${inv.by || "The owner"} has invited you to help manage the profile of ${inv.org} on The Dark Blue Book, the who's who of the business of yacht racing.`,
+        `To accept, first apply to join. It's free and takes a few minutes; please use this email address. Once an editor has accepted your application, the invitation will be waiting on your Dashboard: ${link}`,
+        `The invitation lasts 30 days. If you weren't expecting it, you can ignore this email.`,
       ]);
     }
     return reply(200, { result: "ok" });
