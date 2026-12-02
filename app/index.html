@@ -1587,7 +1587,7 @@ function formPeople(){const e=E.get(editing);if(!e){mode='view';return render()}
   const mineOwner=myOrgRole(e.id)==='owner';
   const row=p=>{const self=p.user_id===uid,canRm=canEdit||self||(mineOwner&&p.role==='manager');
     return`<li><div class="rl"><span class="role">${p.role==='owner'?'Owner':'Manager'}</span>${p.entity_id&&E.has(p.entity_id)?`<button type="button" class="ent" data-go="${esc(p.entity_id)}">${esc(p.name)}</button>`:esc(p.name)}${self?' <span class="role">(you)</span>':''}</div>
-      <div class="acts">${canEdit?`<button type="button" class="mini" data-setrole="${p.role==='owner'?'manager':'owner'}" data-uid="${esc(p.user_id)}">Make ${p.role==='owner'?'manager':'owner'}</button>`:''}${canRm?`<button type="button" class="mini" data-rmperson="${esc(p.user_id)}">${self?'Step down':'Remove'}</button>`:''}</div></li>`};
+      <div class="acts">${canEdit?`<button type="button" class="mini" data-setrole="${p.role==='owner'?'manager':'owner'}" data-uid="${esc(p.user_id)}" title="Editors only">Change to ${p.role==='owner'?'manager':'owner'}</button>`:''}${canRm?`<button type="button" class="mini" data-rmperson="${esc(p.user_id)}">${self?'Step down':'Remove'}</button>`:''}</div></li>`};
   panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}</div><h2>${esc(e.name)}: people</h2>
     <p class="note">Owners and managers edit the profile. Owners can invite and remove managers; editors have the final say. This isn’t shown publicly.</p></div>
     ${msg?`<div class="msg">${esc(msg)}</div>`:''}
