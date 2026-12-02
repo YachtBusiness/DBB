@@ -2,6 +2,16 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.3.54 (2 December 2026, sandbox)
+
+Your account: the member dashboard (D, 2 Dec 2026; design in the project doc claude/member-dashboard.md).
+- New page at #account for accepted members: header (photo, name, Member/Paid/Editor, points, profile progress with Finish your profile, Edit your profile, See yourself on the map) and tiles in the editor dashboard's style: Actions due (open actions, overdue first, then by due date; 5 shown; Done tick inline; Add a note; All notes and actions), Bookmarks (the same anchors as on My notes), Recent notes (3), Points (balance, last 3 with Show all), Invite people (link, copy/share, joined · waiting · points) and Your organisations (owners and managers: roles, invites and claims, plus live job ads, views, Apply clicks and ads ending within 7 days).
+- Account menu: Your account first; the Points and Invite people items are gone. #invite and the old Points links open #account. Applicants and editors without a membership still get the old account page.
+- Profile: the points line, invite call-out and Points section are removed; a line and a button point to Your account.
+- Signing in from the overview lands on Your account (before: only when the profile checklist wasn't done).
+- No database change. Bookmarks stay anchors, not a follow feature; no "since your last visit".
+- Sandbox test data: Test Member (member@example.com) given 4 bookmarks and 5 notes (3 actions, one overdue).
+
 ## 0.3.53 (2 December 2026)
 
 - Saving an entry or link could leave the editor stuck on the form, though the save had gone through: after saving, the app fetches the whole book again, and if that fetch failed or timed out (a weak connection) the error was swallowed and nothing was redrawn. The same had happened with Dr. Mark Bawden on 17 Nov. Now the panel is always redrawn: the saved entry opens, or, if the refresh failed, the overview says the save went through and to reload in a moment. Refresh failures are also logged to the browser console. Editors only (What's new).
