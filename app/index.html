@@ -1573,7 +1573,7 @@ async function sendClaim(){const d=val('cl-detail');if(d.length<2){msg='Say what
   catch(e){msg=/claim_profile_incomplete/.test(e.message)?'Your profile needs a photo, a bio and a role first.':/claim_rate_limit/.test(e.message)?'That’s a lot of claims for one day. Please try again tomorrow.':'That didn’t go through. '+String(e.message).slice(0,120)}render()}
 /* owners and editors: the people behind a profile */
 /* 0.3.56 (D, 2 Dec 2026): owners can invite people who aren't members yet. Those invitations wait against the email
-   (org_email_invites, 30 days); once the person's application is accepted and they sign in, they become normal
+   (org_email_invites, 7 days); once the person's application is accepted and they sign in, they become normal
    invitations on their Dashboard. */
 let EMAIL_INV=[];
 async function takeEmailInvites(){if(!ME||ME.status!=='member')return 0;try{return await rpc('take_email_invites',{})}catch(e){return 0}}
@@ -1591,7 +1591,7 @@ function formPeople(){const e=E.get(editing);if(!e){mode='view';return render()}
     ${msg?`<div class="msg">${esc(msg)}</div>`:''}
     ${PEOPLE.people.length?`<ul class="rel">${PEOPLE.people.map(row).join('')}</ul>`:'<p class="note">Nobody yet: editors look after it.</p>'}
     ${PEOPLE.invites.length||EMAIL_INV.length?`<h3>Invited</h3><ul class="rel">${PEOPLE.invites.map(i=>`<li><div class="rl">${esc(i.name)} <span class="role">invited ${esc(fmtDate(i.created_at))}</span></div><button type="button" class="mini" data-cancelinv="${esc(i.user_id)}">Cancel</button></li>`).join('')}${EMAIL_INV.map(i=>`<li><div class="rl">${esc(i.email)} <span class="role">invited ${esc(fmtDate(i.created_at))}; not a member yet</span></div><div class="meta"><span>Waiting for them to apply and be accepted. Lapses ${esc(fmtDate(i.expires_at))}.</span></div><button type="button" class="mini" data-cancelemailinv="${esc(i.id)}">Cancel</button></li>`).join('')}</ul>`:''}
-    <form id="finv" novalidate><h3>Invite a manager</h3><p class="who">Anyone can be invited. Members get the invitation on their Dashboard; anyone else is asked to apply to join first (editors review every application), and the invitation waits for them for 30 days.</p>
+    <form id="finv" novalidate><h3>Invite a manager</h3><p class="who">Anyone can be invited. Members get the invitation on their Dashboard; anyone else is asked to apply to join first (editors review every application), and the invitation waits for them for 7 days.</p>
       <div class="two"><label>Their email<input id="inv-email" type="email" maxlength="200" autocomplete="off"></label><span></span></div>
       <div class="acts"><button class="btn go">Send invitation</button></div></form>
     <div class="acts"><button type="button" class="btn" data-go="${esc(e.id)}">Back to the entry</button></div>`}
@@ -2522,7 +2522,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
- {v:'0.3.56',d:'2026-12-02',t:'Invite anyone to help manage your organisation',i:['Owners can now invite anyone to help manage their organisation’s profile, not just members. Someone who isn’t a member yet gets an email asking them to apply; once their application is accepted, the invitation is waiting on their Dashboard. It lasts 30 days, and you can see and cancel it under Invited.']},
+ {v:'0.3.56',d:'2026-12-02',t:'Invite anyone to help manage your organisation',i:['Owners can now invite anyone to help manage their organisation’s profile, not just members. Someone who isn’t a member yet gets an email asking them to apply; once their application is accepted, the invitation is waiting on their Dashboard. It lasts 7 days, and you can see and cancel it under Invited.']},
  {v:'0.3.55',d:'2026-12-02',t:'Finding your organisation',i:['On your Dashboard, Find your organisation now opens a search box right under the button: type its name and click Claim.']},
  {v:'0.3.54',d:'2026-12-02',t:'Your Dashboard',i:['Signed-in members have a home of their own: the Dashboard, first in the menu under your name, and where The Dark Blue Book at the top left now takes you. It brings together your actions and notes, your bookmarks, the organisations you manage (with their job ads), your points and your invite link, alongside In the news and Coming up.','My notes is now part of the Dashboard: every action and note is there, with Show all and Done. Points and Invite people have moved there from your profile.','If you don’t manage an organisation yet, the Dashboard shows how to claim one.'],e:['The editors’ Dashboard is now called Editor dashboard.']},
  {v:'0.3.53',d:'2026-12-02',t:'Saving when the connection is weak',i:['After you save an entry or link, the app no longer leaves you stuck on the form if the book can’t be fetched again straight away (a weak connection, for example). It now goes back to the entry, or tells you the save went through and to reload the page in a moment.'],x:true},

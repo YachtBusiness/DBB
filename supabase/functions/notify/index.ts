@@ -4,7 +4,7 @@
 //    owner is the same whether or not that email belongs to a member.
 //  - kind "invite_any" (0.3.56): the same, but the email needn't belong to a member. A member gets the normal
 //    invitation; anyone else is invited to apply (the link carries the inviter's invite code) and the invitation
-//    waits against their email for 30 days (public.invite_manager_any). Same answer to the owner either way.
+//    waits against their email for 7 days (public.invite_manager_any). Same answer to the owner either way.
 //  - kind "claim_approved": after an editor approves a claim, the member is emailed.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -105,7 +105,7 @@ Deno.serve(async (req) => {
         `Hello,`,
         `${inv.by || "The owner"} has invited you to help manage the profile of ${inv.org} on The Dark Blue Book, the who's who of the business of yacht racing.`,
         `To accept, first apply to join. It's free and takes a few minutes; please use this email address. Once an editor has accepted your application, the invitation will be waiting on your Dashboard: ${link}`,
-        `The invitation lasts 30 days. If you weren't expecting it, you can ignore this email.`,
+        `The invitation lasts 7 days.`,
       ]);
     }
     return reply(200, { result: "ok" });

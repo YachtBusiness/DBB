@@ -1,7 +1,7 @@
 -- 0.3.56 (D, 2 Dec 2026): owners (and editors) can invite someone who isn't a member yet to manage an organisation.
 -- Purely additive: a new table and new functions. org_invites, invite_manager and the accept step are unchanged.
 --  * invite_manager_any: called only by the notify Edge Function (service role). Email of an accepted member: the
---    normal invitation (invite_manager). Any other email: an emailed invitation kept against the address for 30 days.
+--    normal invitation (invite_manager). Any other email: an emailed invitation kept against the address for 7 days (D, 2 Dec 2026; first 30).
 --    The owner gets the same answer either way, so it can't be used to find out who's a member.
 --  * take_email_invites: when an accepted member signs in, emailed invitations for their email become normal
 --    invitations (on their Dashboard, Accept or Decline). Editors still review every application first.
@@ -14,7 +14,7 @@ create table public.org_email_invites (
   email text not null check (char_length(email) <= 200 and email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
   invited_by uuid not null references auth.users(id) on delete cascade,
   created_at timestamptz not null default now(),
-  expires_at timestamptz not null default now() + interval '30 days'
+  expires_at timestamptz not null default now() + interval '7 days'
 );
 create unique index org_email_invites_once on public.org_email_invites (entity_id, lower(email));
 create index org_email_invites_email on public.org_email_invites (lower(email));
