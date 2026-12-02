@@ -2,6 +2,10 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.3.58 (2 December 2026)
+
+- Editors get an Editor dashboard button at the top of their (member) Dashboard. Since 0.3.54 the Dashboard is home, so on phones the overview's editor tools row was no longer where you land, and the Editor dashboard was only in the ☰ menu (D, 2 Dec 2026).
+
 ## 0.3.57 (2 December 2026)
 
 Editors invite people to manage an organisation, with the role granted outright (D, 2 Dec 2026). Built straight on preview.
