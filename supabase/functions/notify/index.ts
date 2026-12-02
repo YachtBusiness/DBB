@@ -5,6 +5,8 @@
 //  - kind "invite_any" (0.3.56): the same, but the email needn't belong to a member. A member gets the normal
 //    invitation; anyone else is invited to apply (the link carries the inviter's invite code) and the invitation
 //    waits against their email for 7 days (public.invite_manager_any). Same answer to the owner either way.
+//    0.3.57: an editor can add role ("manager" or "owner"): a member gets the role at once (no Accept step); anyone
+//    else gets it when their application is accepted and they sign in, landing on the organisation.
 //  - kind "claim_approved": after an editor approves a claim, the member is emailed.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -58,7 +60,7 @@ Deno.serve(async (req) => {
   if (!u.ok) return reply(401, { error: "not_signed_in" });
   const caller = (await u.json()).id as string;
 
-  let b: { kind?: string; entity_id?: string; email?: string; user_id?: string };
+  let b: { kind?: string; entity_id?: string; email?: string; user_id?: string; role?: string };
   try { b = await req.json(); } catch { return reply(400, { error: "bad_request" }); }
   const entity = String(b.entity_id || "");
   if (!/^[a-z0-9-]{1,80}$/.test(entity)) return reply(400, { error: "bad_request" });
@@ -86,7 +88,8 @@ Deno.serve(async (req) => {
   if (b.kind === "invite_any") {
     const email = String(b.email || "").trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) return reply(400, { error: "email" });
-    const r = await svc("/rest/v1/rpc/invite_manager_any", { method: "POST", body: JSON.stringify({ p_entity: entity, p_email: email, p_by: caller }) });
+    const role = b.role === "owner" || b.role === "manager" ? b.role : null;
+    const r = await svc("/rest/v1/rpc/invite_manager_any", { method: "POST", body: JSON.stringify({ p_entity: entity, p_email: email, p_by: caller, p_role: role }) });
     const t = await r.text();
     if (!r.ok) {
       const m = (() => { try { return JSON.parse(t).message || t; } catch { return t; } })();
@@ -98,6 +101,19 @@ Deno.serve(async (req) => {
         `Hi ${first(inv.name || "")},`,
         `${inv.by || "The owner"} has invited you to help manage the profile of ${inv.org} on The Dark Blue Book.`,
         `Sign in to accept or decline it on your Dashboard: ${APP}#account`,
+      ]);
+    } else if (inv && inv.email && inv.kind === "member_role") {
+      await send(inv.email, `You can now manage ${inv.org} on The Dark Blue Book`, [
+        `Hi ${first(inv.name || "")},`,
+        `You're now ${inv.role === "owner" ? "an owner" : "a manager"} of ${inv.org}'s profile on The Dark Blue Book. You can edit its logo, description and links${inv.role === "owner" ? ", and invite or remove managers" : ""}: ${APP}#${entity}`,
+      ]);
+    } else if (inv && inv.email && inv.kind === "email" && inv.role) {
+      const link = /^[a-z0-9]{8}$/.test(inv.ref || "") ? `${APP}?ref=${inv.ref}#apply` : `${APP}#apply`;
+      await send(inv.email, `Manage ${inv.org} on The Dark Blue Book`, [
+        `Hello,`,
+        `${inv.by || "The Dark Blue Book"} has invited you to manage the profile of ${inv.org} on The Dark Blue Book, the who's who of the business of yacht racing: ${APP}#${entity}`,
+        `To get started, apply to join. It's free and takes a few minutes; please use this email address. Once your application is accepted, you'll be ${inv.role === "owner" ? "an owner" : "a manager"} of ${inv.org}'s profile straight away, with nothing to claim: ${link}`,
+        `The invitation lasts 7 days.`,
       ]);
     } else if (inv && inv.email && inv.kind === "email") {
       const link = /^[a-z0-9]{8}$/.test(inv.ref || "") ? `${APP}?ref=${inv.ref}#apply` : `${APP}#apply`;

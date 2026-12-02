@@ -325,7 +325,7 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 <noscript><p style="padding:12px 20px;margin:0;background:#fff3cd;color:#12264d">The map needs JavaScript. You can still read the <a href="/news">yacht racing news</a> or the <a href="/privacy">privacy notice</a>.</p></noscript>
 <div class="offbar" id="offbar" hidden role="status"></div>
 <header class="top">
-  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.3.56</a></span></div>
+  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.3.57</a></span></div>
   <nav class="topnav" aria-label="Sections"><button type="button" data-cal="1">Calendar</button><button type="button" data-allnews="1">News</button><button type="button" data-jobs="1">Jobs</button><button type="button" data-media="1">Media</button><button type="button" data-dashboard="1" hidden>Editor dashboard</button></nav>
   <div class="join"><button type="button" class="apply" data-join="1">Join</button><button type="button" class="acct" data-acct="1" aria-haspopup="true" aria-expanded="false">Sign in</button><span class="offlab" id="offlab" hidden>Offline</span>
     <nav class="menu umenu" id="umenu" hidden aria-label="Your account"><small class="uwho" id="uwho"></small><button type="button" class="acct" data-upoints="1" hidden>Dashboard <span class="n"></span></button><button type="button" class="acct" data-uprofile="1">Your profile</button><button type="button" class="acct" data-usignout="1">Sign out</button></nav></div>
@@ -597,6 +597,7 @@ function render(){navMark();
   if(mode==='latest')return formLatest();
   if(mode==='feedadd')return formFeed();
   if(mode==='orgpeople')return formPeople();
+  if(mode==='einvite')return formEditorInvite();
   if(mode==='claims')return listClaims();
   if(mode==='claimrev')return formClaimReview();
   const tools=canEdit?`<div class="acts"><button type="button" class="btn" data-dashboard="1">Editor dashboard</button><button type="button" class="btn" data-new="entity">New entry</button><button type="button" class="btn" data-new="link">New link</button>${sel?'<button type="button" class="btn" data-editent="1">Edit this entry</button>':''}<button type="button" class="btn" data-reports="1">Reports${openReports?' ('+openReports+')':''}</button><button type="button" class="btn" data-apps="1">Applications${pendingApps?' ('+pendingApps+')':''}</button><button type="button" class="btn" data-claims="1">Claims${pendingClaims?' ('+pendingClaims+')':''}</button><button type="button" class="btn" data-searches="30">Searches</button></div>`:'';
@@ -1220,7 +1221,7 @@ function formReview(){if(accepted)return acceptedView();const a=APP;if(!a){panel
       ${a.instagram?`<dt>Instagram</dt><dd>${linkOut(a.instagram,'ig',a.instagram)}</dd>`:''}${a.other_social?`<dt>Other</dt><dd>${linkOut(a.other_social,'')}</dd>`:''}
       <dt>Nationality</dt><dd>${esc(nationName(a.nationality))}</dd>
       ${a.connection?`<dt>Connection</dt><dd>${esc(CONNECTIONS[a.connection]||a.connection)}${a.connection_detail?': '+esc(a.connection_detail):''}</dd>`:''}
-      ${a.bio?`<dt>Bio</dt><dd class="rmsg">${esc(a.bio)}</dd>`:''}${a.worked_with?`<dt>Worked with</dt><dd class="rmsg">${esc(a.worked_with)}</dd>`:''}${a.referrer_id?`<dt>Invited by</dt><dd>${esc(memberName(a.referrer_id))} <span class="role">(member, via their invite link; they get the referral points when you accept)</span></dd>`:''}${APP_INV.length?`<dt>Invited to manage</dt><dd>${APP_INV.map(x=>`${E.has(x.entity_id)?`<button type="button" class="ent" data-go="${esc(x.entity_id)}">${esc(E.get(x.entity_id).name)}</button>`:esc(x.entity_id)} <span class="role">by ${esc(x.by)}</span>`).join('<br>')} <span class="role">(if you accept, the invitation shows on their Dashboard)</span></dd>`:''}${a.referred_by?`<dt>Referred by</dt><dd>${esc(a.referred_by)}</dd>`:''}</dl>
+      ${a.bio?`<dt>Bio</dt><dd class="rmsg">${esc(a.bio)}</dd>`:''}${a.worked_with?`<dt>Worked with</dt><dd class="rmsg">${esc(a.worked_with)}</dd>`:''}${a.referrer_id?`<dt>Invited by</dt><dd>${esc(memberName(a.referrer_id))} <span class="role">(member, via their invite link; they get the referral points when you accept)</span></dd>`:''}${APP_INV.length?`<dt>Invited to manage</dt><dd>${APP_INV.map(x=>`${E.has(x.entity_id)?`<button type="button" class="ent" data-go="${esc(x.entity_id)}">${esc(E.get(x.entity_id).name)}</button>`:esc(x.entity_id)} <span class="role">by ${esc(x.by)}${x.role?`: becomes ${x.role==='owner'?'an owner':'a manager'} when you accept`:''}</span>`).join('<br>')}${APP_INV.some(x=>!x.role)?' <span class="role">(other invitations show on their Dashboard once accepted)</span>':''}</dd>`:''}${a.referred_by?`<dt>Referred by</dt><dd>${esc(a.referred_by)}</dd>`:''}</dl>
     <section><h3>Editor note</h3><form id="fn"><textarea id="rv-note" rows="2" maxlength="2000" placeholder="e.g. WhatsApp’d 6 Nov, confirmed he’s at Luna Rossa">${esc(NOTE)}</textarea><div class="acts"><button class="btn">Save note</button></div></form></section>
     ${pending?`<form id="fv"><h3>On the map</h3>
     ${cands.length?`<div class="match warn"><p>${claim?'They say they’re already in the book.':'Possible match: they didn’t pick one, but check.'}</p></div>`:''}
@@ -1576,7 +1577,8 @@ async function sendClaim(){const d=val('cl-detail');if(d.length<2){msg='Say what
    (org_email_invites, 7 days); once the person's application is accepted and they sign in, they become normal
    invitations on their Dashboard. */
 let EMAIL_INV=[];
-async function takeEmailInvites(){if(!ME||ME.status!=='member')return 0;try{return await rpc('take_email_invites',{})}catch(e){return 0}}
+let LAND_ORG=null;
+async function takeEmailInvites(){if(!ME||ME.status!=='member')return 0;try{const r=await rpc('take_email_invites',{});if(r&&Array.isArray(r.roles)&&r.roles.length)LAND_ORG=r.roles[0];return r}catch(e){return 0}}
 async function loadPeople(id){PEOPLE=await rpc('org_people',{p_entity:id});EMAIL_INV=await rpc('org_email_invites_for',{p_entity:id}).catch(()=>[])||[]}
 async function openPeople(id){editing=id;PEOPLE=null;EMAIL_INV=[];msg='';mode='orgpeople';render();
   try{await loadPeople(id)}catch(e){msg='Couldn’t load the people. '+String(e.message).slice(0,120)}render()}
@@ -1590,13 +1592,33 @@ function formPeople(){const e=E.get(editing);if(!e){mode='view';return render()}
     <p class="note">Owners and managers edit the profile. Owners can invite and remove managers; editors have the final say. This isn’t shown publicly.</p></div>
     ${msg?`<div class="msg">${esc(msg)}</div>`:''}
     ${PEOPLE.people.length?`<ul class="rel">${PEOPLE.people.map(row).join('')}</ul>`:'<p class="note">Nobody yet: editors look after it.</p>'}
-    ${PEOPLE.invites.length||EMAIL_INV.length?`<h3>Invited</h3><ul class="rel">${PEOPLE.invites.map(i=>`<li><div class="rl">${esc(i.name)} <span class="role">invited ${esc(fmtDate(i.created_at))}</span></div><button type="button" class="mini" data-cancelinv="${esc(i.user_id)}">Cancel</button></li>`).join('')}${EMAIL_INV.map(i=>`<li><div class="rl">${esc(i.email)} <span class="role">invited ${esc(fmtDate(i.created_at))}; not a member yet</span></div><div class="meta"><span>Waiting for them to apply and be accepted. Lapses ${esc(fmtDate(i.expires_at))}.</span></div><button type="button" class="mini" data-cancelemailinv="${esc(i.id)}">Cancel</button></li>`).join('')}</ul>`:''}
+    ${PEOPLE.invites.length||EMAIL_INV.length?`<h3>Invited</h3><ul class="rel">${PEOPLE.invites.map(i=>`<li><div class="rl">${esc(i.name)} <span class="role">invited ${esc(fmtDate(i.created_at))}</span></div><button type="button" class="mini" data-cancelinv="${esc(i.user_id)}">Cancel</button></li>`).join('')}${EMAIL_INV.map(i=>`<li><div class="rl">${esc(i.email)} <span class="role">invited ${esc(fmtDate(i.created_at))}; not a member yet</span></div><div class="meta"><span>Waiting for them to apply and be accepted${i.role?`; then ${i.role==='owner'?'an owner':'a manager'} straight away`:''}. Lapses ${esc(fmtDate(i.expires_at))}.</span></div><button type="button" class="mini" data-cancelemailinv="${esc(i.id)}">Cancel</button></li>`).join('')}</ul>`:''}
     <form id="finv" novalidate><h3>Invite a manager</h3><p class="who">Anyone can be invited. Members get the invitation on their Dashboard; anyone else is asked to apply to join first (editors review every application), and the invitation waits for them for 7 days.</p>
-      <div class="two"><label>Their email<input id="inv-email" type="email" maxlength="200" autocomplete="off"></label><span></span></div>
+      <div class="two"><label>Their email<input id="inv-email" type="email" maxlength="200" autocomplete="off"></label>${canEdit?`<label>Editors: make them<select id="inv-role"><option value="manager">Manager, straight away</option><option value="owner">Owner, straight away</option><option value="">Ask them to accept</option></select></label>`:'<span></span>'}</div>
       <div class="acts"><button class="btn go">Send invitation</button></div></form>
     <div class="acts"><button type="button" class="btn" data-go="${esc(e.id)}">Back to the entry</button></div>`}
+/* 0.3.57 (D, 2 Dec 2026): from the Editor dashboard, invite anyone to manage an organisation by email. The role is
+   granted outright: a member at once, anyone else when their application is accepted (they land on the organisation). */
+let EINV={email:'',org:'',role:'manager'};
+function orgOnlyList(){return'<datalist id="orgsonly">'+byName().filter(e=>e.type==='org').map(e=>`<option value="${esc(e.name)}">`).join('')+'</datalist>'}
+function formEditorInvite(){if(!IS_OWNER){mode='view';return render()}
+  panel.innerHTML=`<form id="feinv" novalidate><div><h2>Invite to manage</h2><p class="note">Make someone a manager or owner of an organisation’s profile. If their email belongs to a member, it happens at once and they’re emailed. If not, they’re emailed an invitation to apply; once you accept their application and they sign in, they have the role and land on the organisation, with nothing to claim. Invitations last 7 days.</p></div>
+    ${msg?`<div class="msg">${esc(msg)}</div>`:''}
+    <div class="two"><label>Their email<input id="ei-email" type="email" maxlength="200" autocomplete="off" value="${esc(EINV.email)}"></label>
+    <label>Organisation<input id="ei-org" list="orgsonly" autocomplete="off" value="${esc(EINV.org)}" placeholder="Start typing its name">${orgOnlyList()}</label></div>
+    <label>Make them<select id="ei-role"><option value="manager"${EINV.role==='manager'?' selected':''}>Manager</option><option value="owner"${EINV.role==='owner'?' selected':''}>Owner</option></select></label>
+    <div class="acts"><button class="btn go">Send</button><button type="button" class="btn" data-dashboard="1">Back to the Editor dashboard</button></div></form>`}
+document.addEventListener('click',e=>{if(!e.target.closest('[data-einvite]'))return;e.preventDefault();EINV={email:'',org:'',role:'manager'};sel=null;editing=null;msg='';mode='einvite';render();showPanel()});
+document.addEventListener('submit',async e=>{if(e.target.id!=='feinv')return;e.preventDefault();
+  EINV={email:val('ei-email'),org:val('ei-org'),role:document.getElementById('ei-role').value};
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(EINV.email)){msg='Check the email address.';return render()}
+  const o=byName().find(x=>x.type==='org'&&x.name.toLowerCase()===EINV.org.trim().toLowerCase());if(!o){msg='Pick the organisation from the list (organisations only).';return render()}
+  const b=e.target.querySelector('.btn.go');b.disabled=true;b.textContent='Sending…';
+  try{await notify({kind:'invite_any',entity_id:o.id,email:EINV.email,role:EINV.role});msg=`Done: ${EINV.email} for ${o.name} (${EINV.role}). A member has the role now; anyone else gets it once their application is accepted. Pending ones show on the organisation’s people page.`;EINV={email:'',org:'',role:EINV.role};await loadMyOrgs()}
+  catch(x){msg=/rate_limit/.test(x.message)?'That’s 50 invitations today, the most for one day.':'Not sent. '+String(x.message).slice(0,120)}render()});
 async function sendInvite(){const em=val('inv-email');if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){msg='Check the email address.';return render()}
-  try{await notify({kind:'invite_any',entity_id:editing,email:em});await loadPeople(editing);msg=`Invitation sent to ${em}. It shows under Invited.`}
+  const rl=canEdit&&document.getElementById('inv-role')?document.getElementById('inv-role').value:'';
+  try{await notify({kind:'invite_any',entity_id:editing,email:em,role:rl||undefined});await loadPeople(editing);msg=rl?`Done. If ${em} is a member, they’re now ${rl==='owner'?'an owner':'a manager'}; if not, they’ll become one once their application is accepted.`:`Invitation sent to ${em}. It shows under Invited.`}
   catch(e){msg=/rate_limit/.test(e.message)?'That’s a lot of invitations for one day. Please try again tomorrow.':'The invitation wasn’t sent. '+String(e.message).slice(0,120)}render()}
 async function peopleAction(fn,args,done){try{await rpc(fn,args);PEOPLE=await rpc('org_people',{p_entity:editing}).catch(()=>null);EMAIL_INV=await rpc('org_email_invites_for',{p_entity:editing}).catch(()=>[])||[];await loadMyOrgs();msg=done}catch(e){msg='Not changed. '+String(e.message).slice(0,120)}
   if(!PEOPLE&&!canRunOrg(editing)){const id=editing;editing=null;sel=id;mode='view'}render()}
@@ -2087,7 +2109,7 @@ async function start(){paintAcctEarly();
     const [es,ls,fs]=await within(Promise.all([fetchAll('entities','id,name,type,sectors,level,country,note,origin,sector_note,logo_path,about,website,linkedin,instagram,other_social,contact_email,start_date,end_date,dates_provisional,media_tags,latest_url,latest_title,latest_date,latest_kind'),fetchAll('links','id,from_id,to_id,role,cat,context_id,start_date,end_date,source,note,created_at,origin'),fetchAll('features','slot,position,entity_id,headline,link','slot,position').catch(()=>[])]),20000);
     await Promise.all([loadProfiles(),loadStories()]);OFFLINE_AT=null;
     const sig=sigOf(es,ls,fs),changed=sig!==SHOWN_SIG;if(changed)useData(es,ls,fs);
-    bookDone=true;await authP;offBar();if(justConfirmed&&mode==='view'&&!sel)mode='account';else if(freshSignin&&takeReturn()){}else if(freshSignin&&mode==='view'&&!sel&&!location.hash)mode=ME&&ME.status==='member'?'mine':!checkDone()?'account':mode;freshSignin=false;
+    bookDone=true;await authP;offBar();if(justConfirmed&&mode==='view'&&!sel)mode='account';else if(LAND_ORG&&E.has(LAND_ORG)){/* 0.3.57: an editor's invitation was just turned into a role: open the organisation */const o=LAND_ORG;LAND_ORG=null;reveal(o);sel=o;mode='view';msg='Welcome: you now manage '+E.get(o).name+'. You can edit its profile below.'}else if(freshSignin&&takeReturn()){}else if(freshSignin&&mode==='view'&&!sel&&!location.hash)mode=ME&&ME.status==='member'?'mine':!checkDone()?'account':mode;freshSignin=false;
     const toApply=REF_LANDED&&!auth&&!ME;REF_LANDED=false;if(toApply){sel=null;editing=null;draft=null;msg='';mode='apply'}
     if(changed){SHOWN_SIG=sig;build()}render();if(toApply&&typeof showPanel==='function')showPanel();saveSnap(es,ls,fs)}
   catch(e){bookDone=true;LOAD_ERR=e;console.error('The book could not be refreshed:',e);if(SHOWN_SIG){offBar();return}db=null;loaded={e:true,l:true};$('#blank').hidden=false;$('#blank').firstElementChild.textContent='The book could not be loaded. Please try again in a moment.'}
@@ -2511,7 +2533,7 @@ function listDashboard(){
     `<section class="dt dt-chg">${AUDIT.length?changes().replace('<section class="chg">','<div class="chg">').replace(/<\/section>$/,'</div>'):'<h3>Latest changes</h3><p class="note">No changes yet.</p>'}</section>`];
   panel.innerHTML=`<div><h2>Editor dashboard</h2><p class="note">Editors only. Each list shows its latest 5.</p></div>${msg?`<div class="msg">${esc(msg)}</div>`:''}
     ${warn.length?`<div class="msg ${warn.some(x=>x.p>=1)?'bad':''}">${warn.map(x=>`${esc(x.label)} is at ${(x.p*100).toFixed(0)}% of the Free plan’s ${x.pretty}${x.p>=1?': over the limit':''}.`).join(' ')} See Supabase usage below.</div>`:''}
-    <div class="acts"><button type="button" class="btn go" data-new="entity">New entry</button><button type="button" class="btn" data-new="link">New link</button><button type="button" class="btn" data-news="new">Add a story</button><button type="button" class="btn" data-dashboard="1">Refresh</button></div>
+    <div class="acts"><button type="button" class="btn go" data-new="entity">New entry</button><button type="button" class="btn" data-new="link">New link</button><button type="button" class="btn" data-news="new">Add a story</button>${IS_OWNER?'<button type="button" class="btn" data-einvite="1">Invite to manage</button>':''}<button type="button" class="btn" data-dashboard="1">Refresh</button></div>
     <div class="dgrid">${tiles.join('')}</div>
     <div class="acts"><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dashboard]');if(!b)return;e.preventDefault();const m=document.getElementById('menu');if(m)m.hidden=true;dashOpen.clear();paint();showPanel();openDashboard().then(()=>{panel.scrollTop=0});syncHash()});
@@ -2522,6 +2544,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'0.3.57',d:'2026-12-02',x:1,t:'Editors: invite to manage',i:['Editors can make someone a manager or owner of an organisation by email, from Invite to manage on the Editor dashboard or the organisation’s people page. A member gets the role at once; anyone else is invited to apply and gets it, with nothing to claim, once their application is accepted. They land on the organisation when they first sign in.']},
  {v:'0.3.56',d:'2026-12-02',t:'Invite anyone to help manage your organisation',i:['Owners can now invite anyone to help manage their organisation’s profile, not just members. Someone who isn’t a member yet gets an email asking them to apply; once their application is accepted, the invitation is waiting on their Dashboard. It lasts 7 days, and you can see and cancel it under Invited.']},
  {v:'0.3.55',d:'2026-12-02',t:'Finding your organisation',i:['On your Dashboard, Find your organisation now opens a search box right under the button: type its name and click Claim.']},
  {v:'0.3.54',d:'2026-12-02',t:'Your Dashboard',i:['Signed-in members have a home of their own: the Dashboard, first in the menu under your name, and where The Dark Blue Book at the top left now takes you. It brings together your actions and notes, your bookmarks, the organisations you manage (with their job ads), your points and your invite link, alongside In the news and Coming up.','My notes is now part of the Dashboard: every action and note is there, with Show all and Done. Points and Invite people have moved there from your profile.','If you don’t manage an organisation yet, the Dashboard shows how to claim one.'],e:['The editors’ Dashboard is now called Editor dashboard.']},

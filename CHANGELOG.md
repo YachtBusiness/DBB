@@ -2,6 +2,13 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.3.57 (2 December 2026)
+
+Editors invite people to manage an organisation, with the role granted outright (D, 2 Dec 2026). Built straight on preview.
+- Migration 20261202000004_editor_org_invites.sql (applied to live before review): `org_email_invites.grant_role` (owner or manager). `invite_manager_any` gains `p_role` (only honoured for editors): a member gets the role at once (no Accept step) and any pending invitation is cleared; anyone else's emailed invitation carries the role. Editors may send 50 invitations a day (owners 10). `take_email_invites` now returns `{invites, roles}`: roles from editors' invitations are granted on the member's first sign-in after acceptance. `org_email_invites_for` and `email_invites_for_applicant` include the role. (Replaces two functions added earlier the same day, which only preview called.)
+- Edge Function `notify` version 4: `invite_any` takes `role`. Member: "You can now manage …" with a link to the organisation. Non-member: "Manage … on The Dark Blue Book" with a link to the organisation in the book and the apply link; says they'll have the role straight away once accepted, nothing to claim; lasts 7 days.
+- App: Invite to manage on the Editor dashboard (owner account only): email, organisation (organisations only), Manager or Owner. The organisation's people page gives editors the same choice (or "Ask them to accept"). Pending invitations show the role. On first sign-in after an editor's invitation turns into a role, the member lands on the organisation. Editors reviewing an application see "becomes a manager when you accept".
+
 ## 0.3.56 (2 December 2026)
 
 Invite anyone to manage an organisation (D, 2 Dec 2026). Built straight on preview (the sandbox can't send email), with every change additive.
