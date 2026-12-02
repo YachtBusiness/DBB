@@ -326,11 +326,11 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 <div class="offbar" id="offbar" hidden role="status"></div>
 <header class="top">
   <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.3.54</a></span></div>
-  <nav class="topnav" aria-label="Sections"><button type="button" data-cal="1">Calendar</button><button type="button" data-allnews="1">News</button><button type="button" data-jobs="1">Jobs</button><button type="button" data-media="1">Media</button><button type="button" data-dashboard="1" hidden>Dashboard</button></nav>
+  <nav class="topnav" aria-label="Sections"><button type="button" data-cal="1">Calendar</button><button type="button" data-allnews="1">News</button><button type="button" data-jobs="1">Jobs</button><button type="button" data-media="1">Media</button><button type="button" data-dashboard="1" hidden>Editor dashboard</button></nav>
   <div class="join"><button type="button" class="apply" data-join="1">Join</button><button type="button" class="acct" data-acct="1" aria-haspopup="true" aria-expanded="false">Sign in</button><span class="offlab" id="offlab" hidden>Offline</span>
-    <nav class="menu umenu" id="umenu" hidden aria-label="Your account"><small class="uwho" id="uwho"></small><button type="button" class="acct" data-upoints="1" hidden>Your account</button><button type="button" class="acct" data-uprofile="1">Your profile</button><button type="button" class="acct" data-mynotes="1" hidden>My notes <span class="n"></span></button><button type="button" class="acct" data-usignout="1">Sign out</button></nav></div>
+    <nav class="menu umenu" id="umenu" hidden aria-label="Your account"><small class="uwho" id="uwho"></small><button type="button" class="acct" data-upoints="1" hidden>Dashboard <span class="n"></span></button><button type="button" class="acct" data-uprofile="1">Your profile</button><button type="button" class="acct" data-usignout="1">Sign out</button></nav></div>
   <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-  <nav class="menu" id="menu" hidden aria-label="Menu"><button type="button" class="acct mo" data-cal="1">Calendar</button><button type="button" class="acct mo" data-allnews="1">News</button><button type="button" class="acct mo" data-jobs="1">Jobs</button><button type="button" class="acct mo" data-media="1">Media</button><button type="button" class="acct mo" data-dashboard="1" hidden>Dashboard</button><button type="button" class="acct" data-updates="1">What’s new</button><button type="button" class="acct" data-fb="1">Send feedback</button><button type="button" class="acct" id="installBtn" hidden>Install app</button><a href="privacy.html">Privacy</a><details class="sub"><summary>Contact us</summary><a href="https://wa.me/61439790410" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.linkedin.com/groups/2023604/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.facebook.com/darkbluebook" target="_blank" rel="noopener">Facebook</a><a href="mailto:editor@darkbluebook.com">Email</a></details><small>© The Dark Blue Book · v0.3.45</small></nav>
+  <nav class="menu" id="menu" hidden aria-label="Menu"><button type="button" class="acct mo" data-cal="1">Calendar</button><button type="button" class="acct mo" data-allnews="1">News</button><button type="button" class="acct mo" data-jobs="1">Jobs</button><button type="button" class="acct mo" data-media="1">Media</button><button type="button" class="acct mo" data-dashboard="1" hidden>Editor dashboard</button><button type="button" class="acct" data-updates="1">What’s new</button><button type="button" class="acct" data-fb="1">Send feedback</button><button type="button" class="acct" id="installBtn" hidden>Install app</button><a href="privacy.html">Privacy</a><details class="sub"><summary>Contact us</summary><a href="https://wa.me/61439790410" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.linkedin.com/groups/2023604/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.facebook.com/darkbluebook" target="_blank" rel="noopener">Facebook</a><a href="mailto:editor@darkbluebook.com">Email</a></details><small>© The Dark Blue Book · v0.3.45</small></nav>
   <button type="button" class="filters-btn" id="filtersBtn" aria-expanded="false" aria-controls="filters">Filters</button>
   <div class="filters" id="filters">
   <div class="lens" role="group" aria-label="What to show">
@@ -431,7 +431,9 @@ function centerOn(id){const n=nodes.find(x=>x.id===id);if(!n||n.x==null)return;
 function size(){const b=$('.chart').getBoundingClientRect();if(b.width&&b.height)svg.attr('viewBox',[-b.width/2,-b.height/2,b.width,b.height].join(' '))}
 window.addEventListener('resize',size);
 /* the title goes back to the overview */
-document.getElementById('home').addEventListener('click',e=>{e.preventDefault();const m=document.getElementById('menu');if(m)m.hidden=true;editing=null;msg='';mode='view';pick(null);if(typeof showPanel==='function')showPanel()});
+document.getElementById('home').addEventListener('click',e=>{e.preventDefault();const m=document.getElementById('menu');if(m)m.hidden=true;editing=null;msg='';
+  /* 0.3.54: for signed-in members the Dashboard is home (D, 2 Dec 2026) */
+  if(auth&&ME&&ME.status==='member')return goMine();mode='view';pick(null);if(typeof showPanel==='function')showPanel()});
 if(window.ResizeObserver)new ResizeObserver(()=>size()).observe(document.querySelector('.chart'));
 /* phones: expand the map to the full screen and back; show or hide the filters */
 function showPanel(){panel.scrollTop=0;if(window.matchMedia('(max-width:860px)').matches)setMapFull(false)}
@@ -527,7 +529,8 @@ function reveal(id){if(!E.has(id))return false;if(nodes.some(n=>n.id===id))retur
 function fromHash(){let id='';try{id=decodeURIComponent(location.hash.slice(1))}catch(e){}
   if(id==='yacht-racing-media'){mediaQ='';loadMediaItems();pick('media',true);if(typeof showPanel==='function')showPanel();return}
   if(id==='dashboard'){sel=null;editing=null;msg='';if(typeof showPanel==='function')showPanel();openDashboard();return}
-  if(id==='my-notes'){sel=null;editing=null;msg='';mode='mynotes';paint();render();if(typeof showPanel==='function')showPanel();return}
+  /* 0.3.54: My notes is folded into the dashboard; old links open it */
+  if(id==='my-notes'){try{history.replaceState(null,'','#account')}catch(e){}sel=null;editing=null;msg='';mode=!auth?'signin':ME&&ME.status==='member'?'mine':'account';paint();render();if(typeof showPanel==='function')showPanel();return}
   /* 0.3.54: the member dashboard is #account; the old Invite people page (#invite) now opens it */
   if(id==='account'||id==='invite'){if(id==='invite')try{history.replaceState(null,'','#account')}catch(e){}sel=null;editing=null;msg='';mode=!auth?'signin':ME&&ME.status==='member'?'mine':'account';paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id.startsWith('confirm=')){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}sel=null;editing=null;msg='';mode='confirmed';CONFIRM={state:'working'};paint();render();if(typeof showPanel==='function')showPanel();confirmToken(id.slice(8));return}
@@ -567,7 +570,7 @@ function render(){navMark();
    if(noMap||mode!=='view'){const t=document.querySelector('.top.showf');if(t){t.classList.remove('showf');const b=document.getElementById('filtersBtn');if(b)b.setAttribute('aria-expanded','false')}}}
   notesFab();
   if(mode==='note')return formNote();
-  if(mode==='mynotes')return listMyNotes();
+  if(mode==='mynotes'){mode='mine';return render()}
   if(mode==='mine')return listMine();
   if(mode==='entity')return formEntity();
   if(mode==='link')return formLink();
@@ -596,7 +599,7 @@ function render(){navMark();
   if(mode==='orgpeople')return formPeople();
   if(mode==='claims')return listClaims();
   if(mode==='claimrev')return formClaimReview();
-  const tools=canEdit?`<div class="acts"><button type="button" class="btn" data-dashboard="1">Dashboard</button><button type="button" class="btn" data-new="entity">New entry</button><button type="button" class="btn" data-new="link">New link</button>${sel?'<button type="button" class="btn" data-editent="1">Edit this entry</button>':''}<button type="button" class="btn" data-reports="1">Reports${openReports?' ('+openReports+')':''}</button><button type="button" class="btn" data-apps="1">Applications${pendingApps?' ('+pendingApps+')':''}</button><button type="button" class="btn" data-claims="1">Claims${pendingClaims?' ('+pendingClaims+')':''}</button><button type="button" class="btn" data-searches="30">Searches</button></div>`:'';
+  const tools=canEdit?`<div class="acts"><button type="button" class="btn" data-dashboard="1">Editor dashboard</button><button type="button" class="btn" data-new="entity">New entry</button><button type="button" class="btn" data-new="link">New link</button>${sel?'<button type="button" class="btn" data-editent="1">Edit this entry</button>':''}<button type="button" class="btn" data-reports="1">Reports${openReports?' ('+openReports+')':''}</button><button type="button" class="btn" data-apps="1">Applications${pendingApps?' ('+pendingApps+')':''}</button><button type="button" class="btn" data-claims="1">Claims${pendingClaims?' ('+pendingClaims+')':''}</button><button type="button" class="btn" data-searches="30">Searches</button></div>`:'';
   const m=msg?`<div class="msg">${esc(msg)}</div>`:'';
   if(sel&&E.get(sel)&&E.get(sel).type==='group')return listMedia();
   if(sel){const e=E.get(sel),mine=L.filter(l=>l.from===sel||l.to===sel).sort((a,b)=>(active(b)-active(a))||((yr(b.start)||0)-(yr(a.start)||0)));let h='';
@@ -1324,7 +1327,7 @@ const tog=(id,on,label,who,locked)=>`<label class="tog"><input type="checkbox" i
 function formProfile(){const d=pdraft||(pdraft=profDraft()),e=ME.entity_id&&E.get(ME.entity_id);
   const roles=e?L.filter(l=>(l.from===e.id||l.to===e.id)&&E.has(l.from)&&E.has(l.to)).sort((a,b)=>ended(a)-ended(b)):[];
   panel.innerHTML=`<form id="fp" novalidate><div><h2>Your profile</h2><p class="note">Member since ${esc(fmtDate(ME.accepted_at))}.</p></div>
-    <p class="ptsline">Your points, invite link, notes and bookmarks are on <button type="button" class="linky" data-tomine="1">Your account</button>.</p>
+    <p class="ptsline">Your points, invite link, notes and bookmarks are on your <button type="button" class="linky" data-tomine="1">Dashboard</button>.</p>
     ${msg?`<div class="msg">${esc(msg)}</div>`:''}${checklist()}
     <section class="photo" id="pf-photo">${avatar(ME.photo_path,ME.name,'big')}<div class="pcol">
       <div class="acts"><label class="btn" for="pf-file">${ME.photo_path?'Change photo':'Add a photo'}</label>${ME.photo_path?'<button type="button" class="btn bad" data-rmphoto="1">Remove</button>':''}</div>
@@ -1350,7 +1353,7 @@ function formProfile(){const d=pdraft||(pdraft=profDraft()),e=ME.entity_id&&E.ge
     </div>
     <div class="acts"><button class="btn go" id="pf-save">Save profile</button>${e?'<button type="button" class="btn" data-seeme="1">See yourself on the map</button>':''}</div>
     </form>${rolesSection()}${myOrgsSection()}
-    <div class="acts"><button type="button" class="btn" data-tomine="1">Your account</button><button type="button" class="btn" data-signout="1">Sign out</button><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
+    <div class="acts"><button type="button" class="btn" data-tomine="1">Dashboard</button><button type="button" class="btn" data-signout="1">Sign out</button><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
 function collectProfile(){if(!pdraft||!document.getElementById('fp'))return;const g=id=>{const x=document.getElementById('pf-'+id);return x?x.value.trim():''};
   pdraft.bio=g('biot');['linkedin','instagram','other_social','contact_email','phone'].forEach(k=>pdraft[k]=g(k));
   ['show_photo','show_linkedin','show_social','show_email','show_phone'].forEach(k=>{const x=document.getElementById('pf-'+k);if(x)pdraft[k]=x.checked})}
@@ -1735,7 +1738,7 @@ const notesWaiting=()=>[...NOTES.values()].filter(n=>n.dirty).length;
 const todayIso=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 const isOverdue=n=>n.is_action&&!n.done_at&&!!n.due_date&&n.due_date<todayIso();
 function notesMenuCount(){const due=notesLive().filter(n=>n.is_action&&!n.done_at&&n.due_date&&n.due_date<=todayIso()).length;
-  document.querySelectorAll('#umenu [data-mynotes] .n').forEach(x=>x.textContent=due?String(due):'')}
+  document.querySelectorAll('#umenu [data-upoints] .n').forEach(x=>x.textContent=due?String(due):'')}
 const NOTE_FIELDS=['id','entity_id','job_id','ref_label','title','body','is_action','due_date','done_at','created_at','updated_at','deleted_at'];
 async function notesSync(){bmkSync();if(notesSyncing||!navigator.onLine||!notesOn()||!(ME&&ME.status==='member'))return;notesSyncing=true;
   try{const t=await token();if(!t)return;const hd={apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'};
@@ -1775,7 +1778,7 @@ function noteItem(n,showRef){const head=n.title||'';return`<li class="noteit${n.
 function notesBlock(ctx){if(!notesOn())return'';const r=notesLive().filter(n=>n.entity_id===ctx.entity).sort((a,b)=>(a.done_at?1:0)-(b.done_at?1:0)||(b.updated_at||'').localeCompare(a.updated_at||''));
   if(!r.length)return'';
   return`<section class="mynotes"><h3>Your notes <span class="cnt">only you can see these</span></h3><ul class="rel">${r.map(n=>noteItem(n,false)).join('')}</ul></section>`}
-function goMyNotes(){const m=document.getElementById('umenu');if(m)m.hidden=true;sel=null;editing=null;msg='';mode='mynotes';paint();render();showPanel();syncHash();notesSync()}
+function goMyNotes(){goMine()}
 function listMyNotes(){if(!notesOn()){mode='view';return render()}
   const all=notesLive(),acts=all.filter(n=>n.is_action&&!n.done_at).sort((a,b)=>(a.due_date||'9999').localeCompare(b.due_date||'9999')||(b.updated_at||'').localeCompare(a.updated_at||'')),
     notes=all.filter(n=>!n.is_action).sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||'')),
@@ -1853,7 +1856,7 @@ async function bmkSync(){if(bmkSyncing||!navigator.onLine||!notesOn()||!(ME&&ME.
   catch(e){}finally{bmkSyncing=false}
   if(changed&&(mode==='mynotes'||mode==='mine'||(mode==='view'&&sel)))render()}
 function bmkButton(e){if(!notesOn())return'';const on=isBmk(e.id);
-  return`<button type="button" class="bmk" data-bmk="${esc(e.id)}" aria-pressed="${on}" title="${on?'Remove from your bookmarks':'Add to your bookmarks, on My notes'}">${on?'★ Bookmarked':'☆ Bookmark'}</button>`}
+  return`<button type="button" class="bmk" data-bmk="${esc(e.id)}" aria-pressed="${on}" title="${on?'Remove from your bookmarks':'Add to your bookmarks, on your Dashboard'}">${on?'★ Bookmarked':'☆ Bookmark'}</button>`}
 function bmkSection(){const r=bmkLive().filter(b=>E.has(b.entity_id)).sort((a,b)=>E.get(a.entity_id).name.localeCompare(E.get(b.entity_id).name));
   const wait=bmkWaiting();
   return`<section class="mynotes"><h3>Bookmarks <span class="cnt">${r.length}</span></h3>${r.length?`<ul class="bmks">${r.map(b=>{const e=E.get(b.entity_id);return`<li><button type="button" class="ent" data-go="${esc(e.id)}" title="${esc(kindLabel(e))}">${esc(e.name)}</button><button type="button" class="bx" data-bmkoff="${esc(e.id)}" aria-label="Remove ${esc(e.name)} from bookmarks" title="Remove bookmark">×</button></li>`}).join('')}</ul>${wait?`<p class="note"><span class="role">${wait} not synced yet</span></p>`:''}`:'<p class="note">No bookmarks yet. Open any entry (a person, team, organisation, event…) and click ☆ Bookmark: it appears here as a one-click shortcut.</p>'}</section>`}
@@ -2300,7 +2303,7 @@ function scrollPoints(){if(!WANT_POINTS||mode!=='account')return;const el=docume
 function loadMyPoints(){if(MYPOINTS!==null)return;MYPOINTS='loading';
   const done=()=>{if(mode==='account'||mode==='mine')render();umenuPoints()};
   rpc('my_points',{}).then(r=>{MYPOINTS=r||{balance:0,history:[]};done()}).catch(()=>{MYPOINTS={balance:0,history:[],failed:true};done()})}
-function umenuPoints(){const b=document.querySelector('#umenu [data-upoints] .n');if(!b)return;const P=MYPOINTS&&MYPOINTS!=='loading'&&!MYPOINTS.failed?MYPOINTS:null;b.textContent=P?Number(P.balance).toLocaleString('en-GB'):''}
+function umenuPoints(){return;const b=document.querySelector('#umenu [data-upoints] .n');if(!b)return;const P=MYPOINTS&&MYPOINTS!=='loading'&&!MYPOINTS.failed?MYPOINTS:null;b.textContent=P?Number(P.balance).toLocaleString('en-GB'):''}
 function goPoints(){goMine()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-topoints]');if(!b)return;e.preventDefault();goPoints()});
 function pointsSection(){
@@ -2366,12 +2369,12 @@ panel.addEventListener('click',async e=>{const b=e.target.closest('[data-invcopy
    own or manage. Replaces the points section on the profile and the Invite people page (#invite redirects here).
    Reads only what the app already loads; no new tables. Applicants and editors without a membership get the old
    account page. */
-let MINE_PTS_ALL=false;
+let MINE_PTS_ALL=false,MINE_OPEN=new Set();
 function goMine(){['umenu','menu'].forEach(i=>{const m=document.getElementById(i);if(m)m.hidden=true});closeUmenu();sel=null;editing=null;msg='';
   if(!auth){saveReturn();mode='signin'}else mode=ME&&ME.status==='member'?'mine':'account';paint();render();showPanel();syncHash();if(mode==='mine')notesSync()}
 document.addEventListener('click',e=>{const t=e.target;let b;
   if(t.closest('[data-tomine]')){e.preventDefault();return goMine()}
-  if(t.closest('[data-tomynotes]')){e.preventDefault();return goMyNotes()}
+  if(b=t.closest('[data-mineopen]')){e.preventDefault();const k=b.dataset.mineopen;MINE_OPEN.has(k)?MINE_OPEN.delete(k):MINE_OPEN.add(k);return render()}
   if(b=t.closest('[data-minego]')){e.preventDefault();const el=document.getElementById(b.dataset.minego);if(el)el.scrollIntoView({block:'start',behavior:'smooth'});return}
   if(t.closest('[data-minepts]')){e.preventDefault();MINE_PTS_ALL=!MINE_PTS_ALL;return render()}});
 function mineOrgJobs(id){if(!JOBS_ORG.has(id)){JOBS_ORG.set(id,null);loadOrgJobs(id).then(()=>{if(mode==='mine')render()})}
@@ -2402,15 +2405,16 @@ function listMine(){if(!auth||!ME||ME.status!=='member'){mode=auth?'account':'si
   if(notesOn()){const all=notesLive(),wait=notesWaiting();
     const acts=all.filter(n=>n.is_action&&!n.done_at).sort((a,b)=>isOverdue(b)-isOverdue(a)||(a.due_date||'9999').localeCompare(b.due_date||'9999')||(b.updated_at||'').localeCompare(a.updated_at||''));
     const recent=all.filter(n=>!n.is_action).sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||''));
-    const over=acts.filter(isOverdue).length;
+    const over=acts.filter(isOverdue).length,done=all.filter(n=>n.is_action&&n.done_at).sort((a,b)=>(b.done_at||'').localeCompare(a.done_at||''));
     tiles.push(`<section class="dt${acts.length?' has':''}" id="mine-actions" data-nav="Actions"><h3>Actions due <span class="cnt">${acts.length}</span>${over?` <span class="due over">${over} overdue</span>`:''}</h3>
-      ${acts.length?`<ul class="rel">${acts.slice(0,5).map(n=>noteItem(n,true)).join('')}</ul>`:'<p class="note">No open actions. Tick “Action required” on a note to give it a due date.</p>'}
+      ${acts.length?`<ul class="rel">${(MINE_OPEN.has('acts')?acts:acts.slice(0,5)).map(n=>noteItem(n,true)).join('')}</ul>`:'<p class="note">No open actions. Tick “Action required” on a note to give it a due date.</p>'}
+      ${MINE_OPEN.has('done')&&done.length?`<p class="sub">Done</p><ul class="rel">${done.map(n=>noteItem(n,true)).join('')}</ul>`:''}
       ${wait?`<p class="note"><span class="role">${wait} not synced yet</span></p>`:''}
-      <div class="acts"><button type="button" class="btn go" data-noteadd="1">Add a note</button><button type="button" class="btn" data-tomynotes="1">All notes and actions</button></div></section>`);
+      <div class="acts"><button type="button" class="btn go" data-noteadd="1">Add a note</button>${acts.length>5?`<button type="button" class="btn" data-mineopen="acts">${MINE_OPEN.has('acts')?'Show fewer':'Show all '+acts.length}</button>`:''}${done.length?`<button type="button" class="btn" data-mineopen="done">${MINE_OPEN.has('done')?'Hide done':'Done ('+done.length+')'}</button>`:''}</div></section>`);
     tiles.push(bmkSection().replace('<section class="mynotes">','<section class="dt" id="mine-bookmarks" data-nav="Bookmarks">'));
-    tiles.push(`<section class="dt" id="mine-notes" data-nav="Notes"><h3>Recent notes <span class="cnt">${recent.length}</span></h3>
-      ${recent.length?`<ul class="rel">${recent.slice(0,3).map(n=>noteItem(n,true)).join('')}</ul>`:'<p class="note">No notes yet. Use + Note at the bottom right, on any page: a note made on an entry shows there, for you only.</p>'}
-      ${recent.length>3?'<div class="acts"><button type="button" class="btn" data-tomynotes="1">All notes</button></div>':''}</section>`)}
+    tiles.push(`<section class="dt" id="mine-notes" data-nav="Notes"><h3>Notes <span class="cnt">${recent.length}</span></h3>
+      ${recent.length?`<ul class="rel">${(MINE_OPEN.has('notes')?recent:recent.slice(0,3)).map(n=>noteItem(n,true)).join('')}</ul>`:'<p class="note">No notes yet. Use + Note at the bottom right, on any page: a note made on an entry shows there, for you only.</p>'}
+      ${recent.length>3?`<div class="acts"><button type="button" class="btn" data-mineopen="notes">${MINE_OPEN.has('notes')?'Show fewer':'Show all '+recent.length}</button></div>`:''}</section>`)}
   /* D, 2 Dec 2026: points kept small for now: balance and one line, history on request */
   tiles.push(`<section class="dt" id="points" data-nav="Points"><h3>Points <span class="cnt">${ok?Number(P.balance).toLocaleString('en-GB'):''}</span></h3>
     ${!P?`<p class="note">${later}</p>`:P.failed?'<p class="note">Points could not be loaded just now.</p>':`
@@ -2423,7 +2427,7 @@ function listMine(){if(!auth||!ME||ME.status!=='member'){mode=auth?'account':'si
      the section nav leaves them out. */
   /* D, 2 Dec 2026: its own nav, since the tiles stack on phones; stays at the top of the panel while scrolling */
   const nav=tiles.map(t=>/id="([^"]+)" data-nav="([^"]+)"/.exec(t)).filter(Boolean).map(m=>`<button type="button" class="mchip" data-minego="${m[1]}">${esc(m[2])}</button>`).join('');
-  panel.innerHTML=`<div class="mtop">${head}${mineOrgPanel()}</div><nav class="mchips minenav" aria-label="Your account sections">${nav}</nav>${msg?`<div class="msg">${esc(msg)}</div>`:''}<div class="mlay"><div class="mbook">${inTheNews()}${comingUp()}</div><div class="dgrid mmine">${tiles.join('')}</div></div>
+  panel.innerHTML=`<div class="mtop">${head}${mineOrgPanel()}</div><nav class="mchips minenav" aria-label="Dashboard sections">${nav}</nav>${msg?`<div class="msg">${esc(msg)}</div>`:''}<div class="mlay"><div class="mbook">${inTheNews()}${comingUp()}</div><div class="dgrid mmine">${tiles.join('')}</div></div>
     <div class="acts"><button type="button" class="btn" data-account="1">Your profile</button><button type="button" class="btn" data-signout="1">Sign out</button><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
 
 /* ---------- editor dashboard (0.3.23) ---------- */
@@ -2461,8 +2465,8 @@ async function openDashboard(){mode='dashboard';sel=null;editing=null;msg='';DAS
   if(mode==='dashboard')render()}
 function usageWarnings(u){if(!u)return[];return Object.entries(LIMITS).map(([k,[lim,label,pretty]])=>({k,label,pretty,v:u[k]||0,p:(u[k]||0)/lim})).filter(x=>x.p>=0.8)}
 function listDashboard(){
-  if(!canEdit){panel.innerHTML=`<div><h2>Dashboard</h2><p class="note">Sign in as an editor to see the dashboard.</p></div><div class="acts"><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`;return}
-  const D=DASH;if(!D){panel.innerHTML='<div><h2>Dashboard</h2><p class="note">Loading…</p></div>';return}
+  if(!canEdit){panel.innerHTML=`<div><h2>Editor dashboard</h2><p class="note">Sign in as an editor to see the dashboard.</p></div><div class="acts"><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`;return}
+  const D=DASH;if(!D){panel.innerHTML='<div><h2>Editor dashboard</h2><p class="note">Loading…</p></div>';return}
   const day=d=>d?new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
   const mb=b=>b>=1024**3?(b/1024**3).toFixed(2)+' GB':(b/1024**2).toFixed(1)+' MB';
   const ent=id=>{const e=E.get(id);return e?`<button type="button" class="ent" data-go="${esc(id)}">${esc(e.name)}</button>`:`<strong>${esc(id||'')}</strong>`};
@@ -2490,7 +2494,7 @@ function listDashboard(){
     tile('nolinks','Not linked to the map (only Listed in, or cut off)',D.noLinks.length,D.noLinks.map(e=>li(ent(e.id)+` <span class="role">${esc(kindLabel(e))}</span>`)),'','Every entry is linked to the map.'),
     tile('nopeople','Teams, clubs, organisations and events with no people',D.noPeople.length,D.noPeople.map(e=>li(ent(e.id)+` <span class="role">${esc(kindLabel(e))}</span>`)),'','All have people linked.'),
     `<section class="dt dt-chg">${AUDIT.length?changes().replace('<section class="chg">','<div class="chg">').replace(/<\/section>$/,'</div>'):'<h3>Latest changes</h3><p class="note">No changes yet.</p>'}</section>`];
-  panel.innerHTML=`<div><h2>Dashboard</h2><p class="note">Editors only. Each list shows its latest 5.</p></div>${msg?`<div class="msg">${esc(msg)}</div>`:''}
+  panel.innerHTML=`<div><h2>Editor dashboard</h2><p class="note">Editors only. Each list shows its latest 5.</p></div>${msg?`<div class="msg">${esc(msg)}</div>`:''}
     ${warn.length?`<div class="msg ${warn.some(x=>x.p>=1)?'bad':''}">${warn.map(x=>`${esc(x.label)} is at ${(x.p*100).toFixed(0)}% of the Free plan’s ${x.pretty}${x.p>=1?': over the limit':''}.`).join(' ')} See Supabase usage below.</div>`:''}
     <div class="acts"><button type="button" class="btn go" data-new="entity">New entry</button><button type="button" class="btn" data-new="link">New link</button><button type="button" class="btn" data-news="new">Add a story</button><button type="button" class="btn" data-dashboard="1">Refresh</button></div>
     <div class="dgrid">${tiles.join('')}</div>
@@ -2503,7 +2507,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
- {v:'0.3.54',d:'2026-12-02',t:'Your account',i:['Signed-in members have a page of their own: Your account, at the top of the menu under your name. It brings together your actions due, your bookmarks, your latest notes, the organisations you manage, your points and your invite link, alongside the book’s In the news and Coming up, with a link to edit your profile. Organisations you own or manage are at the top, beside your name, with their job ads; if you don’t manage one yet, there’s a way to claim it. A row of buttons jumps to each of your sections.','Signing in from the overview now takes you there. Points and Invite people have moved there from your profile.']},
+ {v:'0.3.54',d:'2026-12-02',t:'Your Dashboard',i:['Signed-in members have a home of their own: the Dashboard, first in the menu under your name, and where The Dark Blue Book at the top left now takes you. It brings together your actions and notes, your bookmarks, the organisations you manage (with their job ads), your points and your invite link, alongside In the news and Coming up.','My notes is now part of the Dashboard: every action and note is there, with Show all and Done. Points and Invite people have moved there from your profile.','If you don’t manage an organisation yet, the Dashboard shows how to claim one.'],e:['The editors’ Dashboard is now called Editor dashboard.']},
  {v:'0.3.53',d:'2026-12-02',t:'Saving when the connection is weak',i:['After you save an entry or link, the app no longer leaves you stuck on the form if the book can’t be fetched again straight away (a weak connection, for example). It now goes back to the entry, or tells you the save went through and to reload the page in a moment.'],x:true},
  {v:'0.3.52',d:'2026-12-02',t:'Media on the map',i:['The map now shows a Media node, linked to every media outlet and freelance photographer in the book, so the media sit together instead of floating off on their own. Select it to open the Media page.','Shown under Everything and the Media lens. Its dotted lines group the media together; they aren’t relationships recorded in the book.']},
  {v:'0.3.51',d:'2026-12-02',x:1,t:'Dashboard: Not linked to the map',i:['Editors: the Entries with no links card is now Not linked to the map. It lists every entry that can’t be reached from The Dark Blue Book through real links: no links at all, only the “Listed in” placeholder, or a small group cut off from the rest.','“Listed in” placeholders now remove themselves once an entry is linked to the map for real.']},
