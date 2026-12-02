@@ -186,10 +186,17 @@ function findFeedLink(html: string, base: string): string {
 }
 
 async function get(url: string, extra: Record<string, string> = {}) {
-  const r = await fetch(url, {
+  const go = () => fetch(url, {
     headers: { "User-Agent": UA, Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.8, */*;q=0.5", ...extra },
     redirect: "follow", signal: AbortSignal.timeout(15000),
   });
+  // 2 Dec 2026: a dropped connection ("error sending request", seen on a YouTube channel page) gets one more try
+  let r: Response;
+  try { r = await go(); } catch (e) {
+    if ((e as Error)?.name === "TimeoutError") throw e;
+    await new Promise((res) => setTimeout(res, 800));
+    r = await go();
+  }
   if (r.status === 304) return { status: 304, body: "", finalUrl: r.url || url, headers: r.headers };
   const buf = await r.arrayBuffer();
   if (buf.byteLength > 6_000_000) throw new Error("too_big");
@@ -201,9 +208,48 @@ async function get(url: string, extra: Record<string, string> = {}) {
 const noShorts = (u: string) => u.replace(/(youtube\.com\/feeds\/videos\.xml\?)channel_id=UC([\w-]{22})/i, "$1playlist_id=UULF$2");
 
 // find and read a feed from what an editor pasted
+// 2 Dec 2026: YouTube channel pages. A /channel/UC... address gives the feed without fetching anything; a handle
+// (/@name, /c/, /user/) page is read for its channel id, falling back to the mobile site if the main one won't answer.
+// The long-form playlist can be missing on some channels, so an error or empty list falls back to the channel feed.
+const YT_PAGE = /^https?:\/\/(?:www\.|m\.)?youtube\.com\/(@[\w.-]+|c\/[\w.-]+|user\/[\w.-]+|channel\/UC[\w-]{22})/i;
+const ytFeed = (id: string) => `https://www.youtube.com/feeds/videos.xml?channel_id=${id}`;
+async function youtubeChannel(u: string): Promise<{ url: string; parsed: Parsed } | null> {
+  const m = u.match(YT_PAGE);
+  if (!m) return null;
+  let id = (m[1].match(/^channel\/(UC[\w-]{22})$/i) || [])[1] || "";
+  if (!id) {
+    let html = "";
+    for (const host of ["https://www.youtube.com/", "https://m.youtube.com/"]) {
+      try {
+        const r = await get(host + m[1], { "Accept-Language": "en", Cookie: "SOCS=CAI; CONSENT=YES+" });
+        if (r.status < 400) { html = r.body; break; }
+      } catch { /* try the next host */ }
+    }
+    if (!html) throw new Error("YouTube didn’t answer. Try again in a minute");
+    const link = findFeedLink(html, "https://www.youtube.com/");
+    id = (link.match(/channel_id=(UC[\w-]{22})/) || html.match(/"(?:channelId|externalId|browseId)"\s*:\s*"(UC[\w-]{22})"/) || [])[1] || "";
+    if (!id) throw new Error("no_feed");
+  }
+  for (const url of [noShorts(ytFeed(id)), ytFeed(id)]) {
+    try {
+      const r = await get(url);
+      if (r.status >= 400) continue;
+      const p = parseFeed(r.body, r.finalUrl);
+      if (p && p.items.length) return { url, parsed: p };
+    } catch { /* try the full channel feed */ }
+  }
+  // a channel with no videos yet: keep the long-form feed, it fills when videos appear
+  const r = await get(ytFeed(id));
+  const p = parseFeed(r.body, r.finalUrl);
+  if (!p) throw new Error("not_a_feed");
+  return { url: noShorts(ytFeed(id)), parsed: p };
+}
+
 async function discover(input: string): Promise<{ url: string; parsed: Parsed }> {
   let u = noShorts(input.trim());
   if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+  const yt = await youtubeChannel(u);
+  if (yt) return yt;
   const r = await get(u);
   if (r.status >= 400) throw new Error(`http_${r.status}`);
   const p = parseFeed(r.body, r.finalUrl);

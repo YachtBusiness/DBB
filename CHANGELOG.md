@@ -2,6 +2,10 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## Feeds function: YouTube channel pages (2 December 2026, no app change)
+
+- Adding Bow Caddy Media's YouTube channel (youtube.com/@crosbielorimer3918) failed with "error sending request": the server couldn't reach the channel page. A /channel/UC... address now gives the feed without reading any page; a handle page (/@name, /c/, /user/) gets one retry, then the mobile site, and its channel id is read from the feed link or the page data. If the long-form uploads list (no Shorts) is missing or empty, the full channel feed is used, still skipping #shorts. Any dropped connection gets one more try. Edge Function `feeds` redeployed (version 9).
+
 ## 0.3.52 (2 December 2026)
 
 Media on the map (D, 2 Dec 2026).
