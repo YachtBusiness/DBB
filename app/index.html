@@ -2410,13 +2410,13 @@ function listMine(){if(!auth||!ME||ME.status!=='member'){mode=auth?'account':'si
       ${ptsHistory(P.history,MINE_PTS_ALL?20:3)}<p class="note ptterms">Points have no cash value, can’t be transferred, and how they’re earned and used may change.</p>
       ${P.history.length>3?`<div class="acts"><button type="button" class="btn" data-minepts="1">${MINE_PTS_ALL?'Show fewer':'Show all'}</button></div>`:''}`}</section>`);
   tiles.push(navigator.onLine||(MYINVITE&&MYINVITE!=='loading')?inviteSection().replace('<section class="psec">','<section class="dt" id="mine-invite" data-nav="Invite">'):`<section class="dt" id="mine-invite" data-nav="Invite"><h3>Invite people</h3><p class="note">${later}</p></section>`);
-  /* D, 2 Dec 2026: this is home for signed-in members, so it also carries the overview's Featured, In the news and Coming
-     up (same functions as the overview). Desktop: those on the left, the member's own tiles on the right. Phones: one
+  /* D, 2 Dec 2026: this is home for signed-in members, so it also carries the overview's In the news and Coming up (same
+     functions as the overview; Featured left out, it's for new visitors: D, 2 Dec 2026). Desktop: those on the left, the member's own tiles on the right. Phones: one
      column, Actions due first, then the book's cards, then the rest. The main nav already has News and Calendar, so
      the section nav leaves them out. */
   /* D, 2 Dec 2026: its own nav, since the tiles stack on phones; stays at the top of the panel while scrolling */
   const nav=tiles.map(t=>/id="([^"]+)" data-nav="([^"]+)"/.exec(t)).filter(Boolean).map(m=>`<button type="button" class="mchip" data-minego="${m[1]}">${esc(m[2])}</button>`).join('');
-  panel.innerHTML=`${head}<nav class="mchips minenav" aria-label="Your account sections">${nav}</nav>${msg?`<div class="msg">${esc(msg)}</div>`:''}<div class="mlay"><div class="mbook">${featured()}${inTheNews()}${comingUp()}</div><div class="dgrid mmine">${tiles.join('')}</div></div>
+  panel.innerHTML=`${head}<nav class="mchips minenav" aria-label="Your account sections">${nav}</nav>${msg?`<div class="msg">${esc(msg)}</div>`:''}<div class="mlay"><div class="mbook">${inTheNews()}${comingUp()}</div><div class="dgrid mmine">${tiles.join('')}</div></div>
     <div class="acts"><button type="button" class="btn" data-account="1">Your profile</button><button type="button" class="btn" data-signout="1">Sign out</button><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
 
 /* ---------- editor dashboard (0.3.23) ---------- */
@@ -2496,7 +2496,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
- {v:'0.3.54',d:'2026-12-02',t:'Your account',i:['Signed-in members have a page of their own: Your account, at the top of the menu under your name. It brings together your actions due, your bookmarks, your latest notes, the organisations you manage, your points and your invite link, alongside the book’s Featured, In the news and Coming up, with a link to edit your profile. A row of buttons at the top jumps to each of your sections.','Signing in from the overview now takes you there. Points and Invite people have moved there from your profile.']},
+ {v:'0.3.54',d:'2026-12-02',t:'Your account',i:['Signed-in members have a page of their own: Your account, at the top of the menu under your name. It brings together your actions due, your bookmarks, your latest notes, the organisations you manage, your points and your invite link, alongside the book’s In the news and Coming up, with a link to edit your profile. A row of buttons at the top jumps to each of your sections.','Signing in from the overview now takes you there. Points and Invite people have moved there from your profile.']},
  {v:'0.3.53',d:'2026-12-02',t:'Saving when the connection is weak',i:['After you save an entry or link, the app no longer leaves you stuck on the form if the book can’t be fetched again straight away (a weak connection, for example). It now goes back to the entry, or tells you the save went through and to reload the page in a moment.'],x:true},
  {v:'0.3.52',d:'2026-12-02',t:'Media on the map',i:['The map now shows a Media node, linked to every media outlet and freelance photographer in the book, so the media sit together instead of floating off on their own. Select it to open the Media page.','Shown under Everything and the Media lens. Its dotted lines group the media together; they aren’t relationships recorded in the book.']},
  {v:'0.3.51',d:'2026-12-02',x:1,t:'Dashboard: Not linked to the map',i:['Editors: the Entries with no links card is now Not linked to the map. It lists every entry that can’t be reached from The Dark Blue Book through real links: no links at all, only the “Listed in” placeholder, or a small group cut off from the rest.','“Listed in” placeholders now remove themselves once an entry is linked to the map for real.']},
