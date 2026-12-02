@@ -323,7 +323,7 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 <noscript><p style="padding:12px 20px;margin:0;background:#fff3cd;color:#12264d">The map needs JavaScript. You can still read the <a href="/news">yacht racing news</a> or the <a href="/privacy">privacy notice</a>.</p></noscript>
 <div class="offbar" id="offbar" hidden role="status"></div>
 <header class="top">
-  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.3.52</a></span></div>
+  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.3.53</a></span></div>
   <nav class="topnav" aria-label="Sections"><button type="button" data-cal="1">Calendar</button><button type="button" data-allnews="1">News</button><button type="button" data-jobs="1">Jobs</button><button type="button" data-media="1">Media</button><button type="button" data-dashboard="1" hidden>Dashboard</button></nav>
   <div class="join"><button type="button" class="apply" data-join="1">Join</button><button type="button" class="acct" data-acct="1" aria-haspopup="true" aria-expanded="false">Sign in</button><span class="offlab" id="offlab" hidden>Offline</span>
     <nav class="menu umenu" id="umenu" hidden aria-label="Your account"><small class="uwho" id="uwho"></small><button type="button" class="acct" data-uprofile="1">Your profile</button><button type="button" class="acct" data-upoints="1" hidden>Points <span class="n"></span></button><button type="button" class="acct" data-mynotes="1" hidden>My notes <span class="n"></span></button><button type="button" class="acct" data-invite="1" hidden>Invite people</button><button type="button" class="acct" data-usignout="1">Sign out</button></nav></div>
@@ -614,7 +614,7 @@ const opt=(v,t,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t
 function formEntity(){const e=editing?E.get(editing):{name:'',type:'person',level:'',sectors:[],country:'',note:''};
   panel.innerHTML=`<form id="fe"><h2>${editing?'Edit entry':'New entry'}</h2>${msg?`<div class="msg">${esc(msg)}</div>`:''}
     <label>Name<input id="fe-name" required value="${esc(e.name)}"></label>
-    ${editing?`<p class="who">Id: ${esc(editing)}</p>`:`<label>Id (short, lowercase: a surname or brand, e.g. ainslie, rolex)<input id="fe-id" required pattern="[a-z0-9-]+" value=""></label>`}
+    ${editing?`<p class="who">Id: ${esc(editing)}</p>`:`<label>Id (short, lowercase: a surname or brand, e.g. ainslie, rolex)<input id="fe-id" required pattern="[a-z0-9\-]+" value=""></label>`}
     <div class="two"><label>Kind<select id="fe-type">${Object.keys(TYPES).map(k=>opt(k,TYPES[k],e.type)).join('')}</select></label>
     <label>Level (events only)<select id="fe-level">${Object.keys(LEVELS).map(k=>opt(k,LEVELS[k],e.level||'event')).join('')}</select></label></div>
     <fieldset class="checks col" style="border:0;padding:0;margin:0"><legend style="font-size:12px;color:var(--muted);margin-bottom:4px">Dates (events only: puts it on the calendar)</legend>
@@ -663,7 +663,11 @@ const CHECKS={entities_country_check:'the country must be chosen from the list o
 function fail(e){const t=String(e&&e.message||''),k=Object.keys(CHECKS).find(k=>new RegExp('constraint \\W*'+k+'(?!\\w)').test(t));
   if(k){msg='That change was not saved: '+CHECKS[k]+'.';return render()}
   msg=/401|403|JWT|row-level/i.test(t)?'That change was not saved: you need to be signed in as an editor.':/links_no_duplicates/.test(t)?'That link is already in the book, so it wasn’t added again.':/duplicate key|23505/.test(t)?'That change was not saved: an entry with that id already exists.':/foreign key|23503/.test(t)?'That change was not saved: it refers to an entry that no longer exists. Reload the page and try again.':'That change was not saved. '+t.slice(0,200);render()}
-async function reload(){await start();if(sel&&!E.has(sel))sel=null}
+/* 0.3.53: after a save the book is fetched again. If that fetch fails or times out (a weak connection, or anything that
+   throws while redrawing), the save still stands: say so and leave the form, instead of silently staying on it. */
+async function reload(){LOAD_ERR=null;await start();
+  if(LOAD_ERR){msg='Saved. The book didn’t refresh ('+String(LOAD_ERR.message||LOAD_ERR).slice(0,80)+'), so the change may not show yet. Reload the page in a moment.'}
+  if(sel&&!E.has(sel))sel=null;render()}
 async function saveEntity(){const name=val('fe-name');if(!name)return;let id=editing;
   if(!id){id=val('fe-id').toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-|-$/g,'');if(!id){msg='Give the entry an id.';return render()}if(E.has(id)){msg='The id "'+id+'" is taken by '+E.get(id).name+'. Choose another.';return render()}}
   const type=val('fe-type'),sd=val('fe-start'),ed=val('fe-end');if(type==='event'&&ed&&(!sd||ed<sd)){msg='The end date must be on or after the start date.';return render()}
@@ -1196,7 +1200,7 @@ function formReview(){if(accepted)return acceptedView();const a=APP;if(!a){panel
     const when=r.current?(r.since?'since '+r.since:'current'):(r.since?r.since+' to ':'until ')+r.until;
     return`<li class="rvrole" data-i="${i}"><label class="inl"><input type="checkbox" class="rv-use"${have?'':' checked'}> <span><span class="role">${esc(r.role)}</span> ${e?`<button type="button" class="ent" data-go="${esc(e.id)}">${esc(e.name)}</button>`:`<strong>${esc(r.other_name)}</strong> <span class="chip">not in the book</span>`} <span class="role">${esc(when)}</span>${have?' <span class="chip">already in the book, won’t be added again</span>':''}</span></label>
       ${e?'':`<div class="two"><label>Match to an entry in the book<input class="rv-match" list="orgs" placeholder="leave blank to add it as new" autocomplete="off"></label><label>Or add it as<select class="rv-kind">${Object.entries(KIND4).map(([k,v])=>opt(k,v,'org')).join('')}</select></label></div>
-      <label>Id for the new entry<input class="rv-newid" data-newid="1" pattern="[a-z0-9-]+" value="${esc(uniqueId(r.other_name))}"></label>`}
+      <label>Id for the new entry<input class="rv-newid" data-newid="1" pattern="[a-z0-9\-]+" value="${esc(uniqueId(r.other_name))}"></label>`}
       <label>Kind of link<select class="rv-cat">${Object.keys(CATS).map(k=>opt(k,CATS[k],cat)).join('')}</select></label></li>`}).join('');
   panel.innerHTML=`<div><div class="kind"><i style="background:var(--t-person)"></i>${pending?'Application':'Application, email not confirmed'}<span class="cc">${esc(a.nationality)}</span></div><h2>${esc(a.name)}</h2>
     <p class="note">Applied ${esc(fmtDate(a.applied_at))}${a.confirmed_at?', email confirmed '+esc(fmtDate(a.confirmed_at)):''}${a.updated_at&&a.updated_at!==a.applied_at&&new Date(a.updated_at)-new Date(a.applied_at)>60000?', last edited '+esc(fmtDate(a.updated_at)):''}.</p></div>
@@ -1212,7 +1216,7 @@ function formReview(){if(accepted)return acceptedView();const a=APP;if(!a){panel
     <section><h3>Editor note</h3><form id="fn"><textarea id="rv-note" rows="2" maxlength="2000" placeholder="e.g. WhatsApp’d 6 Nov, confirmed he’s at Luna Rossa">${esc(NOTE)}</textarea><div class="acts"><button class="btn">Save note</button></div></form></section>
     ${pending?`<form id="fv"><h3>On the map</h3>
     ${cands.length?`<div class="match warn"><p>${claim?'They say they’re already in the book.':'Possible match: they didn’t pick one, but check.'}</p></div>`:''}
-    <fieldset class="checks col" style="border:0;padding:0;margin:0"><label><input type="radio" name="rv-person" value="new"${pick==='new'?' checked':''}> New person entry, id <input id="rv-pid" class="inline" pattern="[a-z0-9-]+" value="${esc(personIdFor(a.name))}"></label>
+    <fieldset class="checks col" style="border:0;padding:0;margin:0"><label><input type="radio" name="rv-person" value="new"${pick==='new'?' checked':''}> New person entry, id <input id="rv-pid" class="inline" pattern="[a-z0-9\-]+" value="${esc(personIdFor(a.name))}"></label>
       ${cands.map(e=>`<label><input type="radio" name="rv-person" value="${esc(e.id)}"${pick===e.id?' checked':''}> Use <button type="button" class="ent" data-go="${esc(e.id)}">${esc(e.name)}</button> <span class="role">${esc(personLine(e))}${claim&&e.id===claim.id?' · their pick':''}</span></label>`).join('')}</fieldset>
     <h3>Roles become links</h3><p class="who">Untick any you don’t want to add. Links are sourced “Member application”.</p><ul class="rel">${roleRows}</ul>
     <div class="acts"><button class="btn go" id="fv-go">Accept</button><button type="button" class="btn bad" data-decline="1">Decline</button><button type="button" class="btn" data-apps="1">Back</button></div></form>`
@@ -2052,7 +2056,7 @@ async function fetchAll(table,cols,order='id'){const out=[];for(let from=0;;from
   const r=await fetch(`${SB_URL}/rest/v1/${table}?select=${cols}&order=${order}`,{headers:{apikey:SB_KEY,Range:`${from}-${from+999}`,'Range-Unit':'items'}});
   if(!r.ok)throw new Error(table+' '+r.status);const rows=await r.json();out.push(...rows);if(rows.length<1000)return out}}
 const within=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
-let SHOWN_SIG='';
+let SHOWN_SIG='',LOAD_ERR=null;
 function sigOf(es,ls,fs){const j=JSON.stringify([es,ls,fs,STORIES,[...PROFILES.entries()]]);let h=0;for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0;return j.length+':'+h}
 function useData(es,ls,fs){FEAT=fs;
     db={};E=new Map(es.map(x=>[x.id,norm({id:x.id,name:x.name,type:x.type,sectors:x.sectors||[],level:x.level||'',country:x.country||'',note:x.note||'',origin:x.origin||'editorial',sectorNote:x.sector_note||'',mediaTags:x.media_tags||[],latestUrl:x.latest_url||'',latestTitle:x.latest_title||'',latestDate:x.latest_date||'',latestKind:x.latest_kind||'',logo:x.logo_path||'',about:x.about||'',website:x.website||'',linkedin:x.linkedin||'',instagram:x.instagram||'',otherSocial:x.other_social||'',contactEmail:x.contact_email||'',startDate:x.start_date||'',endDate:x.end_date||'',provisional:!!x.dates_provisional})]));
@@ -2072,7 +2076,7 @@ async function start(){paintAcctEarly();
     bookDone=true;await authP;offBar();if(justConfirmed&&mode==='view'&&!sel)mode='account';else if(freshSignin&&takeReturn()){}else if(freshSignin&&!checkDone()&&mode==='view'&&!location.hash)mode='account';freshSignin=false;
     const toApply=REF_LANDED&&!auth&&!ME;REF_LANDED=false;if(toApply){sel=null;editing=null;draft=null;msg='';mode='apply'}
     if(changed){SHOWN_SIG=sig;build()}render();if(toApply&&typeof showPanel==='function')showPanel();saveSnap(es,ls,fs)}
-  catch(e){bookDone=true;if(SHOWN_SIG){offBar();return}db=null;loaded={e:true,l:true};$('#blank').hidden=false;$('#blank').firstElementChild.textContent='The book could not be loaded. Please try again in a moment.'}
+  catch(e){bookDone=true;LOAD_ERR=e;console.error('The book could not be refreshed:',e);if(SHOWN_SIG){offBar();return}db=null;loaded={e:true,l:true};$('#blank').hidden=false;$('#blank').firstElementChild.textContent='The book could not be loaded. Please try again in a moment.'}
 }
 
 /* ---------- the Media cohort (0.3.26) ---------- */
@@ -2431,6 +2435,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'0.3.53',d:'2026-12-02',t:'Saving when the connection is weak',i:['After you save an entry or link, the app no longer leaves you stuck on the form if the book can’t be fetched again straight away (a weak connection, for example). It now goes back to the entry, or tells you the save went through and to reload the page in a moment.'],x:true},
  {v:'0.3.52',d:'2026-12-02',t:'Media on the map',i:['The map now shows a Media node, linked to every media outlet and freelance photographer in the book, so the media sit together instead of floating off on their own. Select it to open the Media page.','Shown under Everything and the Media lens. Its dotted lines group the media together; they aren’t relationships recorded in the book.']},
  {v:'0.3.51',d:'2026-12-02',x:1,t:'Dashboard: Not linked to the map',i:['Editors: the Entries with no links card is now Not linked to the map. It lists every entry that can’t be reached from The Dark Blue Book through real links: no links at all, only the “Listed in” placeholder, or a small group cut off from the rest.','“Listed in” placeholders now remove themselves once an entry is linked to the map for real.']},
  {v:'0.3.50',d:'2026-12-02',t:'Bookmarks',i:['Members can bookmark any entry (a person, team, organisation, club, event…): click ☆ Bookmark under its name.','Your bookmarks are at the top of My notes (account menu, click your name), A to Z: one click opens the entry, so there’s no need to search for it every time. × removes one.','Bookmarks are private to you, and work offline like notes: they’re kept on your device and sent when you’re back online.']},
