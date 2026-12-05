@@ -361,6 +361,8 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 (function(){
 /* 0.3.35: remember an invite code from ?ref=, then remove it from the address */
 let REF_LANDED=false;
+/* 0.5: back from Stripe Checkout with ?paid=yearly|founding: the Dashboard waits for the webhook to switch paid on */
+let PAID_BACK='';try{const q=new URLSearchParams(location.search),p=q.get('paid');if(p==='yearly'||p==='founding'){PAID_BACK=p;q.delete('paid');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}}catch(e){}
 try{const q=new URLSearchParams(location.search),c=(q.get('ref')||'').toLowerCase();if(/^[a-z0-9]{8}$/.test(c)){REF_LANDED=true;localStorage.setItem('dbb-ref',JSON.stringify({code:c,at:Date.now()}));q.delete('ref');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}}catch(e){}
 /* one save at a time: on a slow connection, a form stays locked while its save (and the reload after it) is under way,
    so clicking Save again can't send it twice */
@@ -721,6 +723,7 @@ async function checkAuth(){canEdit=false;who='';const t=await token().catch(()=>
       if(!u.ok){saveAuth(null);uid='';who='';ME=null}else{const uj=await u.json();who=uj.email||who;if(uj.id&&uj.id!==uid){uid=uj.id;await loadMe()}
         canEdit=ed;try{ME&&ME.name?localStorage.setItem(NAME_KEY,firstName(ME.name)):localStorage.removeItem(NAME_KEY)}catch(e){}
         await Promise.all([canEdit?Promise.all([countReports(),countApps(),countClaims(),loadAudit()]):null,loadRoles(),takeEmailInvites().then(loadMyOrgs)])}}catch(e){}}
+  BILL=null;
   if(!auth){MYPOINTS=null;MYINVITE=null;MEMBER_POINTS.clear();ME=null;EDITOR_ROLES=[];IS_OWNER=false;MYORGS={roles:[],claims:[],invites:[],missing:['member']};MEMBERS_BY_ENTITY=new Map()}
   document.querySelectorAll('[data-acct]').forEach(b=>{b.textContent=acctLabel();b.title=auth?'Your account':'Sign in'});
   document.querySelectorAll('[data-join]').forEach(b=>b.hidden=!!ME||(canEdit&&!!auth));
@@ -1139,7 +1142,7 @@ panel.addEventListener('click',async e=>{const b=e.target.closest('[data-jobcopy
   if('jobscopy' in d){const u=location.href.split('#')[0].split('?')[0]+'#'+JOBS_HASH;try{navigator.clipboard.writeText(u).then(()=>{b.textContent='Link copied'},()=>{b.textContent=u})}catch(x){b.textContent=u}}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-jobs]');if(!b)return;const m=document.getElementById('menu');if(m)m.hidden=true;sel=null;editing=null;jobsFor=null;mode='jobs';msg='';JOBS.at=0;JOBS.failAt=0;paint();render();showPanel();syncHash()});
 panel.addEventListener('click',async e=>{const b=e.target.closest('[data-settier]');if(!b||!canEdit)return;b.disabled=true;const u=b.dataset.uid,t=b.dataset.settier;
-  try{await rpc('set_member_tier',{p_user:u,p_tier:t});for(const m of MEMBERS_BY_ENTITY.values())if(m.user_id===u)m.tier=t;msg=t==='paid'?'Paid features switched on. If they manage an organisation, they can post jobs for it.':'Paid features switched off.'}
+  try{const nt=await rpc('set_member_tier',{p_user:u,p_tier:t});for(const m of MEMBERS_BY_ENTITY.values())if(m.user_id===u){m.comp=t==='paid';m.tier=nt||m.tier}msg=t==='paid'?'Free paid access given. If they manage an organisation, they can post jobs for it.':(nt==='paid'?'Free access removed. They still have paid features because they pay.':'Free access removed: paid features switched off.')}
   catch(x){msg='Not saved. '+String(x.message).slice(0,140)}render()});
 /* a member opens an ad: centre the map on the organisation (never for the public, which mustn't learn who's hiring), count the view */
 const JOB_SEEN=new Set(),JOB_APPL=new Map();
@@ -1293,7 +1296,7 @@ async function loadProfiles(){try{const r=await fetch(`${SB_URL}/rest/v1/rpc/pub
 const memberName=u=>{for(const m of MEMBERS_BY_ENTITY.values())if(m.user_id===u)return m.name;return'a member'};
 async function loadRoles(){EDITOR_ROLES=[];IS_OWNER=false;MEMBERS_BY_ENTITY=new Map();if(!canEdit)return;
   try{EDITOR_ROLES=await rpc('member_roles',{});IS_OWNER=EDITOR_ROLES.some(r=>r.user_id===uid&&r.role==='owner');
-    (await apiGet('members?select=user_id,entity_id,name&status=eq.member')).forEach(m=>{if(m.entity_id)MEMBERS_BY_ENTITY.set(m.entity_id,m)})}catch(e){}}
+    (await apiGet('members?select=user_id,entity_id,name,status,tier,comp,billing(plan,status,current_period_end,cancel_at_period_end)&status=eq.member')).forEach(m=>{if(m.entity_id)MEMBERS_BY_ENTITY.set(m.entity_id,m)})}catch(e){}}
 const linkHref=(u,kind)=>extUrl(u,kind==='ig'?'ig':'');
 function profileLinks(p){const out=[];if(p.linkedin&&linkHref(p.linkedin))out.push(`<a href="${esc(linkHref(p.linkedin))}" target="_blank" rel="noopener">LinkedIn ↗</a>`);
   if(p.instagram&&linkHref(p.instagram,'ig'))out.push(`<a href="${esc(linkHref(p.instagram,'ig'))}" target="_blank" rel="noopener">Instagram ↗</a>`);
@@ -1305,7 +1308,8 @@ function profileBlock(e){const p=PROFILES.get(e.id);let h='';
     h+=`<section class="prof">${avatar(p.photo_path,p.name)}<div class="pbody"><span class="badge">Member${p.member_since?' since '+esc(monthYear(p.member_since)):''}</span>
       ${p.bio?`<p class="pbio">${esc(p.bio)}</p>`:''}${links?`<p class="plinks">${links}</p>`:''}${mine?'<div class="acts"><button type="button" class="btn" data-account="1">Edit your profile</button><button type="button" class="btn" data-invite="1">Invite people</button></div>':''}</div></section>`}
   const mm=canEdit&&MEMBERS_BY_ENTITY.get(e.id);h+=memberPointsBlock(mm);
-  if(mm&&mm.status==='member')h+=`<div class="owner"><span>Paid member: <strong>${mm.tier==='paid'?'yes':'no'}</strong> <span class="role">editors only, until payments start</span></span><button type="button" class="btn" data-settier="${mm.tier==='paid'?'free':'paid'}" data-uid="${esc(mm.user_id)}">${mm.tier==='paid'?'Switch off':'Switch on'}</button></div>`;
+  if(mm&&mm.status==='member'){const pb=billLabel(mm.billing);
+    h+=`<div class="owner"><span>Paid member: <strong>${mm.tier==='paid'?'yes':'no'}</strong>${pb?` <span class="role">${esc(pb)}</span>`:''}<br><span class="role">Free paid access from an editor: ${mm.comp?'on':'off'}</span></span><button type="button" class="btn" data-settier="${mm.comp?'free':'paid'}" data-uid="${esc(mm.user_id)}">${mm.comp?'Remove free access':'Give free access'}</button></div>`}
   const m=IS_OWNER&&mm;
   if(m&&m.user_id!==uid){const role=(EDITOR_ROLES.find(r=>r.user_id===m.user_id)||{}).role;
     h+=role==='owner'?'':`<div class="owner"><span>Editor access: <strong>${role==='editor'?'yes':'no'}</strong></span>${role==='editor'?`<button type="button" class="btn bad" data-seteditor="0" data-uid="${esc(m.user_id)}">Remove editor</button>`:`<button type="button" class="btn" data-seteditor="1" data-uid="${esc(m.user_id)}">Make editor</button>`}</div>`}
@@ -2429,16 +2433,64 @@ function mineFindHits(){const q=(MINE_FIND||'').trim().toLowerCase();if(q.length
   return hits.map(e=>`<li><div class="rl"><button type="button" class="ent" data-go="${esc(e.id)}">${esc(e.name)}</button></div><div class="acts"><button type="button" class="mini" data-claim2="${esc(e.id)}">Claim</button></div></li>`).join('')}
 document.addEventListener('click',e=>{if(!e.target.closest('[data-minefind]'))return;e.preventDefault();MINE_FIND='';render();const i=document.getElementById('mine-find');if(i)i.focus()});
 document.addEventListener('input',e=>{if(e.target.id!=='mine-find')return;MINE_FIND=e.target.value;const h=document.getElementById('mine-find-hits');if(h)h.innerHTML=mineFindHits()});
+/* ---------- membership and payments (0.5, D 5 Dec 2026) ----------
+   Two products through Stripe Managed Payments (Stripe is the seller of record: it adds any VAT or sales tax and sends
+   receipts): Membership, USD 49.99 a year; Founding member, USD 199 once, no renewals, open until 1.0.
+   The checkout Edge Function opens Stripe's page; only the stripe-webhook function switches paid on or off, so the
+   app just shows the member's billing row and waits after coming back from Stripe. Card details never touch the app. */
+let BILL=null;
+function loadBill(force){if(!uid||(!force&&BILL!==null))return;BILL='loading';
+  apiGet('billing?select=*&user_id=eq.'+uid).then(r=>{BILL=r[0]||{}}).catch(()=>{BILL={failed:true}}).then(()=>{if(mode==='mine')render()})}
+const isFounding=()=>!!(BILL&&BILL.plan==='founding'&&BILL.status==='paid');
+const yearlyOn=b=>!!(b&&b.plan==='yearly'&&['active','trialing','past_due'].includes(b.status));
+function billLabel(b){if(!b||!b.plan)return'';const d=b.current_period_end?fmtDate(b.current_period_end):'';
+  if(b.plan==='founding')return b.status==='paid'?'Founding member, paid once':b.status==='refunded'?'Founding payment refunded':'';
+  if(b.status==='past_due')return'Yearly: payment failed, Stripe is retrying';
+  if(yearlyOn(b))return b.cancel_at_period_end?`Yearly: cancelled, paid features until ${d}`:`Yearly: renews ${d}`;
+  if(b.status==='canceled')return'Yearly: ended';
+  return'';}
+function membershipTile(){const b=BILL&&BILL!=='loading'&&!BILL.failed?BILL:null,paid=ME.tier==='paid';
+  let body='';
+  if(PAID_BACK&&!paid)body=`<p class="note"><strong>Thank you.</strong> Stripe has your payment; switching on your paid features… This takes a few seconds.</p>`;
+  else if(isFounding())body=`<p class="note"><strong>Founding member.</strong> Paid once, no renewals. Thank you for backing The Dark Blue Book from the start.</p>`;
+  else if(yearlyOn(b))body=`<p class="note"><strong>Member, yearly.</strong> ${esc(billLabel(b))}.</p>
+      <div class="acts"><button type="button" class="btn" data-billportal="1">Manage subscription</button><button type="button" class="btn" data-buy="founding">Become a Founding member (USD 199 once)</button></div>
+      <p class="note">Becoming a Founding member ends your yearly subscription straight away.</p>`;
+  else{const comp=paid&&ME.comp;
+    body=`${comp?'<p class="note">Your paid features were switched on by an editor.</p>':''}
+      ${b&&b.status==='refunded'?'<p class="note">Your Founding payment was refunded.</p>':''}${b&&b.plan==='yearly'&&b.status==='canceled'?'<p class="note">Your yearly membership has ended.</p>':''}
+      <ul class="rel plans">
+        <li><div class="rl"><strong>Membership</strong> <span class="role">USD 49.99 a year</span></div><div class="note">Renews each year; cancel at any time.</div><div class="acts"><button type="button" class="btn go" data-buy="yearly">Join yearly</button></div></li>
+        <li><div class="rl"><strong>Founding member</strong> <span class="role">USD 199, paid once</span></div><div class="note">No renewals. Only until The Dark Blue Book opens publicly.</div><div class="acts"><button type="button" class="btn go" data-buy="founding">Become a Founding member</button></div></li>
+      </ul>
+      <p class="note">Payment is taken by Stripe, which adds any VAT or sales tax for your country and sends your receipt.${IS_SANDBOX?' <strong>Sandbox: test mode, use card 4242 4242 4242 4242.</strong>':''}</p>`}
+  return`<section class="dt${paid?'':' has'}" id="mine-membership" data-nav="Membership"><h3>Membership</h3>${body}</section>`}
+let BUYING=false;
+async function billGo(body){if(BUYING)return;BUYING=true;msg='';
+  try{const t=await token();const r=await fetch(`${SB_URL}/functions/v1/checkout`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));if(r.ok&&j.url){location.href=j.url;return}
+    msg=j.error==='already_founding'?'You’re already a Founding member.':j.error==='already_yearly'?'You already have a yearly membership.':j.error==='not_configured'?'Payments aren’t switched on yet.':'Stripe could not be opened just now. Please try again.'}
+  catch(e){msg='Stripe could not be opened just now. '+String(e.message||'').slice(0,120)}
+  BUYING=false;render()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-buy],[data-billportal]');if(!b)return;e.preventDefault();b.disabled=true;
+  b.dataset.buy?billGo({action:'checkout',plan:b.dataset.buy}):billGo({action:'portal'})});
+/* after Stripe: check every 2 seconds for up to a minute until the webhook has switched paid on */
+let PAID_POLL=0;
+function paidPoll(){if(!PAID_BACK||PAID_POLL||!uid)return;let n=0;
+  PAID_POLL=setInterval(async()=>{n++;await loadMe();BILL=null;loadBill(true);
+    if((ME&&ME.tier==='paid')||n>=30){clearInterval(PAID_POLL);if(ME&&ME.tier==='paid')msg=PAID_BACK==='founding'?'Welcome, Founding member. Your paid features are on.':'Your membership is active. Your paid features are on.';else msg='Your payment is still being confirmed. Refresh this page in a minute.';PAID_BACK='';}
+    if(mode==='mine')render()},2000)}
 function listMine(){if(!auth||!ME||ME.status!=='member'){mode=auth?'account':'signin';return render()}
+  paidPoll();
   loadMyPoints();const P=MYPOINTS&&MYPOINTS!=='loading'?MYPOINTS:null,ok=P&&!P.failed,e=ME.entity_id&&E.get(ME.entity_id);
   const later=navigator.onLine?'Loading…':'Available when you’re back online.';
-  const status=[canEdit?(IS_OWNER?'Owner and editor':'Editor'):'',ME.tier==='paid'?'Paid member':'Member'].filter(Boolean).join(' · ');
+  loadBill();const status=[canEdit?(IS_OWNER?'Owner and editor':'Editor'):'',isFounding()?'Founding member':ME.tier==='paid'?'Paid member':'Member'].filter(Boolean).join(' · ');
   const done=CHECK.filter(([k])=>ticked(k)).length;
   const head=`<div class="mhead">${avatar(ME.photo_path,ME.name,'big')}<div class="mcol"><h2>${esc(ME.name)}</h2>
     <p class="note">${esc(status)}, since ${esc(fmtDate(ME.accepted_at))}${ok?` · <strong>${Number(P.balance).toLocaleString('en-GB')}</strong> points`:''}</p>
     ${checkDone()?'':`<div class="mprog"><span class="bar"><i style="width:${Math.round(done/CHECK.length*100)}%"></i></span><span>Profile ${done} of ${CHECK.length} done</span><button type="button" class="linky" data-account="1">Finish your profile</button></div>`}
     <div class="acts">${canEdit?'<button type="button" class="btn go" data-dashboard="1">Editor dashboard</button>':''}<button type="button" class="btn" data-account="1">Edit your profile</button>${e?'<button type="button" class="btn" data-seeme="1">See yourself on the map</button>':''}</div></div></div>`;
-  const tiles=[];
+  const tiles=[membershipTile()];
   if(notesOn()){const all=notesLive(),wait=notesWaiting();
     const acts=all.filter(n=>n.is_action&&!n.done_at).sort((a,b)=>isOverdue(b)-isOverdue(a)||(a.due_date||'9999').localeCompare(b.due_date||'9999')||(b.updated_at||'').localeCompare(a.updated_at||''));
     const recent=all.filter(n=>!n.is_action).sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||''));
