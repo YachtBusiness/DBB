@@ -716,10 +716,14 @@ function paintAcctEarly(){document.querySelectorAll('[data-acct]').forEach(b=>{b
   if(p.get('access_token')){saveAuth({access_token:p.get('access_token'),refresh_token:p.get('refresh_token'),expires_at:Date.now()/1000+(+p.get('expires_in')||3600)});freshSignin=true}
   else msg='Sign-in failed: '+(p.get('error_description')||'unknown error').replace(/\+/g,' ')+'. Ask for a new link.';
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
+let REFRESHING=null;
 async function token(){if(!auth)return null;
   if(auth.expires_at-60>Date.now()/1000)return auth.access_token;
-  const r=await fetch(`${SB_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:auth.refresh_token})});
-  if(!r.ok){saveAuth(null);return null}const j=await r.json();saveAuth({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Date.now()/1000+j.expires_in});return auth.access_token}
+  /* 0.3.59: one refresh at a time; the book's links and the sign-in check may ask together */
+  if(REFRESHING)return REFRESHING;
+  REFRESHING=(async()=>{const r=await fetch(`${SB_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:auth.refresh_token})});
+    if(!r.ok){saveAuth(null);return null}const j=await r.json();saveAuth({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Date.now()/1000+j.expires_in});return auth.access_token})().finally(()=>{REFRESHING=null});
+  return REFRESHING}
 async function api(method,path,body){if(!navigator.onLine)throw new Error(OFFLINE_MSG);const t=await token();if(!t)throw new Error('401 not signed in');
   const r=await fetch(`${SB_URL}/rest/v1/${path}`,{method,headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'return=representation'},body:body?JSON.stringify(body):undefined});
   const txt=await r.text();if(!r.ok)throw new Error(r.status+' '+txt);const rows=txt?JSON.parse(txt):[];
@@ -736,7 +740,7 @@ async function checkAuth(){canEdit=false;who='';const t=await token().catch(()=>
   document.querySelectorAll('[data-acct]').forEach(b=>{b.textContent=acctLabel();b.title=auth?'Your account':'Sign in'});
   document.querySelectorAll('[data-join]').forEach(b=>b.hidden=!!ME||!!READER||(canEdit&&!!auth));
   document.querySelectorAll('#umenu [data-invite]').forEach(b=>b.hidden=!(ME&&ME.status==='member'));document.querySelectorAll('#umenu [data-upoints]').forEach(b=>b.hidden=!hasHome());document.querySelectorAll('#umenu [data-uprofile]').forEach(b=>b.textContent=isReaderOnly()&&!ME?'Your reader account':'Your profile');umenuPoints();const uw=document.getElementById('uwho');if(uw)uw.textContent=auth?(ME&&ME.name?ME.name:READER&&READER.name?READER.name:who):'';
-  document.querySelectorAll('[data-acct]').forEach(b=>b.setAttribute('aria-expanded','false'));const um=document.getElementById('umenu');if(um)um.hidden=true;notesAfterAuth();refreshTips()}
+  document.querySelectorAll('[data-acct]').forEach(b=>b.setAttribute('aria-expanded','false'));const um=document.getElementById('umenu');if(um)um.hidden=true;notesAfterAuth();refreshTips();if(auth&&LINKS_FULL===false)reloadLinks()}
 function formSignin(){panel.innerHTML=`<form id="fs"><h2>Sign in</h2>${msg?`<div class="msg">${esc(msg)}</div>`:''}
   <p class="note">For readers, members, applicants and editors. Enter your email and we’ll send you a sign-in link. Open it on this device.</p>
   <label>Email<input id="fs-email" type="email" required autocomplete="email"></label>
@@ -908,7 +912,7 @@ function nameMatches(name,max=4){const t=toks(name);if(t.length<2)return[];const
   return [...E.values()].filter(e=>e.type==='person').map(e=>{const u=toks(e.name);if(u.length<2)return null;const g=u[0],m=u[u.length-1];
     if(m!==l&&!(u.includes(l)&&t.includes(m)))return null;return sameFirst(f,g)?{e,score:f===g?2:1}:null}).filter(Boolean)
     .sort((a,b)=>b.score-a.score||a.e.name.localeCompare(b.e.name)).slice(0,max).map(x=>x.e)}
-const personLine=e=>{const r=L.filter(l=>l.from===e.id&&!ended(l)&&E.has(l.to)).slice(0,2).map(l=>l.role+' at '+E.get(l.to).name);return r.join('; ')||kindLabel(e)+(e.country?' · '+e.country:'')};
+const personLine=e=>{const r=L.filter(l=>l.from===e.id&&!ended(l)&&E.has(l.to)).slice(0,2).map(l=>(l.role?l.role+' at ':'')+E.get(l.to).name);return r.join('; ')||kindLabel(e)+(e.country?' · '+e.country:'')};
 /* a claimed person's current and past roles, from the book */
 function rolesFrom(pid){const o=orgs();return L.filter(l=>l.from===pid&&o.byId.has(l.to)&&l.cat!=='str').slice(0,10).map(l=>{const past=yr(l.end)!=null&&yr(l.end)<NOW;
   return{org:o.byId.get(l.to),role:l.role,current:!past,since:yr(l.start)?String(yr(l.start)):'',until:past?String(yr(l.end)):''}})}
@@ -2213,15 +2217,24 @@ render();
    sandbox.dbb-2k3.pages.dev, one-off deployment links, local testing) uses the sandbox copy (Supabase project dbb-sandbox). */
 const SB_URL=IS_SANDBOX?'https://kttiojuuynaznqrcwbyy.supabase.co':'https://mntfwjwjcfdanxfpipgm.supabase.co',
   SB_KEY=IS_SANDBOX?'sb_publishable_x3NTVTSCTWkt3aaYtsncwA__-Xd-tt2':'sb_publishable_XfrmGdoOfFhWgK0ybagpdA_MxfVZauP';
-async function fetchAll(table,cols,order='id'){const out=[];for(let from=0;;from+=1000){
-  const r=await fetch(`${SB_URL}/rest/v1/${table}?select=${cols}&order=${order}`,{headers:{apikey:SB_KEY,Range:`${from}-${from+999}`,'Range-Unit':'items'}});
+async function fetchAll(table,cols,order='id',tok){const out=[];for(let from=0;;from+=1000){
+  const r=await fetch(`${SB_URL}/rest/v1/${table}?select=${cols}&order=${order}`,{headers:{apikey:SB_KEY,...(tok?{Authorization:'Bearer '+tok}:{}),Range:`${from}-${from+999}`,'Range-Unit':'items'}});
   if(!r.ok)throw new Error(table+' '+r.status);const rows=await r.json();out.push(...rows);if(rows.length<1000)return out}}
 const within=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
 let SHOWN_SIG='',LOAD_ERR=null;
+/* 0.3.59: who a link is with is public (the map), but its role, note and source are for signed-in readers, members,
+   applicants and editors. Signed in, the links are read with the visitor's token and all columns; otherwise without
+   role, note and source. Signing in without a page load (reader confirm link, sandbox password) reloads them. Once
+   migration 20261205000002 is applied the database enforces it: anonymous visitors can't read those columns at all. */
+const LINK_PUB='id,from_id,to_id,cat,context_id,start_date,end_date,created_at,origin',LINK_ALL=LINK_PUB+',role,source,note';
+let LINKS_FULL=null,LASTDATA=null;
+async function fetchLinks(){const t=auth?await token().catch(()=>null):null;const ls=await fetchAll('links',t?LINK_ALL:LINK_PUB,'id',t);LINKS_FULL=!!t;return ls}
+async function reloadLinks(){if(!LASTDATA||!navigator.onLine)return;try{const ls=await fetchLinks(),{es,fs}=LASTDATA;
+  useData(es,ls,fs);SHOWN_SIG=sigOf(es,ls,fs);build();render();saveSnap(es,ls,fs)}catch(e){}}
 function sigOf(es,ls,fs){const j=JSON.stringify([es,ls,fs,STORIES,[...PROFILES.entries()]]);let h=0;for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0;return j.length+':'+h}
 function useData(es,ls,fs){FEAT=fs;
     db={};E=new Map(es.map(x=>[x.id,norm({id:x.id,name:x.name,type:x.type,sectors:x.sectors||[],level:x.level||'',country:x.country||'',note:x.note||'',origin:x.origin||'editorial',sectorNote:x.sector_note||'',mediaTags:x.media_tags||[],latestUrl:x.latest_url||'',latestTitle:x.latest_title||'',latestDate:x.latest_date||'',latestKind:x.latest_kind||'',logo:x.logo_path||'',about:x.about||'',website:x.website||'',linkedin:x.linkedin||'',instagram:x.instagram||'',otherSocial:x.other_social||'',contactEmail:x.contact_email||'',startDate:x.start_date||'',endDate:x.end_date||'',provisional:!!x.dates_provisional})]));
-    L=ls.map(l=>({id:l.id,from:l.from_id,to:l.to_id,role:l.role,cat:l.cat,context:l.context_id||'',start:l.start_date||'',end:l.end_date||'',source:l.source||'',note:l.note||'',created:l.created_at||'',origin:l.origin||'editorial'}));
+    L=ls.map(l=>({id:l.id,from:l.from_id,to:l.to_id,role:l.role||'',cat:l.cat,context:l.context_id||'',start:l.start_date||'',end:l.end_date||'',source:l.source||'',note:l.note||'',created:l.created_at||'',origin:l.origin||'editorial'}));
     loaded={e:true,l:true};fillScope();MAXY=Math.max(NOW,...L.map(l=>yr(l.start)).filter(v=>v!=null));syncWhen();yrEl.min=Math.max(YR_FLOOR,Math.min(NOW-1,...L.map(l=>yr(l.start)||NOW)))}
 /* 0.3.20: open straight from the saved copy when there is one, then refresh from the network in the background.
    The map is only rebuilt if the book changed. If the network fails, the saved copy stays, marked offline. */
@@ -2231,9 +2244,9 @@ async function start(){paintAcctEarly();
   let bookDone=false;const authP=(navigator.onLine?checkAuth():Promise.resolve()).catch(()=>{}).then(()=>{if(SHOWN_SIG&&!bookDone)render()});
   if(!SHOWN_SIG){const sn=await readSnap();if(sn){STORIES=sn.stories||[];PROFILES=new Map(sn.profiles||[]);useData(sn.es,sn.ls,sn.fs);OFFLINE_AT=sn.at;SHOWN_SIG=sigOf(sn.es,sn.ls,sn.fs);offBar(true);build();render()}}
   try{if(!navigator.onLine)throw new Error('offline');
-    const [es,ls,fs]=await within(Promise.all([fetchAll('entities','id,name,type,sectors,level,country,note,origin,sector_note,logo_path,about,website,linkedin,instagram,other_social,contact_email,start_date,end_date,dates_provisional,media_tags,latest_url,latest_title,latest_date,latest_kind'),fetchAll('links','id,from_id,to_id,role,cat,context_id,start_date,end_date,source,note,created_at,origin'),fetchAll('features','slot,position,entity_id,headline,link','slot,position').catch(()=>[])]),20000);
+    const [es,ls,fs]=await within(Promise.all([fetchAll('entities','id,name,type,sectors,level,country,note,origin,sector_note,logo_path,about,website,linkedin,instagram,other_social,contact_email,start_date,end_date,dates_provisional,media_tags,latest_url,latest_title,latest_date,latest_kind'),fetchLinks(),fetchAll('features','slot,position,entity_id,headline,link','slot,position').catch(()=>[])]),20000);
     await Promise.all([loadProfiles(),loadStories()]);OFFLINE_AT=null;
-    const sig=sigOf(es,ls,fs),changed=sig!==SHOWN_SIG;if(changed)useData(es,ls,fs);
+    const sig=sigOf(es,ls,fs),changed=sig!==SHOWN_SIG;if(changed)useData(es,ls,fs);LASTDATA={es,fs};
     bookDone=true;await authP;offBar();if(justConfirmed&&mode==='view'&&!sel)mode='account';else if(LAND_ORG&&E.has(LAND_ORG)){/* 0.3.57: an editor's invitation was just turned into a role: open the organisation */const o=LAND_ORG;LAND_ORG=null;reveal(o);sel=o;mode='view';msg='Welcome: you now manage '+E.get(o).name+'. You can edit its profile below.'}else if(freshSignin&&takeReturn()){}else if(freshSignin&&mode==='view'&&!sel&&!location.hash)mode=hasHome()?'mine':!checkDone()?'account':mode;freshSignin=false;
     const toApply=REF_LANDED&&!auth&&!ME;REF_LANDED=false;if(toApply){sel=null;editing=null;draft=null;msg='';mode='apply'}
     if(changed){SHOWN_SIG=sig;build()}render();if(toApply&&typeof showPanel==='function')showPanel();saveSnap(es,ls,fs)}
