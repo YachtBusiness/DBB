@@ -233,7 +233,8 @@ ul.rel li.rep{display:block}
 .join .apply{background:var(--on-navy);color:var(--navy);border:0;border-radius:999px;padding:6px 16px;font-weight:600;cursor:pointer}
 .join .apply:hover{opacity:.9}.join [data-offhid]{display:none!important}.offlab{border:1px solid currentColor;border-radius:999px;padding:4px 12px;font-size:13px;opacity:.85}.join .sm{display:none}
 .join .acct{white-space:nowrap;max-width:14ch;overflow:hidden;text-overflow:ellipsis}
-/* 0.3.59: Join chooser (Reader, Member, Paid member) */
+/* 0.3.59: Join chooser (Reader, Member, Paid member) and the public counts on an entry */
+.pcnts{list-style:none;margin:12px 0;padding:0;display:flex;flex-direction:column;gap:6px}.pcnts li{display:flex;align-items:center;gap:8px;font-weight:600}.pcnts li b{display:inline-block;width:10px;height:10px;border:3px solid;border-radius:50%}.pcnts .cnt{margin-left:auto;font-variant-numeric:tabular-nums}
 .joinc{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:4px 0 12px}.joinc .jcard{border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px}.joinc .jcard h3{margin:0;font-size:18px}.joinc .jcard .price{font-weight:600}.joinc .jcard ul{margin:0;padding-left:18px;font-size:14px;line-height:1.45}.joinc .jcard .acts{margin-top:auto}.joinc .jcard.soon{border-style:dashed}.joinc .tag{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:1px 8px;font-size:12px;margin-left:6px;vertical-align:middle;opacity:.8}
 .hint{font-size:12px;color:var(--muted)}
 fieldset.roleset{border:1px solid var(--line);border-radius:6px;padding:10px 12px 12px;margin:0 0 10px;display:flex;flex-direction:column;gap:10px}
@@ -460,9 +461,9 @@ function build(){
   nodes=[...E.values()].filter(e=>(e.type!=='group'||(e.id===hub&&virt.length>0))&&(showMember||e.origin!=='member')&&((lens==='all'&&allTime&&!scope)||keep.has(e.id))).map(e=>{const p=pos.get(e.id)||{},d=deg.get(e.id)||0;
     return {id:e.id,name:e.name,type:e.type,level:e.level,ck:ck(e),mem:e.origin==='member',kl:kindLabel(e),deg:d,r:(e.level==='series'?9:(e.level==='edition'||e.level==='round')?7:4.5)+Math.sqrt(d)*2.3,x:p.x,y:p.y}});
   const pairs=new Map();
-  links=vl.map(l=>{const k=[l.from,l.to].sort().join('|'),a=pairs.get(k)||[];const o={id:l.id,mem:l.origin==='member',tip:E.get(l.from).name+' \u00b7 '+l.role+' \u00b7 '+E.get(l.to).name+(l.origin==='member'?' (added by member)':l.source?'':' (unverified)'),source:l.from,target:l.to,cat:CATS[l.cat]?l.cat:'str',unsrc:!l.source,i:a.length,grp:a};a.push(o);pairs.set(k,a);return o});
+  links=vl.map(l=>{const k=[l.from,l.to].sort().join('|'),a=pairs.get(k)||[];const o={id:l.id,mem:l.origin==='member',tip:E.get(l.from).name+' \u00b7 '+l.role+' \u00b7 '+E.get(l.to).name+(l.origin==='member'?' (added by member)':l.source?'':' (unverified)'),ptip:E.get(l.from).name+' \u00b7 '+E.get(l.to).name,source:l.from,target:l.to,cat:CATS[l.cat]?l.cat:'str',unsrc:!l.source,i:a.length,grp:a};a.push(o);pairs.set(k,a);return o});
   if(virt.length)links=links.concat(virt.map(id=>{const o={id:'vm-'+id,virt:true,tip:E.get(id).name+' \u00b7 media',source:id,target:hub,cat:'str',unsrc:false,i:0};o.grp=[o];return o}));
-  linkG.selectAll('path').data(links,d=>d.id).join(en=>{const q=en.append('path');q.append('title');return q}).select('title').text(d=>d.tip);
+  linkG.selectAll('path').data(links,d=>d.id).join(en=>{const q=en.append('path');q.append('title');return q}).select('title').text(d=>linkTip(d));
   const n=nodeG.selectAll('g.nd').data(nodes,d=>d.id).join(en=>{
     const g=en.append('g').attr('class','nd').attr('tabindex',0).attr('role','button');
     g.append('circle');g.append('text').attr('dy','.32em');
@@ -612,6 +613,7 @@ function render(){navMark();
   const tools=canEdit?`<div class="acts"><button type="button" class="btn" data-dashboard="1">Editor dashboard</button><button type="button" class="btn" data-new="entity">New entry</button><button type="button" class="btn" data-new="link">New link</button>${sel?'<button type="button" class="btn" data-editent="1">Edit this entry</button>':''}<button type="button" class="btn" data-reports="1">Reports${openReports?' ('+openReports+')':''}</button><button type="button" class="btn" data-apps="1">Applications${pendingApps?' ('+pendingApps+')':''}</button><button type="button" class="btn" data-claims="1">Claims${pendingClaims?' ('+pendingClaims+')':''}</button><button type="button" class="btn" data-searches="30">Searches</button></div>`:'';
   const m=msg?`<div class="msg">${esc(msg)}</div>`:'';
   if(sel&&E.get(sel)&&E.get(sel).type==='group')return listMedia();
+  if(sel&&E.get(sel)&&!seesLinks())return publicEntry(E.get(sel),tools,m);
   if(sel){const e=E.get(sel),mine=L.filter(l=>l.from===sel||l.to===sel).sort((a,b)=>(active(b)-active(a))||((yr(b.start)||0)-(yr(a.start)||0)));let h='';
     const past=mine.filter(ended),cur=mine.filter(l=>!ended(l));
     for(const c of ['ppl','spon','own','str']){const g=cur.filter(l=>(CATS[l.cat]?l.cat:'str')===c);
@@ -734,7 +736,7 @@ async function checkAuth(){canEdit=false;who='';const t=await token().catch(()=>
   document.querySelectorAll('[data-acct]').forEach(b=>{b.textContent=acctLabel();b.title=auth?'Your account':'Sign in'});
   document.querySelectorAll('[data-join]').forEach(b=>b.hidden=!!ME||!!READER||(canEdit&&!!auth));
   document.querySelectorAll('#umenu [data-invite]').forEach(b=>b.hidden=!(ME&&ME.status==='member'));document.querySelectorAll('#umenu [data-upoints]').forEach(b=>b.hidden=!hasHome());document.querySelectorAll('#umenu [data-uprofile]').forEach(b=>b.textContent=isReaderOnly()&&!ME?'Your reader account':'Your profile');umenuPoints();const uw=document.getElementById('uwho');if(uw)uw.textContent=auth?(ME&&ME.name?ME.name:READER&&READER.name?READER.name:who):'';
-  document.querySelectorAll('[data-acct]').forEach(b=>b.setAttribute('aria-expanded','false'));const um=document.getElementById('umenu');if(um)um.hidden=true;notesAfterAuth()}
+  document.querySelectorAll('[data-acct]').forEach(b=>b.setAttribute('aria-expanded','false'));const um=document.getElementById('umenu');if(um)um.hidden=true;notesAfterAuth();refreshTips()}
 function formSignin(){panel.innerHTML=`<form id="fs"><h2>Sign in</h2>${msg?`<div class="msg">${esc(msg)}</div>`:''}
   <p class="note">For readers, members, applicants and editors. Enter your email and we’ll send you a sign-in link. Open it on this device.</p>
   <label>Email<input id="fs-email" type="email" required autocomplete="email"></label>
@@ -1297,6 +1299,25 @@ panel.addEventListener('submit',e=>{const f=e.target.id;if(f==='fa'){e.preventDe
 document.addEventListener('click',e=>{const b=e.target.closest('[data-join]');if(!b)return;$('#menu').hidden=true;
   if(auth){mode=hasHome()?'mine':'account'}else{draft=null;mode='join'}msg='';render();showPanel()});
 
+/* ---------- the public view of an entry (0.3.59, D, 5 Dec 2026) ---------- */
+/* Visitors who aren't signed in as a reader, member, applicant or editor see the map (with names only on its lines),
+   and on an entry only its title, bio and the number of links in each category. Who a link is with, the role, notes,
+   sources, past roles, news, About notes and the timeline need an account: joining as a reader is free and instant.
+   Preview: this is the app only. At ship time the links table's role, note and source columns are closed to anonymous
+   visitors in the database too (the live app still reads them until then). */
+function seesLinks(){return !!auth&&(canEdit||hasHome()||!!(ME&&(ME.status==='pending'||ME.status==='member')))}
+function linkTip(d){return d.ptip&&!seesLinks()?d.ptip:d.tip}
+function refreshTips(){try{linkG.selectAll('path').select('title').text(d=>linkTip(d))}catch(e){}if(mode==='view'&&sel)render()}
+function publicEntry(e,tools,m){const mine=L.filter(l=>l.from===e.id||l.to===e.id),past=mine.filter(ended),cur=mine.filter(l=>!ended(l));
+  const rows=['ppl','spon','own','str'].map(c=>[c,cur.filter(l=>(CATS[l.cat]?l.cat:'str')===c).length]).filter(x=>x[1]);
+  const cnts=rows.map(([c,n])=>`<li><b style="border-color:var(--c-${c})"></b>${c==='ppl'&&e.type==='person'?'Role':CATS[c]} <span class="cnt">${n}</span></li>`).join('')+(past.length?`<li><b style="border-color:var(--muted)"></b>Past <span class="cnt">${past.length}</span></li>`:'');
+  const p=PROFILES.get(e.id);let bio='';
+  if(p)bio=`<section class="prof">${avatar(p.photo_path,p.name)}<div class="pbody"><span class="badge">Member${p.member_since?' since '+esc(monthYear(p.member_since)):''}</span>${p.bio?`<p class="pbio">${esc(p.bio)}</p>`:''}</div></section>`;
+  else if(e.type==='org'&&(e.logo||e.about))bio=`<section class="prof org">${e.logo?`<img class="logo" crossorigin="anonymous" src="${esc(logoUrl(e.logo))}" alt="${esc(e.name)} logo" loading="lazy">`:''}<div class="pbody">${e.about?`<p class="pbio">${esc(e.about)}</p>`:''}</div></section>`;
+  panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' · '))}</span>`:''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>
+    <h2>${esc(e.name)}</h2>${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${bio}${m}
+    ${mine.length?`<ul class="pcnts">${cnts}</ul><div class="owner"><span>Join free to see who ${mine.length===1?'this link is':'these '+mine.length+' links are'} with, the roles, notes and sources. As a reader you’re in straight away, with no review.</span><button type="button" class="btn go" data-join="1">Join free</button><button type="button" class="btn" data-acct="1">Sign in</button></div>`:'<p class="note">No links recorded yet.</p>'}
+    ${tools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>`}
 /* ---------- Join: Reader, Member, Paid member (0.3.59) ---------- */
 /* D, 5 Dec 2026: Join opens a choice. A reader gets access without a place on the map (no entry, profile or roles), with
    no editor step: name and email, confirm, and they're in (the confirm link signs them in too). Readers see the full job
@@ -2649,7 +2670,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
- {v:'0.3.59',d:'2026-12-05',t:'Join as a reader',i:['Join now offers a choice. Readers join free with just a name and email, and are in as soon as they confirm: they see the full job ads and keep bookmarks and private notes, but aren’t listed on the map.','Members apply as before and are listed in the book. Paid membership shows as coming soon.','If a reader clicks Apply now on a job ad, the hirer sees their name marked as a reader. Readers can apply to be listed at any time.']},
+ {v:'0.3.59',d:'2026-12-05',t:'Join as a reader',i:['Join now offers a choice. Readers join free with just a name and email, and are in as soon as they confirm: they see the full job ads and keep bookmarks and private notes, but aren’t listed on the map.','Members apply as before and are listed in the book. Paid membership shows as coming soon.','If a reader clicks Apply now on a job ad, the hirer sees their name marked as a reader. Readers can apply to be listed at any time.','Visitors who aren’t signed in see the map and, on each entry, its title, bio and how many links it has in each category. Who the links are with, the roles, notes and sources are for readers and members.']},
  {v:'0.3.58',d:'2026-12-02',x:1,t:'Editor dashboard on your Dashboard',i:['Editors have an Editor dashboard button at the top of their Dashboard, so it’s one tap away on phones now that the Dashboard is home.']},
  {v:'0.3.57',d:'2026-12-02',x:1,t:'Editors: invite to manage',i:['Editors can make someone a manager or owner of an organisation by email, from Invite to manage on the Editor dashboard or the organisation’s people page. A member gets the role at once; anyone else is invited to apply and gets it, with nothing to claim, once their application is accepted. They land on the organisation when they first sign in.']},
  {v:'0.3.56',d:'2026-12-02',t:'Invite anyone to help manage your organisation',i:['Owners can now invite anyone to help manage their organisation’s profile, not just members. Someone who isn’t a member yet gets an email asking them to apply; once their application is accepted, the invitation is waiting on their Dashboard. It lasts 7 days, and you can see and cancel it under Invited.']},
