@@ -2,6 +2,10 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.5.4 (6 December 2026)
+
+- Account page (D, 6 Dec 2026: the signed-in email was hard to find). Person menu: the header shows name, then the sign-in email; new item Account between Your profile and Sign out. The page (`#my-account`, mode `myacct`; the Dashboard keeps `#account`) shows Signed in with (email), Account (Editor / Member / Reader / application state), Member or Reader since, and for members Membership (Founding since, yearly renews or cancelled, paid by an editor, or free). Buttons: Manage subscription (yearly), Become a paid member or Membership options (to the Dashboard), Your profile or Your reader account, Sign out. Changing the sign-in email is by feedback to the editors for now. No database change.
+
 ## 0.5.3 (6 December 2026)
 
 - Menu (D, 6 Dec 2026): What’s new, Send feedback and Privacy moved out of the menu into a small footer at its foot (links row, then © line), on phones and desktop. The menu now holds the sections (phones), Install app and Contact us.

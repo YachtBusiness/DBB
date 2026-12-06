@@ -237,7 +237,7 @@ ul.rel li.rep{display:block}
 .rep .acts .btn{padding:3px 10px;font-size:12.5px}
 .top{position:relative}
 .join{display:flex;align-items:center;gap:14px;order:9;position:relative}
-.join .umenu{top:calc(100% + 10px);right:0;left:auto}.umenu [data-upoints]{display:flex;justify-content:space-between;gap:16px}.umenu [data-upoints][hidden]{display:none}.umenu [data-upoints] .n{color:var(--muted);font-variant-numeric:tabular-nums}.ptsline{margin:2px 0 8px;font-size:14px}.join .umenu .uwho{border-top:0;margin:0;padding:6px 12px 8px;border-bottom:1px solid var(--line);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.join .umenu{top:calc(100% + 10px);right:0;left:auto}.umenu [data-upoints]{display:flex;justify-content:space-between;gap:16px}.umenu [data-upoints][hidden]{display:none}.umenu [data-upoints] .n{color:var(--muted);font-variant-numeric:tabular-nums}.ptsline{margin:2px 0 8px;font-size:14px}.join .umenu .uwho{border-top:0;margin:0;padding:6px 12px 8px;border-bottom:1px solid var(--line);max-width:240px;display:flex;flex-direction:column;gap:1px}.uwho>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.uwho b{font-weight:600;color:var(--ink)}.uwho:empty{display:none}
 .join .apply{background:var(--on-navy);color:var(--navy);border:0;border-radius:999px;padding:6px 16px;font-weight:600;cursor:pointer}
 .join .apply:hover{opacity:.9}.join [data-offhid]{display:none!important}.offlab{border:1px solid currentColor;border-radius:999px;padding:4px 12px;font-size:13px;opacity:.85}.join .sm{display:none}
 .join .acct{white-space:nowrap;max-width:14ch;overflow:hidden;text-overflow:ellipsis}
@@ -341,7 +341,7 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
   <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.5.3</a></span></div>
   <nav class="topnav" aria-label="Sections"><button type="button" data-cal="1">Calendar</button><button type="button" data-allnews="1">News</button><button type="button" data-jobs="1">Jobs</button><button type="button" data-media="1">Media</button><button type="button" data-dashboard="1" hidden>Editor dashboard</button></nav>
   <div class="join"><button type="button" class="apply" data-join="1">Join</button><button type="button" class="acct" data-acct="1" aria-haspopup="true" aria-expanded="false">Sign in</button><span class="offlab" id="offlab" hidden>Offline</span>
-    <nav class="menu umenu" id="umenu" hidden aria-label="Your account"><small class="uwho" id="uwho"></small><button type="button" class="acct" data-upoints="1" hidden>Dashboard <span class="n"></span></button><button type="button" class="acct" data-uprofile="1">Your profile</button><button type="button" class="acct" data-usignout="1">Sign out</button></nav></div>
+    <nav class="menu umenu" id="umenu" hidden aria-label="Your account"><small class="uwho" id="uwho"></small><button type="button" class="acct" data-upoints="1" hidden>Dashboard <span class="n"></span></button><button type="button" class="acct" data-uprofile="1">Your profile</button><button type="button" class="acct" data-umyacct="1">Account</button><button type="button" class="acct" data-usignout="1">Sign out</button></nav></div>
   <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   <nav class="menu" id="menu" hidden aria-label="Menu"><button type="button" class="acct mo" data-cal="1">Calendar</button><button type="button" class="acct mo" data-allnews="1">News</button><button type="button" class="acct mo" data-jobs="1">Jobs</button><button type="button" class="acct mo" data-media="1">Media</button><button type="button" class="acct mo" data-dashboard="1" hidden>Editor dashboard</button><button type="button" class="acct" id="installBtn" hidden>Install app</button><details class="sub"><summary>Contact us</summary><a href="https://wa.me/61439790410" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.linkedin.com/groups/2023604/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.facebook.com/darkbluebook" target="_blank" rel="noopener">Facebook</a><a href="mailto:editor@darkbluebook.com">Email</a></details><div class="mfoot"><div class="mlinks"><button type="button" data-updates="1">What’s new</button><button type="button" data-fb="1">Send feedback</button><a href="privacy.html">Privacy</a></div><small>© The Dark Blue Book · <a href="#update" data-updates="1" class="mver">v0.5.3</a></small></div></nav>
   <button type="button" class="filters-btn" id="filtersBtn" aria-expanded="false" aria-controls="filters">Filters</button>
@@ -536,7 +536,7 @@ function inTheNews(){
 let booted=false;
 const CAL_HASH='yacht-racing-calendar',NEWS_HASH='yacht-racing-news',UPD_HASH_='update';
 function navMark(){document.querySelectorAll('.topnav [data-media]').forEach(b=>sel==='media'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('[data-dashboard]').forEach(b=>{if(b.closest('.topnav')||b.closest('.menu')){b.hidden=!canEdit;mode==='dashboard'&&b.closest('.topnav')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}});document.querySelectorAll('.topnav [data-cal]').forEach(b=>mode==='calendar'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('.topnav [data-allnews]').forEach(b=>mode==='allnews'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('.topnav [data-jobs]').forEach(b=>mode==='jobs'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
-function syncHash(){const want=sel?'#'+encodeURIComponent(sel):mode==='calendar'?'#'+CAL_HASH:mode==='allnews'?'#'+NEWS_HASH:mode==='updates'?'#'+UPD_HASH_:mode==='dashboard'?'#dashboard':mode==='invite'?'#invite':mode==='jobs'?'#'+JOBS_HASH:mode==='mynotes'?'#my-notes':mode==='mine'?'#account':'';if(location.hash===want)return;try{history.pushState(null,'',want||location.pathname+location.search)}catch(e){}}
+function syncHash(){const want=sel?'#'+encodeURIComponent(sel):mode==='calendar'?'#'+CAL_HASH:mode==='allnews'?'#'+NEWS_HASH:mode==='updates'?'#'+UPD_HASH_:mode==='dashboard'?'#dashboard':mode==='invite'?'#invite':mode==='jobs'?'#'+JOBS_HASH:mode==='mynotes'?'#my-notes':mode==='mine'?'#account':mode==='myacct'?'#my-account':'';if(location.hash===want)return;try{history.pushState(null,'',want||location.pathname+location.search)}catch(e){}}
 function reveal(id){if(!E.has(id))return false;if(nodes.some(n=>n.id===id))return true;
   if(lens!=='all'){lens='all';document.querySelectorAll('.lens button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.lens==='all'))}
   if(scope){scope='';scEl.value=''}needFit=true;build();
@@ -557,6 +557,7 @@ function fromHash(){let id='';try{id=decodeURIComponent(location.hash.slice(1))}
   if(id.startsWith('job-extend=')){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}sel=null;editing=null;msg='';mode='jobext';JOBEXT={state:'working'};paint();render();if(typeof showPanel==='function')showPanel();jobExtendToken(id.slice(11));return}
   if(id==='apply'){sel=null;editing=null;msg='';if(auth)mode='account';else{draft=null;mode='apply'}paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id==='sign-in'){sel=null;editing=null;mode=auth?'account':'signin';paint();render();if(typeof showPanel==='function')showPanel();return}
+  if(id==='my-account'){sel=null;editing=null;msg='';mode=auth?'myacct':'signin';if(!auth)saveReturn();paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id===UPD_HASH_){sel=null;editing=null;msg='';mode='updates';paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id===CAL_HASH||id===NEWS_HASH){sel=null;editing=null;msg='';mode=id===CAL_HASH?'calendar':'allnews';if(id===NEWS_HASH)newsFor=null;paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id&&reveal(id))pick(id,true);else if(!id&&(sel||mode==='calendar'||mode==='allnews'||mode==='updates'||mode==='dashboard'||mode==='invite'||mode==='jobs'||mode==='mynotes'||mode==='mine'))pick(null,true)}
@@ -602,6 +603,7 @@ function render(){navMark();
   if(mode==='readerok')return readerOkPage();
   if(mode==='readeracct')return formReaderAccount();
   if(mode==='account')return formAccount();
+  if(mode==='myacct')return myAcctPage();
   if(mode==='apps')return listApps();
   if(mode==='review')return formReview();
   if(mode==='orgprof')return formOrgProfile();
@@ -752,7 +754,7 @@ async function checkAuth(){canEdit=false;who='';const t=await token().catch(()=>
   if(!auth){MYPOINTS=null;MYINVITE=null;MEMBER_POINTS.clear();ME=null;READER=null;EDITOR_ROLES=[];IS_OWNER=false;MYORGS={roles:[],claims:[],invites:[],missing:['member']};MEMBERS_BY_ENTITY=new Map()}
   document.querySelectorAll('[data-acct]').forEach(b=>{b.textContent=acctLabel();b.title=auth?'Your account':'Sign in'});
   document.querySelectorAll('[data-join]').forEach(b=>b.hidden=!!ME||!!READER||(canEdit&&!!auth));
-  document.querySelectorAll('#umenu [data-invite]').forEach(b=>b.hidden=!(ME&&ME.status==='member'));document.querySelectorAll('#umenu [data-upoints]').forEach(b=>b.hidden=!hasHome());document.querySelectorAll('#umenu [data-uprofile]').forEach(b=>b.textContent=isReaderOnly()&&!ME?'Your reader account':'Your profile');umenuPoints();const uw=document.getElementById('uwho');if(uw)uw.textContent=auth?(ME&&ME.name?ME.name:READER&&READER.name?READER.name:who):'';
+  document.querySelectorAll('#umenu [data-invite]').forEach(b=>b.hidden=!(ME&&ME.status==='member'));document.querySelectorAll('#umenu [data-upoints]').forEach(b=>b.hidden=!hasHome());document.querySelectorAll('#umenu [data-uprofile]').forEach(b=>b.textContent=isReaderOnly()&&!ME?'Your reader account':'Your profile');umenuPoints();const uw=document.getElementById('uwho');if(uw){const nm=auth?(ME&&ME.name?ME.name:READER&&READER.name?READER.name:''):'';uw.innerHTML=auth?(nm?`<b>${esc(nm)}</b>`:'')+(who?`<span>${esc(who)}</span>`:''):''}
   document.querySelectorAll('[data-acct]').forEach(b=>b.setAttribute('aria-expanded','false'));const um=document.getElementById('umenu');if(um)um.hidden=true;notesAfterAuth();refreshTips();if(auth&&LINKS_FULL===false)reloadLinks()}
 function formSignin(){panel.innerHTML=`<form id="fs"><h2>Sign in</h2>${msg?`<div class="msg">${esc(msg)}</div>`:''}
   <p class="note">For readers, members, applicants and editors. Enter your email and we’ll send you a sign-in link. Open it on this device.</p>
@@ -792,7 +794,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-acct]');if
   if(!auth)saveReturn();closeUmenu();mode=auth?'account':'signin';editing=null;msg='';render();showPanel()});
 document.addEventListener('click',e=>{if(!e.target.closest('#umenu,.join [data-acct]'))closeUmenu();
   const b=e.target.closest('#umenu button');if(!b)return;closeUmenu();
-  if(b.dataset.uprofile){sel=null;mode='account';editing=null;msg='';render();showPanel();syncHash()}else if(b.dataset.mynotes)goMyNotes();else if(b.dataset.upoints)goPoints();else if(b.dataset.usignout)signOut()});
+  if(b.dataset.uprofile){sel=null;mode='account';editing=null;msg='';render();showPanel();syncHash()}else if(b.dataset.mynotes)goMyNotes();else if(b.dataset.upoints)goPoints();else if(b.dataset.umyacct)goMyAcct();else if(b.dataset.usignout)signOut()});
 document.addEventListener('keydown',e=>{const u=umenu();if(e.key==='Escape'&&u&&!u.hidden){closeUmenu();const a=document.querySelector('.join [data-acct]');if(a)a.focus()}});
 
 panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -2606,7 +2608,7 @@ document.addEventListener('input',e=>{if(e.target.id!=='mine-find')return;MINE_F
    app just shows the member's billing row and waits after coming back from Stripe. Card details never touch the app. */
 let BILL=null;
 function loadBill(force){if(!uid||(!force&&BILL!==null))return;BILL='loading';
-  apiGet('billing?select=*&user_id=eq.'+uid).then(r=>{BILL=r[0]||{}}).catch(()=>{BILL={failed:true}}).then(()=>{if(mode==='mine')render()})}
+  apiGet('billing?select=*&user_id=eq.'+uid).then(r=>{BILL=r[0]||{}}).catch(()=>{BILL={failed:true}}).then(()=>{if(mode==='mine'||mode==='myacct')render()})}
 const isFounding=()=>!!(BILL&&BILL.plan==='founding'&&BILL.status==='paid');
 const yearlyOn=b=>!!(b&&b.plan==='yearly'&&['active','trialing','past_due'].includes(b.status));
 function billLabel(b){if(!b||!b.plan)return'';const d=b.current_period_end?fmtDate(b.current_period_end):'';
@@ -2687,6 +2689,24 @@ function listMine(){if(!auth||!hasHome()){mode=auth?'account':'signin';return re
   const nav=tiles.map(t=>/id="([^"]+)" data-nav="([^"]+)"/.exec(t)).filter(Boolean).map(m=>`<button type="button" class="mchip" data-minego="${m[1]}">${esc(m[2])}</button>`).join('');
   panel.innerHTML=`<div class="mtop">${head}${RD?'':mineOrgPanel()}</div><nav class="mchips minenav" aria-label="Dashboard sections">${nav}</nav>${msg?`<div class="msg">${esc(msg)}</div>`:''}<div class="mlay"><div class="mbook">${inTheNews()}${comingUp()}</div><div class="dgrid mmine">${tiles.join('')}</div></div>
     <div class="acts">${RD?'<button type="button" class="btn" data-readeracct="1">Your reader account</button>':'<button type="button" class="btn" data-account="1">Your profile</button>'}<button type="button" class="btn" data-signout="1">Sign out</button><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
+
+/* ---------- Account (0.5.4; D, 6 Dec 2026) ----------
+   Who you're signed in as and where your membership stands, in one place: the sign-in email was hard to find. #my-account
+   (the Dashboard keeps #account). From the person menu, between Your profile and Sign out. */
+function goMyAcct(){sel=null;editing=null;msg='';mode=auth?'myacct':'signin';paint();render();showPanel();if(typeof panel!=='undefined')panel.scrollTop=0;syncHash()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-myacct]');if(!b)return;e.preventDefault();goMyAcct()});
+function myAcctPage(){if(!auth){mode='signin';return render()}
+  const mem=!!(ME&&ME.status==='member'),RD=!!(READER&&READER.status==='reader');if(mem)loadBill();
+  const b=BILL&&BILL!=='loading'&&!BILL.failed?BILL:null,row=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`;
+  const type=[canEdit?(IS_OWNER?'Owner and editor':'Editor'):'',mem?'Member':ME&&ME.status==='pending'?'Application being reviewed':ME&&ME.status==='unconfirmed'?'Application: email not confirmed yet':'',!mem&&RD?'Reader':''].filter(Boolean).join(' · ')||'Signed in';
+  let plan='';
+  if(mem){plan=BILL==='loading'||BILL===null?'Loading…':isFounding()?`Founding member${b&&b.founding_paid_at?' since '+esc(fmtDate(b.founding_paid_at)):''}. Paid once, no renewals.`
+    :yearlyOn(b)?esc(billLabel(b))+'.':ME.tier==='paid'&&ME.comp?'Paid, switched on by an editor.':ME.tier==='paid'?'Paid.':'Free'+(b&&b.plan==='yearly'&&b.status==='canceled'?' (your yearly membership has ended)':'')+'.'}
+  const since=mem&&ME.accepted_at?fmtDate(ME.accepted_at):RD&&(READER.confirmed_at||READER.signed_up_at)?fmtDate(READER.confirmed_at||READER.signed_up_at):'';
+  panel.innerHTML=`<div><h2>Account</h2></div>${msg?`<div class="msg">${esc(msg)}</div>`:''}
+    <dl class="appl">${row('Signed in with',`<strong>${esc(who||(READER&&READER.email)||'')}</strong>`)}${row('Account',esc(type))}${since?row(mem?'Member since':'Reader since',esc(since)):''}${mem?row('Membership',plan):''}</dl>
+    <p class="who">You sign in with a link sent to this email. To change it, <button type="button" class="linky" data-fb="1">send feedback</button> and the editors will move your account over.</p>
+    <div class="acts">${mem&&yearlyOn(b)?'<button type="button" class="btn" data-billportal="1">Manage subscription</button>':''}${mem&&!isFounding()&&BILL!=='loading'?`<button type="button" class="btn${ME.tier==='paid'?'':' go'}" data-tomine="1">${ME.tier==='paid'?'Membership options':'Become a paid member'}</button>`:''}${mem?'<button type="button" class="btn" data-account="1">Your profile</button>':RD?'<button type="button" class="btn" data-readeracct="1">Your reader account</button>':''}<button type="button" class="btn" data-signout="1">Sign out</button></div>`;msg=''}
 
 /* ---------- editor dashboard (0.3.23) ---------- */
 /* One page for editors at #dashboard: every queue and check as a tile showing its latest 5, with a way to see the rest,
@@ -2772,6 +2792,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'0.5.4',d:'2026-12-06',t:'Your account at a glance',i:['Your name menu now shows the email you’re signed in with, under your name.','A new Account page, from the same menu, shows that email, your account type, when you joined and your membership: free, yearly with its renewal date, or Founding. Yearly members can manage their subscription from there.']},
  {v:'0.5.3',d:'2026-12-06',t:'Tidier menu',i:['What’s new, Send feedback and Privacy have moved to the foot of the menu, so the menu itself is just the places you go. The version number there is current again.']},
  {v:'0.5.2',d:'2026-12-06',x:1,t:'Reader sign-ups for editors',i:['The Editor dashboard has a New reader sign-ups card: newest first, with name, email, whether they’ve confirmed and whether they want news, plus how many readers there are in all.']},
  {v:'0.5.1',d:'2026-12-06',x:1,t:'Contact details for paid members',i:['Paid members now see other members’ contact email and WhatsApp or mobile on their profiles, where the member has chosen to share them with paid members. WhatsApp numbers open a chat.','Your own contact details are set in Edit your profile; each one is shown only if you tick it, and only to paid members.']},
