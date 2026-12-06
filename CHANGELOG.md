@@ -2,6 +2,13 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.5.1 (6 December 2026)
+
+Contact details for paid members (D, 6 Dec 2026), 0.4's first paid feature.
+- Migration 20261206000003_member_contacts.sql (applied to sandbox and live before the app; additive): `member_contacts()` returns each listed member's contact email and phone, each only if they ticked show to paid members, and only to callers who are paid members (tier paid: paying or free access) or editors; anyone else gets no rows, anonymous visitors can't call it. `public_profiles()` gains a last column `has_contact` (yes/no only). Tested on the sandbox: a free member gets 0 rows, a paid member gets them.
+- App: on a member's profile, paid members and editors see Contact: the email (mailto) and the number as a WhatsApp link (wa.me, digits only). Free members see "Contact details are shown to paid members" with Become a paid member; readers the same line without the button; the member sees "Your contact details are shown to paid members". Profile toggles now say shown to paid members only. Contacts load again after paying.
+- Still to do from 0.4: member guidelines page (planned to come first; D chose to switch contacts on now).
+
 ## 0.5.0 (6 December 2026)
 
 Shipped live 6 Dec 2026. Payments (D, 5–6 Dec 2026). Built on the sandbox (Stripe test mode, dbb-sandbox, `sandbox` branch) and tested end to end by D: yearly purchase, upgrade from yearly to Founding. Database and functions on live 6 Dec 2026; tested on preview against live by D (Founding with a promotion code, 6 Dec 2026). Checkout allows promotion codes; a 100% code (no payment required) still makes a Founding member.
