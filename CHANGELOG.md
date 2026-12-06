@@ -2,6 +2,17 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.5.0 (6 December 2026)
+
+Payments (D, 5–6 Dec 2026). Built on the sandbox (Stripe test mode, dbb-sandbox, `sandbox` branch) and tested end to end by D: yearly purchase, upgrade from yearly to Founding. Database and functions on live 6 Dec 2026; app on preview for one real purchase and refund before live.
+- Products (Stripe account Antipodeon, Managed Payments, tax code txcd_10701400): The Dark Blue Book Membership, USD 49.99 a year; The Dark Blue Book Founding Member, USD 199 once, no renewals, open until 1.0, no cap (D, 5 Dec 2026); upgrade price USD 149.01 for yearly members, so everyone pays 199 in total (D, 6 Dec 2026). Called Founding member, not lifetime.
+- Migration 20261206000001_billing.sql: `members.comp` (paid access given by an editor; the members already switched on keep it as comp); table `billing` (one row per member: Stripe customer, plan yearly or founding, status, subscription, renewal date, cancel at period end, Founding paid date; RLS own row, editors read all; written only by the webhook); table `stripe_events` (events already handled); `sync_member_tier` (paid when comp, Founding paid, or yearly active, trialing or past_due); `set_member_tier` now sets comp; `billing_record` (service role; idempotent; a Founding member stays Founding whatever yearly events arrive later).
+- Migration 20261206000002_founding_badge.sql: `public_profiles()` gains a last column `founding`.
+- Edge Function `checkout` (no JWT check, signs the caller in itself): `checkout` opens Stripe Checkout with Managed Payments for an accepted member (subscription mode for yearly, payment mode for Founding; the upgrade price when the member is on yearly); `portal` opens Stripe's customer portal. Price IDs are built in per project (sandbox test, live live). Secret STRIPE_SECRET_KEY (restricted key).
+- Edge Function `stripe-webhook` (no JWT check; Stripe signature checked against STRIPE_WEBHOOK_SECRET, 5-minute tolerance): checkout.session.completed, customer.subscription.created/updated/deleted (reads the subscription as it is now), charge.refunded (a full refund switches Founding off). Founding paid while on yearly cancels the yearly subscription at once. Stripe endpoints: test we_1UjGlo9VLFa69uLRJ815avaI, live we_1UjaU79VLFa69uLRi1fftehc.
+- App: Membership section first on the Dashboard (both offers; yearly members see renewal, Manage subscription and the USD 149.01 upgrade; Founding members a thank-you; readers don't see it). Coming back from Stripe (?paid=) waits for the webhook, up to a minute. Founding members' profile badge reads Founding member since <month>, in gold. Editors see on a member's entry whether they pay, and Give free access / Remove free access. Join chooser: Paid member card no longer says coming soon.
+- Sandbox: also has the 0.3.58 invitation and 0.3.59 reader migrations now; sandbox branch merged with main 0.3.59.
+
 ## 0.3.59 (5 December 2026)
 
 Shipped live 5 Dec 2026. Join offers a choice: Reader, Member, Paid member (D, 5 Dec 2026). Built straight on preview (sends email), every database change additive or widening.
