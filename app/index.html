@@ -282,6 +282,8 @@ a.btn{text-decoration:none;color:#0e1d3a}a.btn.go{color:var(--surface)}
 .av.ph svg{width:62%;height:62%}
 .prof{display:flex;gap:14px;align-items:flex-start}.pbody{min-width:0;display:flex;flex-direction:column;gap:6px}
 .badge{align-self:flex-start;font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:var(--t-person);border:1px solid currentColor;border-radius:999px;padding:1px 8px}
+/* 0.5 (D, 6 Dec 2026): Founding members' designation on the public profile */
+.badge.founding{color:#12264d;background:#e3b040;border-color:#e3b040}
 .pbio{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.plinks{margin:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}.plinks a{color:var(--t-team)}
 .owner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:13px;background:var(--wash);border-radius:6px;padding:8px 10px}
 .photo{display:flex;gap:16px;align-items:center}.pcol{display:flex;flex-direction:column;gap:6px;min-width:0}.pcol .who{margin:0}
@@ -1319,7 +1321,7 @@ function publicEntry(e,tools,m){const mine=L.filter(l=>l.from===e.id||l.to===e.i
   const rows=['ppl','spon','own','str'].map(c=>[c,cur.filter(l=>(CATS[l.cat]?l.cat:'str')===c).length]).filter(x=>x[1]);
   const cnts=rows.map(([c,n])=>`<li><b style="border-color:var(--c-${c})"></b>${c==='ppl'&&e.type==='person'?'Role':CATS[c]} <span class="cnt">${n}</span></li>`).join('')+(past.length?`<li><b style="border-color:var(--muted)"></b>Past <span class="cnt">${past.length}</span></li>`:'');
   const p=PROFILES.get(e.id);let bio='';
-  if(p)bio=`<section class="prof">${avatar(p.photo_path,p.name)}<div class="pbody"><span class="badge">Member${p.member_since?' since '+esc(monthYear(p.member_since)):''}</span>${p.bio?`<p class="pbio">${esc(p.bio)}</p>`:''}</div></section>`;
+  if(p)bio=`<section class="prof">${avatar(p.photo_path,p.name)}<div class="pbody">${memberBadge(p)}${p.bio?`<p class="pbio">${esc(p.bio)}</p>`:''}</div></section>`;
   else if(e.type==='org'&&(e.logo||e.about))bio=`<section class="prof org">${e.logo?`<img class="logo" crossorigin="anonymous" src="${esc(logoUrl(e.logo))}" alt="${esc(e.name)} logo" loading="lazy">`:''}<div class="pbody">${e.about?`<p class="pbio">${esc(e.about)}</p>`:''}</div></section>`;
   panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' · '))}</span>`:''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>
     <h2>${esc(e.name)}</h2>${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${bio}${m}
@@ -1421,6 +1423,9 @@ const photoUrl=p=>p?`${SB_URL}/storage/v1/object/public/avatars/${p}`:'';
 const SILHOUETTE=`<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="30" r="13" fill="currentColor"/><path d="M14 72c2-15 13-23 26-23s24 8 26 23" fill="currentColor"/></svg>`;
 const avatar=(path,name,cls='')=>path?`<img class="av ${cls}" crossorigin="anonymous" src="${esc(photoUrl(path))}" alt="${esc(name)}" width="400" height="400" loading="lazy">`:`<span class="av ph ${cls}" role="img" aria-label="No photo yet">${SILHOUETTE}</span>`;
 const monthYear=d=>d?new Date(d).toLocaleDateString('en-GB',{month:'short',year:'numeric'}):'';
+/* the badge on a member's profile: Founding members (paid Founding, not refunded) get their own (D, 6 Dec 2026) */
+function memberBadge(p){const since=p.member_since?' since '+esc(monthYear(p.member_since)):'';
+  return p.founding?`<span class="badge founding" title="Backed The Dark Blue Book as a Founding member">Founding member${since}</span>`:`<span class="badge">Member${since}</span>`}
 async function loadProfiles(){try{const r=await fetch(`${SB_URL}/rest/v1/rpc/public_profiles`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}'});PROFILES=new Map((r.ok?await r.json():[]).map(p=>[p.entity_id,p]))}catch(e){PROFILES=new Map()}}
 const memberName=u=>{for(const m of MEMBERS_BY_ENTITY.values())if(m.user_id===u)return m.name;return'a member'};
 async function loadRoles(){EDITOR_ROLES=[];IS_OWNER=false;MEMBERS_BY_ENTITY=new Map();if(!canEdit)return;
@@ -1434,7 +1439,7 @@ function profileLinks(p){const out=[];if(p.linkedin&&linkHref(p.linkedin))out.pu
 /* the member's profile, shown on their entry */
 function profileBlock(e){const p=PROFILES.get(e.id);let h='';
   if(p){const mine=ME&&ME.entity_id===e.id,links=profileLinks(p);
-    h+=`<section class="prof">${avatar(p.photo_path,p.name)}<div class="pbody"><span class="badge">Member${p.member_since?' since '+esc(monthYear(p.member_since)):''}</span>
+    h+=`<section class="prof">${avatar(p.photo_path,p.name)}<div class="pbody">${memberBadge(p)}
       ${p.bio?`<p class="pbio">${esc(p.bio)}</p>`:''}${links?`<p class="plinks">${links}</p>`:''}${mine?'<div class="acts"><button type="button" class="btn" data-account="1">Edit your profile</button><button type="button" class="btn" data-invite="1">Invite people</button></div>':''}</div></section>`}
   const mm=canEdit&&MEMBERS_BY_ENTITY.get(e.id);h+=memberPointsBlock(mm);
   if(mm&&mm.status==='member'){const pb=billLabel(mm.billing);
@@ -2618,7 +2623,7 @@ function paidPoll(){if(!PAID_BACK||PAID_POLL||!uid)return;let n=0;
   PAID_POLL=setInterval(async()=>{n++;await loadMe();try{BILL=(await apiGet('billing?select=*&user_id=eq.'+uid))[0]||{}}catch(e){}
     /* a yearly member upgrading is already paid, so for Founding wait for the Founding payment itself */
     const done=ME&&ME.tier==='paid'&&(PAID_BACK!=='founding'||isFounding());
-    if(done||n>=30){clearInterval(PAID_POLL);if(done)msg=PAID_BACK==='founding'?'Welcome, Founding member. Your paid features are on.':'Your membership is active. Your paid features are on.';else msg='Your payment is still being confirmed. Refresh this page in a minute.';PAID_BACK='';}
+    if(done||n>=30){clearInterval(PAID_POLL);if(done)loadProfiles();if(done)msg=PAID_BACK==='founding'?'Welcome, Founding member. Your paid features are on.':'Your membership is active. Your paid features are on.';else msg='Your payment is still being confirmed. Refresh this page in a minute.';PAID_BACK='';}
     if(mode==='mine')render()},2000)}
 function listMine(){if(!auth||!hasHome()){mode=auth?'account':'signin';return render()}
   if(!isReaderOnly())paidPoll();
