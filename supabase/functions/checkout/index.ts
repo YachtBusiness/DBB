@@ -105,6 +105,7 @@ Deno.serve(async (req) => {
     mode: plan === "yearly" ? "subscription" : "payment",
     "line_items": [{ price: upgrade ? PRICES.founding_upgrade : PRICES[plan], quantity: 1 }],
     managed_payments: { enabled: true },
+    allow_promotion_codes: true, // D, 6 Dec 2026: promotion codes set up in Stripe can be entered at checkout
     client_reference_id: uid,
     metadata: meta,
     success_url: `${back}/?paid=${plan}#account`,

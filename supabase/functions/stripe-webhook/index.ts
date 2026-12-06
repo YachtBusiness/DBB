@@ -82,7 +82,8 @@ Deno.serve(async (req) => {
     if (ev.type === "checkout.session.completed") {
       const uid = isUuid(o.metadata?.user_id) ? o.metadata.user_id : isUuid(o.client_reference_id) ? o.client_reference_id : null;
       if (o.mode === "payment" && o.metadata?.plan === "founding") {
-        if (o.payment_status !== "paid") return new Response("ok");
+        // a 100% promotion code completes with no payment required: that's still Founding
+        if (o.payment_status !== "paid" && o.payment_status !== "no_payment_required") return new Response("ok");
         // Founding replaces yearly: stop any yearly subscription now
         const prev = uid ? (await (await svc(`/rest/v1/billing?user_id=eq.${uid}&select=plan,status,subscription_id`)).json())?.[0] : null;
         if (prev?.plan === "yearly" && prev.subscription_id && ["active", "trialing", "past_due"].includes(prev.status)) {
