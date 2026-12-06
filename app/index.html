@@ -233,6 +233,9 @@ ul.rel li.rep{display:block}
 .join .apply{background:var(--on-navy);color:var(--navy);border:0;border-radius:999px;padding:6px 16px;font-weight:600;cursor:pointer}
 .join .apply:hover{opacity:.9}.join [data-offhid]{display:none!important}.offlab{border:1px solid currentColor;border-radius:999px;padding:4px 12px;font-size:13px;opacity:.85}.join .sm{display:none}
 .join .acct{white-space:nowrap;max-width:14ch;overflow:hidden;text-overflow:ellipsis}
+/* 0.3.59: Join chooser (Reader, Member, Paid member) and the public counts on an entry */
+.pcnts{list-style:none;margin:12px 0;padding:0;display:flex;flex-direction:column;gap:6px}.pcnts li{display:flex;align-items:center;gap:8px;font-weight:600}.pcnts li b{display:inline-block;width:10px;height:10px;border:3px solid;border-radius:50%}.pcnts .cnt{margin-left:auto;font-variant-numeric:tabular-nums}
+.joinc{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:4px 0 12px}.joinc .jcard{border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px}.joinc .jcard h3{margin:0;font-size:18px}.joinc .jcard .price{font-weight:600}.joinc .jcard ul{margin:0;padding-left:18px;font-size:14px;line-height:1.45}.joinc .jcard .acts{margin-top:auto}.joinc .jcard.soon{border-style:dashed}.joinc .tag{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:1px 8px;font-size:12px;margin-left:6px;vertical-align:middle;opacity:.8}
 .hint{font-size:12px;color:var(--muted)}
 fieldset.roleset{border:1px solid var(--line);border-radius:6px;padding:10px 12px 12px;margin:0 0 10px;display:flex;flex-direction:column;gap:10px}
 fieldset.roleset legend{font-size:12px;color:var(--muted);padding:0 4px;display:flex;gap:10px;align-items:baseline}
@@ -325,7 +328,7 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 <noscript><p style="padding:12px 20px;margin:0;background:#fff3cd;color:#12264d">The map needs JavaScript. You can still read the <a href="/news">yacht racing news</a> or the <a href="/privacy">privacy notice</a>.</p></noscript>
 <div class="offbar" id="offbar" hidden role="status"></div>
 <header class="top">
-  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.3.58</a></span></div>
+  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.3.59</a></span></div>
   <nav class="topnav" aria-label="Sections"><button type="button" data-cal="1">Calendar</button><button type="button" data-allnews="1">News</button><button type="button" data-jobs="1">Jobs</button><button type="button" data-media="1">Media</button><button type="button" data-dashboard="1" hidden>Editor dashboard</button></nav>
   <div class="join"><button type="button" class="apply" data-join="1">Join</button><button type="button" class="acct" data-acct="1" aria-haspopup="true" aria-expanded="false">Sign in</button><span class="offlab" id="offlab" hidden>Offline</span>
     <nav class="menu umenu" id="umenu" hidden aria-label="Your account"><small class="uwho" id="uwho"></small><button type="button" class="acct" data-upoints="1" hidden>Dashboard <span class="n"></span></button><button type="button" class="acct" data-uprofile="1">Your profile</button><button type="button" class="acct" data-usignout="1">Sign out</button></nav></div>
@@ -435,7 +438,7 @@ window.addEventListener('resize',size);
 /* the title goes back to the overview */
 document.getElementById('home').addEventListener('click',e=>{e.preventDefault();const m=document.getElementById('menu');if(m)m.hidden=true;editing=null;msg='';
   /* 0.3.54: for signed-in members the Dashboard is home (D, 2 Dec 2026) */
-  if(auth&&ME&&ME.status==='member')return goMine();mode='view';pick(null);if(typeof showPanel==='function')showPanel()});
+  if(auth&&hasHome())return goMine();mode='view';pick(null);if(typeof showPanel==='function')showPanel()});
 if(window.ResizeObserver)new ResizeObserver(()=>size()).observe(document.querySelector('.chart'));
 /* phones: expand the map to the full screen and back; show or hide the filters */
 function showPanel(){panel.scrollTop=0;if(window.matchMedia('(max-width:860px)').matches)setMapFull(false)}
@@ -460,9 +463,9 @@ function build(){
   nodes=[...E.values()].filter(e=>(e.type!=='group'||(e.id===hub&&virt.length>0))&&(showMember||e.origin!=='member')&&((lens==='all'&&allTime&&!scope)||keep.has(e.id))).map(e=>{const p=pos.get(e.id)||{},d=deg.get(e.id)||0;
     return {id:e.id,name:e.name,type:e.type,level:e.level,ck:ck(e),mem:e.origin==='member',kl:kindLabel(e),deg:d,r:(e.level==='series'?9:(e.level==='edition'||e.level==='round')?7:4.5)+Math.sqrt(d)*2.3,x:p.x,y:p.y}});
   const pairs=new Map();
-  links=vl.map(l=>{const k=[l.from,l.to].sort().join('|'),a=pairs.get(k)||[];const o={id:l.id,mem:l.origin==='member',tip:E.get(l.from).name+' \u00b7 '+l.role+' \u00b7 '+E.get(l.to).name+(l.origin==='member'?' (added by member)':l.source?'':' (unverified)'),source:l.from,target:l.to,cat:CATS[l.cat]?l.cat:'str',unsrc:!l.source,i:a.length,grp:a};a.push(o);pairs.set(k,a);return o});
+  links=vl.map(l=>{const k=[l.from,l.to].sort().join('|'),a=pairs.get(k)||[];const o={id:l.id,mem:l.origin==='member',tip:E.get(l.from).name+' \u00b7 '+l.role+' \u00b7 '+E.get(l.to).name+(l.origin==='member'?' (added by member)':l.source?'':' (unverified)'),ptip:E.get(l.from).name+' \u00b7 '+E.get(l.to).name,source:l.from,target:l.to,cat:CATS[l.cat]?l.cat:'str',unsrc:!l.source,i:a.length,grp:a};a.push(o);pairs.set(k,a);return o});
   if(virt.length)links=links.concat(virt.map(id=>{const o={id:'vm-'+id,virt:true,tip:E.get(id).name+' \u00b7 media',source:id,target:hub,cat:'str',unsrc:false,i:0};o.grp=[o];return o}));
-  linkG.selectAll('path').data(links,d=>d.id).join(en=>{const q=en.append('path');q.append('title');return q}).select('title').text(d=>d.tip);
+  linkG.selectAll('path').data(links,d=>d.id).join(en=>{const q=en.append('path');q.append('title');return q}).select('title').text(d=>linkTip(d));
   const n=nodeG.selectAll('g.nd').data(nodes,d=>d.id).join(en=>{
     const g=en.append('g').attr('class','nd').attr('tabindex',0).attr('role','button');
     g.append('circle');g.append('text').attr('dy','.32em');
@@ -532,9 +535,12 @@ function fromHash(){let id='';try{id=decodeURIComponent(location.hash.slice(1))}
   if(id==='yacht-racing-media'){mediaQ='';loadMediaItems();pick('media',true);if(typeof showPanel==='function')showPanel();return}
   if(id==='dashboard'){sel=null;editing=null;msg='';if(typeof showPanel==='function')showPanel();openDashboard();return}
   /* 0.3.54: My notes is folded into the dashboard; old links open it */
-  if(id==='my-notes'){try{history.replaceState(null,'','#account')}catch(e){}sel=null;editing=null;msg='';mode=!auth?'signin':ME&&ME.status==='member'?'mine':'account';paint();render();if(typeof showPanel==='function')showPanel();return}
+  if(id==='my-notes'){try{history.replaceState(null,'','#account')}catch(e){}sel=null;editing=null;msg='';mode=!auth?'signin':hasHome()?'mine':'account';paint();render();if(typeof showPanel==='function')showPanel();return}
   /* 0.3.54: the member dashboard is #account; the old Invite people page (#invite) now opens it */
-  if(id==='account'||id==='invite'){if(id==='invite')try{history.replaceState(null,'','#account')}catch(e){}sel=null;editing=null;msg='';mode=!auth?'signin':ME&&ME.status==='member'?'mine':'account';paint();render();if(typeof showPanel==='function')showPanel();return}
+  if(id==='account'||id==='invite'){if(id==='invite')try{history.replaceState(null,'','#account')}catch(e){}sel=null;editing=null;msg='';mode=!auth?'signin':hasHome()?'mine':'account';paint();render();if(typeof showPanel==='function')showPanel();return}
+  /* 0.3.59: reader confirm link (confirms and signs in) and #join (the chooser) */
+  if(id.startsWith('reader=')){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}sel=null;editing=null;msg='';mode='readerok';RCONF={state:'working'};paint();render();if(typeof showPanel==='function')showPanel();readerToken(id.slice(7));return}
+  if(id==='join'){sel=null;editing=null;msg='';mode=auth?(hasHome()?'mine':'account'):'join';paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id.startsWith('confirm=')){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}sel=null;editing=null;msg='';mode='confirmed';CONFIRM={state:'working'};paint();render();if(typeof showPanel==='function')showPanel();confirmToken(id.slice(8));return}
   if(/^job-[0-9a-f]{8}$/.test(id)){sel=null;editing=null;msg='';jobsFor=null;jobType='';JOB_SHORT=id.slice(4);mode='jobs';paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id===JOBS_HASH){sel=null;editing=null;msg='';jobsFor=null;mode='jobs';paint();render();if(typeof showPanel==='function')showPanel();return}
@@ -581,6 +587,10 @@ function render(){navMark();
   if(mode==='reports')return listReports();
   if(mode==='searches')return listSearches();
   if(mode==='apply')return formApply();
+  if(mode==='join')return formJoin();
+  if(mode==='reader')return formReader();
+  if(mode==='readerok')return readerOkPage();
+  if(mode==='readeracct')return formReaderAccount();
   if(mode==='account')return formAccount();
   if(mode==='apps')return listApps();
   if(mode==='review')return formReview();
@@ -605,6 +615,7 @@ function render(){navMark();
   const tools=canEdit?`<div class="acts"><button type="button" class="btn" data-dashboard="1">Editor dashboard</button><button type="button" class="btn" data-new="entity">New entry</button><button type="button" class="btn" data-new="link">New link</button>${sel?'<button type="button" class="btn" data-editent="1">Edit this entry</button>':''}<button type="button" class="btn" data-reports="1">Reports${openReports?' ('+openReports+')':''}</button><button type="button" class="btn" data-apps="1">Applications${pendingApps?' ('+pendingApps+')':''}</button><button type="button" class="btn" data-claims="1">Claims${pendingClaims?' ('+pendingClaims+')':''}</button><button type="button" class="btn" data-searches="30">Searches</button></div>`:'';
   const m=msg?`<div class="msg">${esc(msg)}</div>`:'';
   if(sel&&E.get(sel)&&E.get(sel).type==='group')return listMedia();
+  if(sel&&E.get(sel)&&!seesLinks())return publicEntry(E.get(sel),tools,m);
   if(sel){const e=E.get(sel),mine=L.filter(l=>l.from===sel||l.to===sel).sort((a,b)=>(active(b)-active(a))||((yr(b.start)||0)-(yr(a.start)||0)));let h='';
     const past=mine.filter(ended),cur=mine.filter(l=>!ended(l));
     for(const c of ['ppl','spon','own','str']){const g=cur.filter(l=>(CATS[l.cat]?l.cat:'str')===c);
@@ -707,10 +718,14 @@ function paintAcctEarly(){document.querySelectorAll('[data-acct]').forEach(b=>{b
   if(p.get('access_token')){saveAuth({access_token:p.get('access_token'),refresh_token:p.get('refresh_token'),expires_at:Date.now()/1000+(+p.get('expires_in')||3600)});freshSignin=true}
   else msg='Sign-in failed: '+(p.get('error_description')||'unknown error').replace(/\+/g,' ')+'. Ask for a new link.';
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
+let REFRESHING=null;
 async function token(){if(!auth)return null;
   if(auth.expires_at-60>Date.now()/1000)return auth.access_token;
-  const r=await fetch(`${SB_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:auth.refresh_token})});
-  if(!r.ok){saveAuth(null);return null}const j=await r.json();saveAuth({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Date.now()/1000+j.expires_in});return auth.access_token}
+  /* 0.3.59: one refresh at a time; the book's links and the sign-in check may ask together */
+  if(REFRESHING)return REFRESHING;
+  REFRESHING=(async()=>{const r=await fetch(`${SB_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:auth.refresh_token})});
+    if(!r.ok){saveAuth(null);return null}const j=await r.json();saveAuth({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Date.now()/1000+j.expires_in});return auth.access_token})().finally(()=>{REFRESHING=null});
+  return REFRESHING}
 async function api(method,path,body){if(!navigator.onLine)throw new Error(OFFLINE_MSG);const t=await token();if(!t)throw new Error('401 not signed in');
   const r=await fetch(`${SB_URL}/rest/v1/${path}`,{method,headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'return=representation'},body:body?JSON.stringify(body):undefined});
   const txt=await r.text();if(!r.ok)throw new Error(r.status+' '+txt);const rows=txt?JSON.parse(txt):[];
@@ -721,19 +736,19 @@ async function checkAuth(){canEdit=false;who='';const t=await token().catch(()=>
       uid=jw.sub||'';who=jw.email||'';
       const [u,ed]=await Promise.all([fetch(`${SB_URL}/auth/v1/user`,{headers:hd}),fetch(`${SB_URL}/rest/v1/editors?select=user_id`,{headers:hd}).then(async r=>r.ok&&(await r.json()).length>0).catch(()=>false),uid?loadMe():Promise.resolve()]);
       if(!u.ok){saveAuth(null);uid='';who='';ME=null}else{const uj=await u.json();who=uj.email||who;if(uj.id&&uj.id!==uid){uid=uj.id;await loadMe()}
-        canEdit=ed;try{ME&&ME.name?localStorage.setItem(NAME_KEY,firstName(ME.name)):localStorage.removeItem(NAME_KEY)}catch(e){}
+        canEdit=ed;try{(ME&&ME.name)||(READER&&READER.name)?localStorage.setItem(NAME_KEY,firstName((ME&&ME.name)||READER.name)):localStorage.removeItem(NAME_KEY)}catch(e){}
         await Promise.all([canEdit?Promise.all([countReports(),countApps(),countClaims(),loadAudit()]):null,loadRoles(),takeEmailInvites().then(loadMyOrgs)])}}catch(e){}}
   BILL=null;
-  if(!auth){MYPOINTS=null;MYINVITE=null;MEMBER_POINTS.clear();ME=null;EDITOR_ROLES=[];IS_OWNER=false;MYORGS={roles:[],claims:[],invites:[],missing:['member']};MEMBERS_BY_ENTITY=new Map()}
+  if(!auth){MYPOINTS=null;MYINVITE=null;MEMBER_POINTS.clear();ME=null;READER=null;EDITOR_ROLES=[];IS_OWNER=false;MYORGS={roles:[],claims:[],invites:[],missing:['member']};MEMBERS_BY_ENTITY=new Map()}
   document.querySelectorAll('[data-acct]').forEach(b=>{b.textContent=acctLabel();b.title=auth?'Your account':'Sign in'});
-  document.querySelectorAll('[data-join]').forEach(b=>b.hidden=!!ME||(canEdit&&!!auth));
-  document.querySelectorAll('#umenu [data-invite],#umenu [data-upoints]').forEach(b=>b.hidden=!(ME&&ME.status==='member'));umenuPoints();const uw=document.getElementById('uwho');if(uw)uw.textContent=auth?(ME&&ME.name?ME.name:who):'';
-  document.querySelectorAll('[data-acct]').forEach(b=>b.setAttribute('aria-expanded','false'));const um=document.getElementById('umenu');if(um)um.hidden=true;notesAfterAuth()}
+  document.querySelectorAll('[data-join]').forEach(b=>b.hidden=!!ME||!!READER||(canEdit&&!!auth));
+  document.querySelectorAll('#umenu [data-invite]').forEach(b=>b.hidden=!(ME&&ME.status==='member'));document.querySelectorAll('#umenu [data-upoints]').forEach(b=>b.hidden=!hasHome());document.querySelectorAll('#umenu [data-uprofile]').forEach(b=>b.textContent=isReaderOnly()&&!ME?'Your reader account':'Your profile');umenuPoints();const uw=document.getElementById('uwho');if(uw)uw.textContent=auth?(ME&&ME.name?ME.name:READER&&READER.name?READER.name:who):'';
+  document.querySelectorAll('[data-acct]').forEach(b=>b.setAttribute('aria-expanded','false'));const um=document.getElementById('umenu');if(um)um.hidden=true;notesAfterAuth();refreshTips();if(auth&&LINKS_FULL===false)reloadLinks()}
 function formSignin(){panel.innerHTML=`<form id="fs"><h2>Sign in</h2>${msg?`<div class="msg">${esc(msg)}</div>`:''}
-  <p class="note">For members, applicants and editors. Enter your email and we’ll send you a sign-in link. Open it on this device.</p>
+  <p class="note">For readers, members, applicants and editors. Enter your email and we’ll send you a sign-in link. Open it on this device.</p>
   <label>Email<input id="fs-email" type="email" required autocomplete="email"></label>
   ${IS_SANDBOX?'<label>Password (sandbox test accounts only)<input id="fs-pw" type="password" autocomplete="current-password"></label><p class="note">Sandbox: sign in as editor@example.com or member@example.com with the test password. Leave it blank to get an emailed link instead.</p>':''}
-  <div class="acts"><button class="btn go">${IS_SANDBOX?'Sign in':'Send link'}</button><button type="button" class="btn" data-cancel="1">Cancel</button></div><p class="who">Not a member yet? <button type="button" class="linky" data-apply="1">Apply to join</button></p></form>`}
+  <div class="acts"><button class="btn go">${IS_SANDBOX?'Sign in':'Send link'}</button><button type="button" class="btn" data-cancel="1">Cancel</button></div><p class="who">No account yet? <button type="button" class="linky" data-join="1">Join</button></p></form>`}
 /* confirm link from the application or reminder email (0.3.39): confirms the email without signing in */
 let CONFIRM={state:''};
 async function confirmToken(tok){let j=null;
@@ -757,7 +772,7 @@ async function sendLink(){const email=val('fs-email');if(!email)return;
   const r=await fetch(`${SB_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(location.origin+location.pathname)}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,create_user:false})}).catch(()=>null);
   if(r&&r.ok){panel.innerHTML=`<div><h2>Check your email</h2><p class="note">If ${esc(email)} has an account, a sign-in link is on its way. It works once and expires after an hour.</p><div class="acts"><button type="button" class="btn" data-cancel="1">Back</button></div></div>`;return}
   let t='';try{const j=await r.json();t=j.msg||j.error_description||j.message||''}catch(e){}msg=r&&r.status===429?'Too many sign-in emails. Wait a few minutes and try again.':/signups? not allowed|not found|not authori[sz]ed/i.test(t)?'There’s no account for '+email+'. To join, apply below; you’ll confirm your email as part of it.':'The link could not be sent. Please try again in a moment.'+(t?' ('+t+')':'');render()}
-async function signOut(){if(!(await notesBeforeSignOut()))return;const t=auth&&auth.access_token;saveAuth(null);canEdit=false;who='';uid='';ME=null;msg='Signed out.';
+async function signOut(){if(!(await notesBeforeSignOut()))return;const t=auth&&auth.access_token;saveAuth(null);canEdit=false;who='';uid='';ME=null;READER=null;msg='Signed out.';
   if(t)fetch(`${SB_URL}/auth/v1/logout`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(()=>{});
   await checkAuth();mode='view';editing=null;paint();render()}
 const umenu=()=>document.getElementById('umenu');
@@ -877,7 +892,7 @@ async function delReport(id){try{await api('DELETE','reports?id=eq.'+encodeURICo
 const NATIONS='AFG Afghanistan|ALB Albania|ALG Algeria|AND Andorra|ANG Angola|ANT Antigua and Barbuda|ARG Argentina|ARM Armenia|ARU Aruba|AUS Australia|AUT Austria|AZE Azerbaijan|BAH Bahamas|BRN Bahrain|BAN Bangladesh|BAR Barbados|BLR Belarus|BEL Belgium|BIZ Belize|BER Bermuda|BOL Bolivia|BIH Bosnia and Herzegovina|BRA Brazil|IVB British Virgin Islands|BRU Brunei|BUL Bulgaria|CAM Cambodia|CMR Cameroon|CAN Canada|CPV Cape Verde|CAY Cayman Islands|CHI Chile|CHN China|TPE Chinese Taipei|COL Colombia|COK Cook Islands|CRC Costa Rica|CRO Croatia|CUB Cuba|CYP Cyprus|CZE Czechia|DEN Denmark|DOM Dominican Republic|ECU Ecuador|EGY Egypt|ESA El Salvador|EST Estonia|FIJ Fiji|FIN Finland|FRA France|GEO Georgia|GER Germany|GHA Ghana|GBR Great Britain|GRE Greece|GRN Grenada|GUM Guam|GUA Guatemala|HKG Hong Kong|HUN Hungary|ISL Iceland|IND India|INA Indonesia|IRI Iran|IRQ Iraq|IRL Ireland|ISR Israel|ITA Italy|JAM Jamaica|JPN Japan|JOR Jordan|KAZ Kazakhstan|KEN Kenya|KOR Korea|KOS Kosovo|KUW Kuwait|LAT Latvia|LIB Lebanon|LBA Libya|LIE Liechtenstein|LTU Lithuania|LUX Luxembourg|MAD Madagascar|MAS Malaysia|MDV Maldives|MLT Malta|MRI Mauritius|MEX Mexico|MDA Moldova|MON Monaco|MNE Montenegro|MAR Morocco|MOZ Mozambique|MYA Myanmar|NAM Namibia|NED Netherlands|NZL New Zealand|NCA Nicaragua|NGR Nigeria|MKD North Macedonia|NOR Norway|OMA Oman|PAK Pakistan|PLE Palestine|PAN Panama|PNG Papua New Guinea|PAR Paraguay|PER Peru|PHI Philippines|POL Poland|POR Portugal|PUR Puerto Rico|QAT Qatar|ROU Romania|RUS Russia|SAM Samoa|SMR San Marino|KSA Saudi Arabia|SEN Senegal|SRB Serbia|SEY Seychelles|SGP Singapore|SVK Slovakia|SLO Slovenia|SOL Solomon Islands|RSA South Africa|ESP Spain|SRI Sri Lanka|LCA St Lucia|VIN St Vincent and the Grenadines|SUD Sudan|SWE Sweden|SUI Switzerland|TAH Tahiti|TAN Tanzania|THA Thailand|TGA Tonga|TTO Trinidad and Tobago|TUN Tunisia|TUR Türkiye|TCA Turks and Caicos Islands|UGA Uganda|UKR Ukraine|UAE United Arab Emirates|USA United States|URU Uruguay|ISV US Virgin Islands|UZB Uzbekistan|VAN Vanuatu|VEN Venezuela|VIE Vietnam|ZAM Zambia|ZIM Zimbabwe'.split('|').map(x=>[x.slice(0,3),x.slice(4)]);
 const nationName=c=>(NATIONS.find(n=>n[0]===c)||COUNTRIES.find(n=>n[0]===c)||[c,c])[1];
 const CONNECTIONS={sailor:'Sailor, professional or amateur',team:'Team staff or management',owner:'Owner, principal or investor',sponsor:'Sponsor or brand',industry:'Marine industry or supplier',events:'Events, organising or race management',club:'Club or class association',media:'Media or communications',other:'Something else'};
-let ME=null,APPS=[],UNCONF=[],APP=null,NOTE='',draft=null,accepted=null,pendingApps=0;
+let ME=null,READER=null,justReader=false,APPS=[],UNCONF=[],APP=null,NOTE='',draft=null,accepted=null,pendingApps=0;
 const slug=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
 const fmtDate=d=>d?new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
 const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'';
@@ -900,7 +915,7 @@ function nameMatches(name,max=4){const t=toks(name);if(t.length<2)return[];const
   return [...E.values()].filter(e=>e.type==='person').map(e=>{const u=toks(e.name);if(u.length<2)return null;const g=u[0],m=u[u.length-1];
     if(m!==l&&!(u.includes(l)&&t.includes(m)))return null;return sameFirst(f,g)?{e,score:f===g?2:1}:null}).filter(Boolean)
     .sort((a,b)=>b.score-a.score||a.e.name.localeCompare(b.e.name)).slice(0,max).map(x=>x.e)}
-const personLine=e=>{const r=L.filter(l=>l.from===e.id&&!ended(l)&&E.has(l.to)).slice(0,2).map(l=>l.role+' at '+E.get(l.to).name);return r.join('; ')||kindLabel(e)+(e.country?' · '+e.country:'')};
+const personLine=e=>{const r=L.filter(l=>l.from===e.id&&!ended(l)&&E.has(l.to)).slice(0,2).map(l=>(l.role?l.role+' at ':'')+E.get(l.to).name);return r.join('; ')||kindLabel(e)+(e.country?' · '+e.country:'')};
 /* a claimed person's current and past roles, from the book */
 function rolesFrom(pid){const o=orgs();return L.filter(l=>l.from===pid&&o.byId.has(l.to)&&l.cat!=='str').slice(0,10).map(l=>{const past=yr(l.end)!=null&&yr(l.end)<NOW;
   return{org:o.byId.get(l.to),role:l.role,current:!past,since:yr(l.start)?String(yr(l.start)):'',until:past?String(yr(l.end)):''}})}
@@ -924,7 +939,7 @@ function roleRow(r,i){const o=orgs(),known=o.byLabel.has(r.org);
 function matchBox(){if(!draft||draft.claim){const e=draft&&draft.claim&&E.get(draft.claim);return e?`<div class="match"><p>You said this is you: <strong>${esc(e.name)}</strong>, ${esc(personLine(e))}. Your roles from the book are filled in below; check them.</p><button type="button" class="linky" data-unclaim="1">That’s not me</button></div>`:''}
   const m=nameMatches(draft.name).filter(e=>!draft.notme.includes(e.id));if(!m.length)return'';
   return`<div class="match"><p>Is this you? You may already be in the book.</p><ul>${m.map(e=>`<li><span><strong>${esc(e.name)}</strong> <span class="role">${esc(personLine(e))}</span></span><span class="acts"><button type="button" class="btn" data-claim="${esc(e.id)}">Yes, that’s me</button><button type="button" class="linky" data-notme="${esc(e.id)}">No</button></span></li>`).join('')}</ul></div>`}
-function formApply(){const edit=!!(ME&&ME.status!=='member');if(!draft)draft=edit?draftFromMe(ME):newDraft();const d=draft;
+function formApply(){const edit=!!(ME&&ME.status!=='member');if(!draft){draft=edit?draftFromMe(ME):newDraft();if(!edit&&READER){draft.name=READER.name;draft.email=READER.email}}const d=draft;
   const nat=NATIONS.slice().sort((a,b)=>a[1].localeCompare(b[1]));
   panel.innerHTML=`<form id="fa" novalidate><div><h2>${edit?'Edit your application':'Apply to join'}</h2>
     <p class="note">${edit?'Change anything below and save. Editors see the latest version.':'The Dark Blue Book is a membership network for people involved in yacht racing and sailing. Basic membership is free, but not automatic: our team checks your yacht racing credentials, and we’ll email you when you’ve been accepted.'}</p></div>
@@ -987,7 +1002,7 @@ const JOBS_HASH='yacht-racing-jobs';
 const JOB_TYPES={full_time:'Full-time',part_time:'Part-time',contract:'Contract',freelance:'Freelance',crew:'Crew',internship:'Internship'};
 const JOB_WP={onsite:'On site',hybrid:'Hybrid',remote:'Remote'};
 let JOBS={pub:null,full:null,at:0},JOBS_ORG=new Map(),jobType='',jobsFor=null,jobDraft=null,jobEdit=null,jobBack=null,JOBEXT={state:''};
-const seesJobs=()=>!!auth&&(canEdit||!!(ME&&ME.status==='member'));
+const seesJobs=()=>!!auth&&(canEdit||hasHome());
 const jobPaid=()=>!!(ME&&ME.status==='member'&&ME.tier==='paid');
 const canPostFor=id=>canEdit||(jobPaid()&&!!myOrgRole(id));
 const myPostOrgs=()=>canEdit?[]:jobPaid()?MYORGS.roles.map(r=>r.entity_id).filter(id=>E.has(id)):[];
@@ -1027,18 +1042,18 @@ function jobFull(j,manage){const org=E.get(j.entity_id);
   const want=JOB_WANT===j.id;
   return`<li class="job"${want?' id="jobwant"':''}><details${want?' open':''}><summary><strong>${esc(j.title)}</strong>${org?` <span class="role">${esc(org.name)}</span>`:j.org_name?` <span class="role">${esc(j.org_name)}</span>`:''}<div class="meta">${jobMeta(j)}</div><p class="jobsnip">${esc(jobSnip(j.description))}</p></summary>
     <div class="jobbody">${j.salary?`<p><strong>Salary:</strong> ${esc(j.salary)}</p>`:''}<div class="jobdesc">${jobRich(j.description)}</div>
-    ${j.closes_on?`<p class="who">Applications close ${esc(fmtDate(j.closes_on))}.</p>`:''}${canEdit&&j.posted_by_name?`<p class="who">Posted by ${esc(j.posted_by_name)} (editors only).</p>`:''}${!canEdit&&!myOrgRole(j.entity_id)?`<p class="who">When you click Apply now, ${esc(org?org.name:j.org_name||'the employer')} can see your name and your entry in the book.</p>`:''}
+    ${j.closes_on?`<p class="who">Applications close ${esc(fmtDate(j.closes_on))}.</p>`:''}${canEdit&&j.posted_by_name?`<p class="who">Posted by ${esc(j.posted_by_name)} (editors only).</p>`:''}${!canEdit&&!myOrgRole(j.entity_id)?(isReaderOnly()?`<p class="who">When you click Apply now, ${esc(org?org.name:j.org_name||'the employer')} can see your name, marked as a reader (not listed in the book).${ME?'':' <button type="button" class="linky" data-apply="1">Apply to be listed</button> so hirers see your profile and roles.'}</p>`:`<p class="who">When you click Apply now, ${esc(org?org.name:j.org_name||'the employer')} can see your name and your entry in the book.</p>`):''}
     <div class="acts"><a class="btn go" href="${esc(applyHref(j.apply_to))}" target="_blank" rel="noopener nofollow" data-jobapply="${esc(j.id)}">Apply now ↗</a>${notesOn()?`<button type="button" class="btn" data-noteadd="1" data-job="${esc(j.id)}">Add a note</button>`:''}${org?`<button type="button" class="btn" data-go="${esc(org.id)}">${esc(org.name)}</button>`:''}<button type="button" class="btn" data-jobcopy="${esc(jobShort(j.id))}">Copy link</button>${canPostFor(j.entity_id)?`<button type="button" class="btn" data-jobedit="${esc(j.id)}" data-jobent="${esc(j.entity_id)}">Edit</button>`:''}</div></div></details></li>`}
 function jobTeaser(j){const open=JOB_WANT===j.id;
   return`<li class="job jteaser"${open?' id="jobwant"':''}><button type="button" class="ent jobt" data-jobwant="${esc(j.id)}" aria-expanded="${open}">${esc(j.title)}</button><div class="meta">${jobMeta(j)}</div>
-    ${open?(auth?'<p class="who">You’ll see who’s hiring and the full ad once your application is accepted.</p>':`<div class="owner"><span>Sign in to see who’s hiring, the full ad and how to apply. Not a member yet? Apply to join.</span><button type="button" class="btn go" data-acct="1">Sign in</button><button type="button" class="btn" data-join="1">Apply to join</button></div>`):''}</li>`}
+    ${open?(auth?'<p class="who">You’ll see who’s hiring and the full ad once your application is accepted.</p>':`<div class="owner"><span>Join free to see who’s hiring, the full ad and how to apply: as a reader it takes a minute, with no review.</span><button type="button" class="btn go" data-join="1">Join free</button><button type="button" class="btn" data-acct="1">Sign in</button></div>`):''}</li>`}
 function listJobs(){const full=seesJobs(),all=(full?JOBS.full:JOBS.pub);
   if(!all){if(JOBS.failAt&&!jobsRetry()){panel.innerHTML='<div><h2>Jobs</h2><p class="note">Jobs couldn’t be loaded just now.</p></div><div class="acts"><button type="button" class="btn" data-jobs="1">Try again</button><button type="button" class="btn" data-cancel="1">Back to the map</button></div>';return}
     panel.innerHTML='<div><h2>Jobs</h2><p class="note">Loading…</p></div>';Promise.resolve(loadJobs()).then(()=>{if(mode==='jobs')setTimeout(render,JOBS.full||JOBS.pub||JOBS.failAt?0:300)});return}
   if(JOB_SHORT){const m=all.find(j=>j.id.startsWith(JOB_SHORT));if(m)JOB_WANT=m.id;else msg='That job ad is no longer open.';JOB_SHORT=null}
   const f=full&&jobsFor&&E.get(jobsFor),rows=all.filter(j=>(!jobType||j.job_type===jobType)&&(!f||j.entity_id===f.id));
   const types=[...new Set(all.map(j=>j.job_type))].filter(t=>JOB_TYPES[t]);
-  const gate=full?'':!auth?`<div class="owner"><span>Members see who’s hiring, the full ad and how to apply.</span><button type="button" class="btn go" data-join="1">Apply to join</button><button type="button" class="btn" data-acct="1">Sign in</button></div>`
+  const gate=full?'':!auth?`<div class="owner"><span>Readers and members see who’s hiring, the full ad and how to apply. Joining as a reader is free, with no review.</span><button type="button" class="btn go" data-join="1">Join free</button><button type="button" class="btn" data-acct="1">Sign in</button></div>`
     :`<div class="owner"><span>You’ll see who’s hiring and the full ads once your application is accepted.</span></div>`;
   const post=(canEdit||myPostOrgs().length?`<button type="button" class="btn go" data-jobnew="${esc(f?f.id:'')}">Post a job</button>`:'')
     +(!f&&!canEdit&&full?MYORGS.roles.filter(r=>E.has(r.entity_id)).map(r=>`<button type="button" class="btn" data-go="${esc(r.entity_id)}">Manage ${esc(E.get(r.entity_id).name)} jobs</button>`).join(''):'');
@@ -1063,9 +1078,9 @@ function jobsOrgBlock(e){if(!JOB_KINDS.includes(e.type)||!seesJobs())return'';
   /* owners, managers and editors: the management view */
   if(!JOBS_ORG.has(e.id)){JOBS_ORG.set(e.id,null);loadOrgJobs(e.id).then(()=>{if(mode==='view'&&sel===e.id)render()})}
   const all=JOBS_ORG.get(e.id),mine=all||[],on=mine.filter(j=>j.status==='live'),past=mine.filter(j=>j.status!=='live');
-  const stats=j=>`<span>${j.views} ${j.views===1?'member':'members'} viewed</span>${j.applies?`<button type="button" class="linky" data-jobappl="${esc(j.id)}">${j.applies} clicked Apply</button>`:'<span>0 clicked Apply</span>'}`;
+  const stats=j=>`<span>${j.views} ${j.views===1?'person':'people'} viewed</span>${j.applies?`<button type="button" class="linky" data-jobappl="${esc(j.id)}">${j.applies} clicked Apply</button>`:'<span>0 clicked Apply</span>'}`;
   const appl=j=>{const A=JOB_APPL.get(j.id);if(A===undefined)return'';if(A===null)return'<p class="note">Loading…</p>';
-    return A.length?`<ul class="rel appl">${A.map(a=>`<li><div class="rl">${a.entity_id&&E.has(a.entity_id)?`<button type="button" class="ent" data-go="${esc(a.entity_id)}">${esc(a.name)}</button>`:`<strong>${esc(a.name)}</strong>`}</div><div class="meta"><span>clicked ${esc(fmtDate(a.clicked_at))}</span></div></li>`).join('')}</ul>`:'<p class="note">Nobody yet.</p>'};
+    return A.length?`<ul class="rel appl">${A.map(a=>`<li><div class="rl">${a.entity_id&&E.has(a.entity_id)?`<button type="button" class="ent" data-go="${esc(a.entity_id)}">${esc(a.name)}</button>`:`<strong>${esc(a.name)}</strong>`}</div><div class="meta"><span>${a.who==='reader'?'Reader (not listed in the book)':'Member'}</span><span>clicked ${esc(fmtDate(a.clicked_at))}</span></div></li>`).join('')}</ul>`:'<p class="note">Nobody yet.</p>'};
   const row=j=>`<li class="jobm"><div class="rl"><strong>${esc(j.title)}</strong> <span class="role">${esc(JOB_TYPES[j.job_type]||'')}${j.status!=='live'?' · '+(j.status==='closed'?'closed':'expired'):''}</span></div>
     <div class="meta"><span>Posted ${esc(fmtDate(j.posted_at))}</span>${j.status==='live'?`<span>Up until ${esc(fmtDate(j.expires_at))}</span>`:''}${stats(j)}</div>
     <div class="acts">${j.status==='live'?(post?`<button type="button" class="mini" data-jobedit="${esc(j.id)}" data-jobent="${esc(e.id)}">Edit</button>`:'')+`<button type="button" class="mini" data-jobcopy="${esc(jobShort(j.id))}">Copy link</button><button type="button" class="mini" data-jobclose2="${esc(j.id)}" data-jobent="${esc(e.id)}">Take down</button>`
@@ -1167,12 +1182,17 @@ function jobExtPage(){const c=JOBEXT,t=c.title?'“'+esc(c.title)+'”':'Your jo
   panel.innerHTML=`<div><h2>${T[0]}</h2>${T[1]?`<p class="note">${T[1]}</p>`:''}</div><div class="acts">${c.state==='working'?'':`<button type="button" class="btn" data-jobs="1">See all jobs</button><button type="button" class="btn" data-cancel="1">Back to the map</button>`}</div>`}
 
 /* ---------- account: applicant status, member welcome, sign out ---------- */
-async function loadMe(){ME=null;JOBS={pub:null,full:null,at:0};JOBS_ORG.clear();if(!uid)return;try{const r=await apiGet('members?select=*&user_id=eq.'+uid);ME=r[0]||null}catch(e){}
+async function loadMe(){ME=null;READER=null;JOBS={pub:null,full:null,at:0};JOBS_ORG.clear();if(!uid)return;
+  /* 0.3.59: readers (no entry on the map) have their own row in readers */
+  try{const [r,rd]=await Promise.all([apiGet('members?select=*&user_id=eq.'+uid),apiGet('readers?select=*&user_id=eq.'+uid).catch(()=>[])]);ME=r[0]||null;READER=rd[0]||null}catch(e){}
+  if(READER&&READER.status==='unconfirmed'){try{if(await rpc('reader_confirm_self',{})==='reader'){READER.status='reader';READER.confirmed_at=new Date().toISOString();justReader=true}}catch(e){}}
+  if(READER&&READER.status!=='reader')READER=null;
   if(ME&&ME.status==='unconfirmed'){try{await rpc('confirm_application',{});ME.status='pending';ME.confirmed_at=new Date().toISOString();justConfirmed=true}catch(e){}}
   await claimReferral()}
 let justConfirmed=false;
-function acctLabel(){return !auth?'Sign in':ME&&ME.name?firstName(ME.name):cachedName()||'Account'}
+function acctLabel(){return !auth?'Sign in':ME&&ME.name?firstName(ME.name):READER&&READER.name?firstName(READER.name):cachedName()||'Account'}
 function formAccount(){const m=msg?`<div class="msg">${esc(msg)}</div>`:'';const out=`<button type="button" class="btn" data-signout="1">Sign out</button>`;
+  if(!ME&&READER)return formReaderAccount();
   if(!ME){panel.innerHTML=`<div><h2>${canEdit?'Editor account':'Your account'}</h2><p class="note">Signed in as ${esc(who)}${canEdit?', editor':''}.</p></div>${m}${canEdit?'':`<p class="note">There’s no application for this account yet.</p>`}<div class="acts">${canEdit?'':'<button type="button" class="btn go" data-apply="1">Apply to join</button>'}${out}<button type="button" class="btn" data-cancel="1">Back to the map</button></div>`;return}
   if(ME.status==='member')return formProfile();
   const roles=(ME.roles||[]).map(r=>{const o=r.entity_id&&E.get(r.entity_id);return`<li><span class="role">${esc(r.role)}</span> ${esc(o?o.name:r.other_name)}${r.current?'':' <span class="role">(past'+(r.until?', until '+esc(r.until):'')+')</span>'}</li>`}).join('');
@@ -1284,7 +1304,116 @@ panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
   if(d.copywl){const t=document.getElementById('wl-body').value;try{navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied'})}catch(x){}return}});
 panel.addEventListener('submit',e=>{const f=e.target.id;if(f==='fa'){e.preventDefault();e.stopImmediatePropagation();sendApplication()}else if(f==='fv'){e.preventDefault();e.stopImmediatePropagation();acceptApp()}else if(f==='fn'){e.preventDefault();e.stopImmediatePropagation();saveNote()}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-join]');if(!b)return;$('#menu').hidden=true;
-  if(ME&&ME.status!=='member'){mode='account'}else if(ME){mode='account'}else{draft=null;mode='apply'}msg='';render();showPanel()});
+  if(auth){mode=hasHome()?'mine':'account'}else{draft=null;mode='join'}msg='';render();showPanel()});
+
+/* ---------- the public view of an entry (0.3.59, D, 5 Dec 2026) ---------- */
+/* Visitors who aren't signed in as a reader, member, applicant or editor see the map (with names only on its lines),
+   and on an entry only its title, bio and the number of links in each category. Who a link is with, the role, notes,
+   sources, past roles, news, About notes and the timeline need an account: joining as a reader is free and instant.
+   Preview: this is the app only. At ship time the links table's role, note and source columns are closed to anonymous
+   visitors in the database too (the live app still reads them until then). */
+function seesLinks(){return !!auth&&(canEdit||hasHome()||!!(ME&&(ME.status==='pending'||ME.status==='member')))}
+function linkTip(d){return d.ptip&&!seesLinks()?d.ptip:d.tip}
+function refreshTips(){try{linkG.selectAll('path').select('title').text(d=>linkTip(d))}catch(e){}if(mode==='view'&&sel)render()}
+function publicEntry(e,tools,m){const mine=L.filter(l=>l.from===e.id||l.to===e.id),past=mine.filter(ended),cur=mine.filter(l=>!ended(l));
+  const rows=['ppl','spon','own','str'].map(c=>[c,cur.filter(l=>(CATS[l.cat]?l.cat:'str')===c).length]).filter(x=>x[1]);
+  const cnts=rows.map(([c,n])=>`<li><b style="border-color:var(--c-${c})"></b>${c==='ppl'&&e.type==='person'?'Role':CATS[c]} <span class="cnt">${n}</span></li>`).join('')+(past.length?`<li><b style="border-color:var(--muted)"></b>Past <span class="cnt">${past.length}</span></li>`:'');
+  const p=PROFILES.get(e.id);let bio='';
+  if(p)bio=`<section class="prof">${avatar(p.photo_path,p.name)}<div class="pbody"><span class="badge">Member${p.member_since?' since '+esc(monthYear(p.member_since)):''}</span>${p.bio?`<p class="pbio">${esc(p.bio)}</p>`:''}</div></section>`;
+  else if(e.type==='org'&&(e.logo||e.about))bio=`<section class="prof org">${e.logo?`<img class="logo" crossorigin="anonymous" src="${esc(logoUrl(e.logo))}" alt="${esc(e.name)} logo" loading="lazy">`:''}<div class="pbody">${e.about?`<p class="pbio">${esc(e.about)}</p>`:''}</div></section>`;
+  panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' · '))}</span>`:''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>
+    <h2>${esc(e.name)}</h2>${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${bio}${m}
+    ${mine.length?`<ul class="pcnts">${cnts}</ul><div class="owner"><span>Join free to see who ${mine.length===1?'this link is':'these '+mine.length+' links are'} with, the roles, notes and sources. As a reader you’re in straight away, with no review.</span><button type="button" class="btn go" data-join="1">Join free</button><button type="button" class="btn" data-acct="1">Sign in</button></div>`:'<p class="note">No links recorded yet.</p>'}
+    ${tools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>`}
+/* ---------- Join: Reader, Member, Paid member (0.3.59) ---------- */
+/* D, 5 Dec 2026: Join opens a choice. A reader gets access without a place on the map (no entry, profile or roles), with
+   no editor step: name and email, confirm, and they're in (the confirm link signs them in too). Readers see the full job
+   ads (the hirer sees "Reader" beside their name if they click Apply now) and keep bookmarks and notes. Members apply as
+   before and are listed. Paid tiers show as coming soon until payments ship. Database: readers table and the reader
+   Edge Function (migration 20261205000001_readers.sql). */
+function hasHome(){return !!(ME&&ME.status==='member')||!!(READER&&READER.status==='reader')}
+function isReaderOnly(){return !(ME&&ME.status==='member')&&!!(READER&&READER.status==='reader')}
+var RCONF={state:''};
+function formJoin(){if(auth){mode=hasHome()?'mine':'account';return render()}
+  panel.innerHTML=`<div><h2>Join The Dark Blue Book</h2><p class="note">Three ways in. Readers get access without a place on the map; members are listed in the book.</p></div>${msg?`<div class="msg">${esc(msg)}</div>`:''}
+  <div class="joinc">
+    <section class="jcard"><h3>Reader</h3><p class="price">Free · in straight away</p>
+      <ul><li>The full job ads: who’s hiring, the salary and Apply now</li><li>Bookmarks and private notes on any entry</li><li>No review: confirm your email and you’re in</li><li>You’re not listed on the map and have no profile</li></ul>
+      <div class="acts"><button type="button" class="btn go" data-readerform="1">Join as a reader</button></div></section>
+    <section class="jcard"><h3>Member</h3><p class="price">Free · checked by the editors</p>
+      <ul><li>Everything readers get</li><li>Your own entry, profile and roles on the map</li><li>Claim and manage your organisation</li><li>Points and your own invite link</li><li>For people involved in yacht racing: the editors check each application</li></ul>
+      <div class="acts"><button type="button" class="btn go" data-apply="1">Apply to join</button></div></section>
+    <section class="jcard soon"><h3>Paid member<span class="tag">Coming soon</span></h3><p class="price">USD 49.99 a year, or Founding member USD 199 one-off (until the 1.0 launch)</p>
+      <ul><li>Everything members get</li><li>Plus paid features, such as members’ contact details, extra profile links, posting jobs and editing your organisation (being finalised)</li><li>Apply as a member now; you’ll be able to upgrade when it opens</li></ul>
+      <div class="acts"><button type="button" class="btn" data-apply="1">Apply as a member first</button></div></section>
+  </div>
+  <p class="who">Already have an account? <button type="button" class="linky" data-acct="1">Sign in</button></p>
+  <div class="acts"><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
+function formReader(){if(auth){mode=hasHome()?'mine':'account';return render()}
+  panel.innerHTML=`<form id="frs" novalidate><div><h2>Join as a reader</h2>
+    <p class="note">Free, with no review: confirm your email and you’re in. Readers see the full job ads and keep bookmarks and private notes. You won’t be listed on the map; if you’re involved in yacht racing, you can apply to be listed later.</p></div>
+    <div class="msg" id="rs-box"${msg?'':' hidden'}>${esc(msg)}</div>
+    <label>Name<input id="rs-name" required maxlength="120" autocomplete="name"><span class="hint">If you click Apply now on a job ad, the hirer sees your name, marked as a reader.</span></label>
+    <label>Email<input id="rs-email" type="email" required maxlength="200" autocomplete="email"><span class="hint">You sign in with this. It’s never shown to anyone.</span></label>
+    <label class="inl"><input type="checkbox" id="rs-news"> <span>Send me news from The Dark Blue Book (optional; unsubscribe any time).</span></label>
+    <label class="inl"><input type="checkbox" id="rs-ok" required> <span>I’m 18 or over, and I’ve read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a>.</span></label>
+    <label class="hp" aria-hidden="true">Leave this empty<input id="rs-web" tabindex="-1" autocomplete="off"></label>
+    <div class="acts"><button class="btn go" id="rs-send">Join as a reader</button><button type="button" class="btn" data-join="1">Back</button></div></form>`;msg=''}
+function readerBox(t){const b=document.getElementById('rs-box');if(!b)return;b.hidden=!t;b.textContent=t||''}
+async function sendReader(){const name=val('rs-name'),email=val('rs-email');
+  const miss=name.length<2?'Give your name.':!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)?'Check the email address.':!(document.getElementById('rs-ok')||{}).checked?'Please confirm you’re 18 or over and have read the privacy notice.':'';
+  if(miss)return readerBox(miss);readerBox('');
+  const btn=document.getElementById('rs-send');btn.disabled=true;btn.textContent='Sending…';
+  try{const r=await fetch(`${SB_URL}/functions/v1/reader`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'signup',name,email,news:!!(document.getElementById('rs-news')||{}).checked,website:val('rs-web'),redirect:location.origin+location.pathname})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){btn.disabled=false;btn.textContent='Join as a reader';return readerBox(r.status===429?'Lots of people are joining right now. Please try again in an hour.':j.error==='email'?'Check the email address.':j.error==='readers_name_check'?'Give your name.':'That didn’t go through. Please try again, or email editor@darkbluebook.com.')}
+    const failed=j.link==='rate_limited'||j.link==='failed';
+    const T=j.result==='member_exists'?['You already have an account',`There’s already a member or an application for <strong>${esc(email)}</strong>, which includes everything readers get. ${failed?'Use Sign in to get a link.':'We’ve sent a sign-in link.'}`]
+      :j.result==='exists'?['You’re already a reader',`${failed?'Use Sign in with the same email to get a link.':`We’ve sent a sign-in link to <strong>${esc(email)}</strong>.`}`]
+      :['Check your email',`We’ve sent a link to <strong>${esc(email)}</strong>. Open it to confirm your email and you’re signed in.${failed?' If it doesn’t arrive within a few minutes, use Sign in with the same email.':''}`];
+    panel.innerHTML=`<div><h2>${T[0]}</h2><p class="note">${T[1]}</p>${j.result==='sent'?`<p class="who">${j.lasts==='7d'?'The link works once, for 7 days, on any device. Not there? Check spam.':'The link works once and expires after an hour. Open it on this device.'}</p>`:''}<div class="acts"><button type="button" class="btn" data-cancel="1">Back to the map</button></div></div>`}
+  catch(e){btn.disabled=false;btn.textContent='Join as a reader';readerBox('The book couldn’t be reached. Check your connection and try again.')}}
+/* the confirm link: confirms and signs in (the Edge Function swaps the one-time token for a session) */
+async function readerToken(t){
+  try{const r=await fetch(`${SB_URL}/functions/v1/reader`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'confirm',token:t})});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(String(r.status));
+    if(j.result!=='confirmed'){RCONF={state:auth&&READER?'already':'invalid'};if(mode==='readerok')render();return}
+    if(j.session&&j.session.access_token){saveAuth({access_token:j.session.access_token,refresh_token:j.session.refresh_token,expires_at:Date.now()/1000+(+j.session.expires_in||3600)});await checkAuth();
+      justReader=true;RCONF={state:''};if(mode==='readerok'){mode=hasHome()?'mine':'account';paint();render();syncHash()}return}
+    RCONF={state:'nosession',first:j.first_name||''};if(mode==='readerok')render()}
+  catch(e){RCONF={state:'error'};if(mode==='readerok')render()}}
+function readerOkPage(){const c=RCONF,back='<button type="button" class="btn" data-cancel="1">Back to the map</button>';
+  const T={working:['Confirming your email…','One moment.'],
+    nosession:[`Thanks${c.first?', '+esc(c.first):''}, your email’s confirmed`,'You’re a reader now. Sign in with the same email to get started.'],
+    already:['You’re signed in','This link has already been used, but you’re signed in as a reader.'],
+    invalid:['This link has already been used or has expired','If you’ve already confirmed, sign in with the same email. Otherwise you’re welcome to join again.'],
+    error:['We couldn’t confirm your email just now','The book couldn’t be reached. Check your connection and open the link from your email again.']}[c.state]||['',''];
+  panel.innerHTML=`<div><h2>${T[0]}</h2><p class="note">${T[1]}</p></div><div class="acts">${c.state==='working'?'':(c.state==='already'?'<button type="button" class="btn go" data-tomine="1">Your dashboard</button>':auth?'':'<button type="button" class="btn go" data-acct="1">Sign in</button>')+(c.state==='invalid'&&!auth?'<button type="button" class="btn" data-join="1">Join</button>':'')+back}</div>`}
+/* the top of the Dashboard for readers */
+function readerHead(){const pend=!!(ME&&ME.status!=='member'),w=justReader;justReader=false;
+  return`<div class="mhead"><div class="mcol"><h2>${esc(READER.name)}</h2>
+    <p class="note">Reader, since ${esc(fmtDate(READER.confirmed_at||READER.signed_up_at))}. You see the full job ads and keep bookmarks and private notes. Readers aren’t listed on the map.</p>
+    ${w?'<div class="msg">Welcome: your email is confirmed and you’re signed in.</div>':''}
+    ${pend?'<p class="note">Your application to be listed is with the editors.</p>':''}
+    <div class="acts">${pend?'<button type="button" class="btn" data-account="1">Your application</button>':'<button type="button" class="btn go" data-apply="1">Apply to be listed</button>'}<button type="button" class="btn" data-jobs="1">Jobs</button></div></div></div>`}
+function formReaderAccount(){if(!READER){mode=auth?'account':'signin';return render()}
+  panel.innerHTML=`<form id="frd"><div><h2>Your reader account</h2><p class="note">Signed in as ${esc(who||READER.email)}. Readers aren’t listed in the book: no entry, profile or place on the map.</p></div>${msg?`<div class="msg">${esc(msg)}</div>`:''}
+    <label>Name<input id="rd-name" required maxlength="120" value="${esc(READER.name)}"><span class="hint">Shown to a hirer if you click Apply now on a job ad.</span></label>
+    <label class="inl"><input type="checkbox" id="rd-news"${READER.news_ok?' checked':''}> <span>Send me news from The Dark Blue Book.</span></label>
+    <div class="acts"><button class="btn go">Save</button>${ME?'':'<button type="button" class="btn" data-apply="1">Apply to be listed</button>'}<button type="button" class="btn" data-tomine="1">Dashboard</button><button type="button" class="btn" data-signout="1">Sign out</button></div>
+    <p class="who" id="rd-del">Done with the book? <button type="button" class="linky" data-rdel="1">Delete my reader account</button> (your notes and bookmarks go with it).</p></form>`;msg=''}
+async function saveReader(){const name=val('rd-name');if(name.length<2){msg='Give your name.';return formReaderAccount()}
+  try{await rpc('reader_update',{p_name:name,p_news:!!(document.getElementById('rd-news')||{}).checked});await loadMe();msg='Saved.'}catch(e){msg='Not saved: '+String(e.message).slice(0,120)}formReaderAccount()}
+async function deleteReader(){try{const r=await rpc('reader_delete',{});
+    if(r==='account_deleted'){saveAuth(null);ME=null;READER=null;canEdit=false;who='';uid='';await checkAuth();msg='Your reader account is deleted.';mode='view';paint();return render()}
+    await loadMe();await checkAuth();msg='Your reader access is removed.';mode='account';render()}
+  catch(e){msg='Not deleted: '+String(e.message).slice(0,120);formReaderAccount()}}
+panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.readerform){mode='reader';msg='';render();panel.scrollTop=0;return}
+  if(d.readeracct){mode='readeracct';msg='';render();panel.scrollTop=0;return}
+  if(d.rdel){const p=document.getElementById('rd-del');if(p)p.innerHTML='Delete your reader account, notes and bookmarks? This can’t be undone. <button type="button" class="btn bad" data-rdelyes="1">Yes, delete it</button> <button type="button" class="btn" data-readeracct="1">Keep it</button>';return}
+  if(d.rdelyes)return deleteReader()});
+panel.addEventListener('submit',e=>{const f=e.target.id;if(f==='frs'){e.preventDefault();e.stopImmediatePropagation();sendReader()}else if(f==='frd'){e.preventDefault();e.stopImmediatePropagation();saveReader()}},true);
 
 /* ---------- profiles (0.3.2) ---------- */
 let PROFILES=new Map(),EDITOR_ROLES=[],IS_OWNER=false,MEMBERS_BY_ENTITY=new Map(),pdraft=null,photoBusy='';
@@ -1753,7 +1882,7 @@ let NOTES=new Map(),notesDB=null,notesDBuid='',notesSyncing=false,notesErr='',no
 const NOTES_UID_KEY='dbb-notes-uid';
 /* offline, an expired sign-in can't be refreshed, so read who this is from the saved token itself */
 const nUid=()=>uid||(auth&&auth.access_token?(()=>{try{return JSON.parse(atob(auth.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub||''}catch(e){return''}})():'');
-const notesOn=()=>!!auth&&!!nUid()&&(ME?ME.status==='member':(!navigator.onLine&&(()=>{try{return localStorage.getItem(NOTES_UID_KEY)===nUid()}catch(e){return false}})()));
+const notesOn=()=>!!auth&&!!nUid()&&(ME||READER?hasHome():(!navigator.onLine&&(()=>{try{return localStorage.getItem(NOTES_UID_KEY)===nUid()}catch(e){return false}})()));
 function idbReq(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function notesOpen(){const u=nUid();if(notesDB&&notesDBuid===u)return notesDB;if(notesDB){notesDB.close();notesDB=null}
   if(!window.indexedDB||!u)return null;const r=indexedDB.open('dbb-notes-'+u,2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('notes'))d.createObjectStore('notes',{keyPath:'id'});if(!d.objectStoreNames.contains('bookmarks'))d.createObjectStore('bookmarks',{keyPath:'entity_id'})};
@@ -1764,7 +1893,7 @@ async function notesDrop(id){if(await notesOpen())await idbReq(notesStore('readw
 async function notesAfterAuth(){
   document.querySelectorAll('#umenu [data-mynotes]').forEach(b=>b.hidden=!notesOn());
   if(!notesOn()){if(!auth){NOTES=new Map();BMK=new Map();if(notesDB){notesDB.close();notesDB=null}}notesFab();return}
-  try{if(ME&&ME.status==='member')localStorage.setItem(NOTES_UID_KEY,nUid())}catch(e){}
+  try{if(hasHome())localStorage.setItem(NOTES_UID_KEY,nUid())}catch(e){}
   if(await notesOpen()){const all=await idbReq(notesStore('readonly').getAll()).catch(()=>[]);NOTES=new Map(all.map(n=>[n.id,n]));const bm=await idbReq(notesDB.transaction('bookmarks','readonly').objectStore('bookmarks').getAll()).catch(()=>[]);BMK=new Map(bm.map(b=>[b.entity_id,b]))}
   notesMenuCount();notesFab();if(['view','mynotes','jobs','mine'].includes(mode))render();notesSync()}
 const notesLive=()=>[...NOTES.values()].filter(n=>!n.deleted_at);
@@ -1774,7 +1903,7 @@ const isOverdue=n=>n.is_action&&!n.done_at&&!!n.due_date&&n.due_date<todayIso();
 function notesMenuCount(){const due=notesLive().filter(n=>n.is_action&&!n.done_at&&n.due_date&&n.due_date<=todayIso()).length;
   document.querySelectorAll('#umenu [data-upoints] .n').forEach(x=>x.textContent=due?String(due):'')}
 const NOTE_FIELDS=['id','entity_id','job_id','ref_label','title','body','is_action','due_date','done_at','created_at','updated_at','deleted_at'];
-async function notesSync(){bmkSync();if(notesSyncing||!navigator.onLine||!notesOn()||!(ME&&ME.status==='member'))return;notesSyncing=true;
+async function notesSync(){bmkSync();if(notesSyncing||!navigator.onLine||!notesOn()||!hasHome())return;notesSyncing=true;
   try{const t=await token();if(!t)return;const hd={apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'};
     const send=[...NOTES.values()].filter(n=>n.dirty);
     if(send.length){const r=await fetch(`${SB_URL}/rest/v1/notes?on_conflict=id`,{method:'POST',headers:{...hd,Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(send.map(n=>Object.fromEntries(NOTE_FIELDS.map(k=>[k,n[k]??null]))))});
@@ -1873,7 +2002,7 @@ async function bmkSet(id,on){const now=new Date().toISOString(),cur=BMK.get(id);
   const b={entity_id:id,created_at:cur&&!cur.deleted_at?cur.created_at:now,updated_at:now,deleted_at:on?null:now,dirty:1};
   BMK.set(id,b);await bmkPut(b);bmkSync()}
 const BMK_FIELDS=['entity_id','created_at','updated_at','deleted_at'];
-async function bmkSync(){if(bmkSyncing||!navigator.onLine||!notesOn()||!(ME&&ME.status==='member'))return;bmkSyncing=true;let changed=false;
+async function bmkSync(){if(bmkSyncing||!navigator.onLine||!notesOn()||!hasHome())return;bmkSyncing=true;let changed=false;
   try{const t=await token();if(!t)return;const hd={apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'};
     const send=[...BMK.values()].filter(b=>b.dirty);
     if(send.length){const r=await fetch(`${SB_URL}/rest/v1/bookmarks?on_conflict=user_id,entity_id`,{method:'POST',headers:{...hd,Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(send.map(b=>({user_id:nUid(),...Object.fromEntries(BMK_FIELDS.map(k=>[k,b[k]??null]))})))});
@@ -2092,15 +2221,24 @@ render();
    sandbox.dbb-2k3.pages.dev, one-off deployment links, local testing) uses the sandbox copy (Supabase project dbb-sandbox). */
 const SB_URL=IS_SANDBOX?'https://kttiojuuynaznqrcwbyy.supabase.co':'https://mntfwjwjcfdanxfpipgm.supabase.co',
   SB_KEY=IS_SANDBOX?'sb_publishable_x3NTVTSCTWkt3aaYtsncwA__-Xd-tt2':'sb_publishable_XfrmGdoOfFhWgK0ybagpdA_MxfVZauP';
-async function fetchAll(table,cols,order='id'){const out=[];for(let from=0;;from+=1000){
-  const r=await fetch(`${SB_URL}/rest/v1/${table}?select=${cols}&order=${order}`,{headers:{apikey:SB_KEY,Range:`${from}-${from+999}`,'Range-Unit':'items'}});
+async function fetchAll(table,cols,order='id',tok){const out=[];for(let from=0;;from+=1000){
+  const r=await fetch(`${SB_URL}/rest/v1/${table}?select=${cols}&order=${order}`,{headers:{apikey:SB_KEY,...(tok?{Authorization:'Bearer '+tok}:{}),Range:`${from}-${from+999}`,'Range-Unit':'items'}});
   if(!r.ok)throw new Error(table+' '+r.status);const rows=await r.json();out.push(...rows);if(rows.length<1000)return out}}
 const within=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
 let SHOWN_SIG='',LOAD_ERR=null;
+/* 0.3.59: who a link is with is public (the map), but its role, note and source are for signed-in readers, members,
+   applicants and editors. Signed in, the links are read with the visitor's token and all columns; otherwise without
+   role, note and source. Signing in without a page load (reader confirm link, sandbox password) reloads them. Once
+   migration 20261205000002 is applied the database enforces it: anonymous visitors can't read those columns at all. */
+const LINK_PUB='id,from_id,to_id,cat,context_id,start_date,end_date,created_at,origin',LINK_ALL=LINK_PUB+',role,source,note';
+let LINKS_FULL=null,LASTDATA=null;
+async function fetchLinks(){const t=auth?await token().catch(()=>null):null;const ls=await fetchAll('links',t?LINK_ALL:LINK_PUB,'id',t);LINKS_FULL=!!t;return ls}
+async function reloadLinks(){if(!LASTDATA||!navigator.onLine)return;try{const ls=await fetchLinks(),{es,fs}=LASTDATA;
+  useData(es,ls,fs);SHOWN_SIG=sigOf(es,ls,fs);build();render();saveSnap(es,ls,fs)}catch(e){}}
 function sigOf(es,ls,fs){const j=JSON.stringify([es,ls,fs,STORIES,[...PROFILES.entries()]]);let h=0;for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0;return j.length+':'+h}
 function useData(es,ls,fs){FEAT=fs;
     db={};E=new Map(es.map(x=>[x.id,norm({id:x.id,name:x.name,type:x.type,sectors:x.sectors||[],level:x.level||'',country:x.country||'',note:x.note||'',origin:x.origin||'editorial',sectorNote:x.sector_note||'',mediaTags:x.media_tags||[],latestUrl:x.latest_url||'',latestTitle:x.latest_title||'',latestDate:x.latest_date||'',latestKind:x.latest_kind||'',logo:x.logo_path||'',about:x.about||'',website:x.website||'',linkedin:x.linkedin||'',instagram:x.instagram||'',otherSocial:x.other_social||'',contactEmail:x.contact_email||'',startDate:x.start_date||'',endDate:x.end_date||'',provisional:!!x.dates_provisional})]));
-    L=ls.map(l=>({id:l.id,from:l.from_id,to:l.to_id,role:l.role,cat:l.cat,context:l.context_id||'',start:l.start_date||'',end:l.end_date||'',source:l.source||'',note:l.note||'',created:l.created_at||'',origin:l.origin||'editorial'}));
+    L=ls.map(l=>({id:l.id,from:l.from_id,to:l.to_id,role:l.role||'',cat:l.cat,context:l.context_id||'',start:l.start_date||'',end:l.end_date||'',source:l.source||'',note:l.note||'',created:l.created_at||'',origin:l.origin||'editorial'}));
     loaded={e:true,l:true};fillScope();MAXY=Math.max(NOW,...L.map(l=>yr(l.start)).filter(v=>v!=null));syncWhen();yrEl.min=Math.max(YR_FLOOR,Math.min(NOW-1,...L.map(l=>yr(l.start)||NOW)))}
 /* 0.3.20: open straight from the saved copy when there is one, then refresh from the network in the background.
    The map is only rebuilt if the book changed. If the network fails, the saved copy stays, marked offline. */
@@ -2110,10 +2248,10 @@ async function start(){paintAcctEarly();
   let bookDone=false;const authP=(navigator.onLine?checkAuth():Promise.resolve()).catch(()=>{}).then(()=>{if(SHOWN_SIG&&!bookDone)render()});
   if(!SHOWN_SIG){const sn=await readSnap();if(sn){STORIES=sn.stories||[];PROFILES=new Map(sn.profiles||[]);useData(sn.es,sn.ls,sn.fs);OFFLINE_AT=sn.at;SHOWN_SIG=sigOf(sn.es,sn.ls,sn.fs);offBar(true);build();render()}}
   try{if(!navigator.onLine)throw new Error('offline');
-    const [es,ls,fs]=await within(Promise.all([fetchAll('entities','id,name,type,sectors,level,country,note,origin,sector_note,logo_path,about,website,linkedin,instagram,other_social,contact_email,start_date,end_date,dates_provisional,media_tags,latest_url,latest_title,latest_date,latest_kind'),fetchAll('links','id,from_id,to_id,role,cat,context_id,start_date,end_date,source,note,created_at,origin'),fetchAll('features','slot,position,entity_id,headline,link','slot,position').catch(()=>[])]),20000);
+    const [es,ls,fs]=await within(Promise.all([fetchAll('entities','id,name,type,sectors,level,country,note,origin,sector_note,logo_path,about,website,linkedin,instagram,other_social,contact_email,start_date,end_date,dates_provisional,media_tags,latest_url,latest_title,latest_date,latest_kind'),fetchLinks(),fetchAll('features','slot,position,entity_id,headline,link','slot,position').catch(()=>[])]),20000);
     await Promise.all([loadProfiles(),loadStories()]);OFFLINE_AT=null;
-    const sig=sigOf(es,ls,fs),changed=sig!==SHOWN_SIG;if(changed)useData(es,ls,fs);
-    bookDone=true;await authP;offBar();if(justConfirmed&&mode==='view'&&!sel)mode='account';else if(LAND_ORG&&E.has(LAND_ORG)){/* 0.3.57: an editor's invitation was just turned into a role: open the organisation */const o=LAND_ORG;LAND_ORG=null;reveal(o);sel=o;mode='view';msg='Welcome: you now manage '+E.get(o).name+'. You can edit its profile below.'}else if(freshSignin&&takeReturn()){}else if(freshSignin&&mode==='view'&&!sel&&!location.hash)mode=ME&&ME.status==='member'?'mine':!checkDone()?'account':mode;freshSignin=false;
+    const sig=sigOf(es,ls,fs),changed=sig!==SHOWN_SIG;if(changed)useData(es,ls,fs);LASTDATA={es,fs};
+    bookDone=true;await authP;offBar();if(justConfirmed&&mode==='view'&&!sel)mode='account';else if(LAND_ORG&&E.has(LAND_ORG)){/* 0.3.57: an editor's invitation was just turned into a role: open the organisation */const o=LAND_ORG;LAND_ORG=null;reveal(o);sel=o;mode='view';msg='Welcome: you now manage '+E.get(o).name+'. You can edit its profile below.'}else if(freshSignin&&takeReturn()){}else if(freshSignin&&mode==='view'&&!sel&&!location.hash)mode=hasHome()?'mine':!checkDone()?'account':mode;freshSignin=false;
     const toApply=REF_LANDED&&!auth&&!ME;REF_LANDED=false;if(toApply){sel=null;editing=null;draft=null;msg='';mode='apply'}
     if(changed){SHOWN_SIG=sig;build()}render();if(toApply&&typeof showPanel==='function')showPanel();saveSnap(es,ls,fs)}
   catch(e){bookDone=true;LOAD_ERR=e;console.error('The book could not be refreshed:',e);if(SHOWN_SIG){offBar();return}db=null;loaded={e:true,l:true};$('#blank').hidden=false;$('#blank').firstElementChild.textContent='The book could not be loaded. Please try again in a moment.'}
@@ -2405,7 +2543,7 @@ panel.addEventListener('click',async e=>{const b=e.target.closest('[data-invcopy
    account page. */
 let MINE_PTS_ALL=false,MINE_OPEN=new Set();
 function goMine(){['umenu','menu'].forEach(i=>{const m=document.getElementById(i);if(m)m.hidden=true});closeUmenu();sel=null;editing=null;msg='';
-  if(!auth){saveReturn();mode='signin'}else mode=ME&&ME.status==='member'?'mine':'account';paint();render();showPanel();syncHash();if(mode==='mine')notesSync()}
+  if(!auth){saveReturn();mode='signin'}else mode=hasHome()?'mine':'account';paint();render();showPanel();syncHash();if(mode==='mine')notesSync()}
 document.addEventListener('click',e=>{const t=e.target;let b;
   if(t.closest('[data-tomine]')){e.preventDefault();return goMine()}
   if(b=t.closest('[data-mineopen]')){e.preventDefault();const k=b.dataset.mineopen;MINE_OPEN.has(k)?MINE_OPEN.delete(k):MINE_OPEN.add(k);return render()}
@@ -2482,17 +2620,18 @@ function paidPoll(){if(!PAID_BACK||PAID_POLL||!uid)return;let n=0;
     const done=ME&&ME.tier==='paid'&&(PAID_BACK!=='founding'||isFounding());
     if(done||n>=30){clearInterval(PAID_POLL);if(done)msg=PAID_BACK==='founding'?'Welcome, Founding member. Your paid features are on.':'Your membership is active. Your paid features are on.';else msg='Your payment is still being confirmed. Refresh this page in a minute.';PAID_BACK='';}
     if(mode==='mine')render()},2000)}
-function listMine(){if(!auth||!ME||ME.status!=='member'){mode=auth?'account':'signin';return render()}
-  paidPoll();
-  loadMyPoints();const P=MYPOINTS&&MYPOINTS!=='loading'?MYPOINTS:null,ok=P&&!P.failed,e=ME.entity_id&&E.get(ME.entity_id);
+function listMine(){if(!auth||!hasHome()){mode=auth?'account':'signin';return render()}
+  if(!isReaderOnly())paidPoll();
+  /* 0.3.59: readers get the same home without the member parts (profile, organisations, points, invites) */
+  const RD=isReaderOnly();if(!RD)loadMyPoints();const P=!RD&&MYPOINTS&&MYPOINTS!=='loading'?MYPOINTS:null,ok=P&&!P.failed,e=!RD&&ME.entity_id&&E.get(ME.entity_id);
   const later=navigator.onLine?'Loading…':'Available when you’re back online.';
-  loadBill();const status=[canEdit?(IS_OWNER?'Owner and editor':'Editor'):'',isFounding()?'Founding member':ME.tier==='paid'?'Paid member':'Member'].filter(Boolean).join(' · ');
-  const done=CHECK.filter(([k])=>ticked(k)).length;
-  const head=`<div class="mhead">${avatar(ME.photo_path,ME.name,'big')}<div class="mcol"><h2>${esc(ME.name)}</h2>
+  if(!RD)loadBill();const status=RD?'Reader':[canEdit?(IS_OWNER?'Owner and editor':'Editor'):'',isFounding()?'Founding member':ME.tier==='paid'?'Paid member':'Member'].filter(Boolean).join(' · ');
+  const done=RD?0:CHECK.filter(([k])=>ticked(k)).length;
+  const head=RD?readerHead():`<div class="mhead">${avatar(ME.photo_path,ME.name,'big')}<div class="mcol"><h2>${esc(ME.name)}</h2>
     <p class="note">${esc(status)}, since ${esc(fmtDate(ME.accepted_at))}${ok?` · <strong>${Number(P.balance).toLocaleString('en-GB')}</strong> points`:''}</p>
     ${checkDone()?'':`<div class="mprog"><span class="bar"><i style="width:${Math.round(done/CHECK.length*100)}%"></i></span><span>Profile ${done} of ${CHECK.length} done</span><button type="button" class="linky" data-account="1">Finish your profile</button></div>`}
     <div class="acts">${canEdit?'<button type="button" class="btn go" data-dashboard="1">Editor dashboard</button>':''}<button type="button" class="btn" data-account="1">Edit your profile</button>${e?'<button type="button" class="btn" data-seeme="1">See yourself on the map</button>':''}</div></div></div>`;
-  const tiles=[membershipTile()];
+  const tiles=RD?[]:[membershipTile()];
   if(notesOn()){const all=notesLive(),wait=notesWaiting();
     const acts=all.filter(n=>n.is_action&&!n.done_at).sort((a,b)=>isOverdue(b)-isOverdue(a)||(a.due_date||'9999').localeCompare(b.due_date||'9999')||(b.updated_at||'').localeCompare(a.updated_at||''));
     const recent=all.filter(n=>!n.is_action).sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||''));
@@ -2507,19 +2646,19 @@ function listMine(){if(!auth||!ME||ME.status!=='member'){mode=auth?'account':'si
       ${recent.length?`<ul class="rel">${(MINE_OPEN.has('notes')?recent:recent.slice(0,3)).map(n=>noteItem(n,true)).join('')}</ul>`:'<p class="note">No notes yet. Use + Note at the bottom right, on any page: a note made on an entry shows there, for you only.</p>'}
       ${recent.length>3?`<div class="acts"><button type="button" class="btn" data-mineopen="notes">${MINE_OPEN.has('notes')?'Show fewer':'Show all '+recent.length}</button></div>`:''}</section>`)}
   /* D, 2 Dec 2026: points kept small for now: balance and one line, history on request */
-  tiles.push(`<section class="dt" id="points" data-nav="Points"><h3>Points <span class="cnt">${ok?Number(P.balance).toLocaleString('en-GB'):''}</span></h3>
+  if(!RD)tiles.push(`<section class="dt" id="points" data-nav="Points"><h3>Points <span class="cnt">${ok?Number(P.balance).toLocaleString('en-GB'):''}</span></h3>
     ${!P?`<p class="note">${later}</p>`:P.failed?'<p class="note">Points could not be loaded just now.</p>':`
       ${MINE_PTS_ALL?`${ptsHistory(P.history,20)}<p class="note ptterms">Points have no cash value, can’t be transferred, and how they’re earned and used may change.</p>`:''}
       <div class="acts"><button type="button" class="btn" data-minepts="1">${MINE_PTS_ALL?'Hide history':'Show history'}</button>${!ME.photo_path&&ptRule('profile_photo')?`<span class="note">Add a profile photo for ${ptRule('profile_photo').points} points.</span>`:''}</div>`}</section>`);
-  tiles.push(navigator.onLine||(MYINVITE&&MYINVITE!=='loading')?inviteSection().replace('<section class="psec">','<section class="dt" id="mine-invite" data-nav="Invite">'):`<section class="dt" id="mine-invite" data-nav="Invite"><h3>Invite people</h3><p class="note">${later}</p></section>`);
+  if(!RD)tiles.push(navigator.onLine||(MYINVITE&&MYINVITE!=='loading')?inviteSection().replace('<section class="psec">','<section class="dt" id="mine-invite" data-nav="Invite">'):`<section class="dt" id="mine-invite" data-nav="Invite"><h3>Invite people</h3><p class="note">${later}</p></section>`);
   /* D, 2 Dec 2026: this is home for signed-in members, so it also carries the overview's In the news and Coming up (same
      functions as the overview; Featured left out, it's for new visitors: D, 2 Dec 2026). Desktop: those on the left, the member's own tiles on the right. Phones: one
      column, Actions due first, then the book's cards, then the rest. The main nav already has News and Calendar, so
      the section nav leaves them out. */
   /* D, 2 Dec 2026: its own nav, since the tiles stack on phones; stays at the top of the panel while scrolling */
   const nav=tiles.map(t=>/id="([^"]+)" data-nav="([^"]+)"/.exec(t)).filter(Boolean).map(m=>`<button type="button" class="mchip" data-minego="${m[1]}">${esc(m[2])}</button>`).join('');
-  panel.innerHTML=`<div class="mtop">${head}${mineOrgPanel()}</div><nav class="mchips minenav" aria-label="Dashboard sections">${nav}</nav>${msg?`<div class="msg">${esc(msg)}</div>`:''}<div class="mlay"><div class="mbook">${inTheNews()}${comingUp()}</div><div class="dgrid mmine">${tiles.join('')}</div></div>
-    <div class="acts"><button type="button" class="btn" data-account="1">Your profile</button><button type="button" class="btn" data-signout="1">Sign out</button><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
+  panel.innerHTML=`<div class="mtop">${head}${RD?'':mineOrgPanel()}</div><nav class="mchips minenav" aria-label="Dashboard sections">${nav}</nav>${msg?`<div class="msg">${esc(msg)}</div>`:''}<div class="mlay"><div class="mbook">${inTheNews()}${comingUp()}</div><div class="dgrid mmine">${tiles.join('')}</div></div>
+    <div class="acts">${RD?'<button type="button" class="btn" data-readeracct="1">Your reader account</button>':'<button type="button" class="btn" data-account="1">Your profile</button>'}<button type="button" class="btn" data-signout="1">Sign out</button><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
 
 /* ---------- editor dashboard (0.3.23) ---------- */
 /* One page for editors at #dashboard: every queue and check as a tile showing its latest 5, with a way to see the rest,
@@ -2598,6 +2737,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'0.3.59',d:'2026-12-05',t:'Join as a reader',i:['Join now offers a choice. Readers join free with just a name and email, and are in as soon as they confirm: they see the full job ads and keep bookmarks and private notes, but aren’t listed on the map.','Members apply as before and are listed in the book. Paid membership shows as coming soon.','If a reader clicks Apply now on a job ad, the hirer sees their name marked as a reader. Readers can apply to be listed at any time.','Visitors who aren’t signed in see the map and, on each entry, its title, bio and how many links it has in each category. Who the links are with, the roles, notes and sources are for readers and members.']},
  {v:'0.3.58',d:'2026-12-02',x:1,t:'Editor dashboard on your Dashboard',i:['Editors have an Editor dashboard button at the top of their Dashboard, so it’s one tap away on phones now that the Dashboard is home.']},
  {v:'0.3.57',d:'2026-12-02',x:1,t:'Editors: invite to manage',i:['Editors can make someone a manager or owner of an organisation by email, from Invite to manage on the Editor dashboard or the organisation’s people page. A member gets the role at once; anyone else is invited to apply and gets it, with nothing to claim, once their application is accepted. They land on the organisation when they first sign in.']},
  {v:'0.3.56',d:'2026-12-02',t:'Invite anyone to help manage your organisation',i:['Owners can now invite anyone to help manage their organisation’s profile, not just members. Someone who isn’t a member yet gets an email asking them to apply; once their application is accepted, the invitation is waiting on their Dashboard. It lasts 7 days, and you can see and cancel it under Invited.']},
