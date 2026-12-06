@@ -2451,11 +2451,11 @@ function billLabel(b){if(!b||!b.plan)return'';const d=b.current_period_end?fmtDa
   return'';}
 function membershipTile(){const b=BILL&&BILL!=='loading'&&!BILL.failed?BILL:null,paid=ME.tier==='paid';
   let body='';
-  if(PAID_BACK&&!paid)body=`<p class="note"><strong>Thank you.</strong> Stripe has your payment; switching on your paid features… This takes a few seconds.</p>`;
+  if(PAID_BACK&&!(paid&&(PAID_BACK!=='founding'||isFounding())))body=`<p class="note"><strong>Thank you.</strong> Stripe has your payment; switching on your paid features… This takes a few seconds.</p>`;
   else if(isFounding())body=`<p class="note"><strong>Founding member.</strong> Paid once, no renewals. Thank you for backing The Dark Blue Book from the start.</p>`;
   else if(yearlyOn(b))body=`<p class="note"><strong>Member, yearly.</strong> ${esc(billLabel(b))}.</p>
-      <div class="acts"><button type="button" class="btn" data-billportal="1">Manage subscription</button><button type="button" class="btn" data-buy="founding">Become a Founding member (USD 199 once)</button></div>
-      <p class="note">Becoming a Founding member ends your yearly subscription straight away.</p>`;
+      <div class="acts"><button type="button" class="btn" data-billportal="1">Manage subscription</button><button type="button" class="btn" data-buy="founding">Become a Founding member (USD 149.01)</button></div>
+      <p class="note">Founding is USD 199 once; the USD 49.99 you’ve paid counts towards it, so you pay USD 149.01. Your yearly subscription then ends: no more renewals.</p>`;
   else{const comp=paid&&ME.comp;
     body=`${comp?'<p class="note">Your paid features were switched on by an editor.</p>':''}
       ${b&&b.status==='refunded'?'<p class="note">Your Founding payment was refunded.</p>':''}${b&&b.plan==='yearly'&&b.status==='canceled'?'<p class="note">Your yearly membership has ended.</p>':''}
@@ -2477,8 +2477,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-buy],[data
 /* after Stripe: check every 2 seconds for up to a minute until the webhook has switched paid on */
 let PAID_POLL=0;
 function paidPoll(){if(!PAID_BACK||PAID_POLL||!uid)return;let n=0;
-  PAID_POLL=setInterval(async()=>{n++;await loadMe();BILL=null;loadBill(true);
-    if((ME&&ME.tier==='paid')||n>=30){clearInterval(PAID_POLL);if(ME&&ME.tier==='paid')msg=PAID_BACK==='founding'?'Welcome, Founding member. Your paid features are on.':'Your membership is active. Your paid features are on.';else msg='Your payment is still being confirmed. Refresh this page in a minute.';PAID_BACK='';}
+  PAID_POLL=setInterval(async()=>{n++;await loadMe();try{BILL=(await apiGet('billing?select=*&user_id=eq.'+uid))[0]||{}}catch(e){}
+    /* a yearly member upgrading is already paid, so for Founding wait for the Founding payment itself */
+    const done=ME&&ME.tier==='paid'&&(PAID_BACK!=='founding'||isFounding());
+    if(done||n>=30){clearInterval(PAID_POLL);if(done)msg=PAID_BACK==='founding'?'Welcome, Founding member. Your paid features are on.':'Your membership is active. Your paid features are on.';else msg='Your payment is still being confirmed. Refresh this page in a minute.';PAID_BACK='';}
     if(mode==='mine')render()},2000)}
 function listMine(){if(!auth||!ME||ME.status!=='member'){mode=auth?'account':'signin';return render()}
   paidPoll();

@@ -19,6 +19,9 @@ const SANDBOX = URL_.includes("kttiojuuynaznqrcwbyy");
 const PRICES: Record<string, string> = {
   yearly: Deno.env.get("STRIPE_PRICE_YEARLY") || (SANDBOX ? "price_1UjGSs9VLFa69uLRLiuYH11P" : "price_1UjGQT9VLFa69uLR1yrz0RrV"),
   founding: Deno.env.get("STRIPE_PRICE_FOUNDING") || (SANDBOX ? "price_1UjGSt9VLFa69uLR3vTxgnGQ" : "price_1UjGQU9VLFa69uLRB37AH6Jz"),
+  // D, 6 Dec 2026: a yearly member upgrading to Founding pays USD 149.01 (199 less the 49.99 already paid); the
+  // webhook ends the yearly subscription once Founding is paid, so everyone pays 199 in total
+  founding_upgrade: Deno.env.get("STRIPE_PRICE_FOUNDING_UPGRADE") || (SANDBOX ? "price_1UjZtK9VLFa69uLRGZoIWVGO" : "price_1UjZtL9VLFa69uLRaHQdWNcv"),
 };
 const STRIPE_VERSION = "2025-03-31.basil";
 
@@ -95,10 +98,12 @@ Deno.serve(async (req) => {
     return reply(409, { error: "already_yearly" });
   }
 
-  const meta = { user_id: uid, plan };
+  const upgrade = plan === "founding" && bill?.plan === "yearly" && ["active", "trialing", "past_due"].includes(bill.status);
+  const meta: Record<string, string> = { user_id: uid, plan };
+  if (upgrade) meta.upgrade = "from_yearly";
   const params: Record<string, unknown> = {
     mode: plan === "yearly" ? "subscription" : "payment",
-    "line_items": [{ price: PRICES[plan], quantity: 1 }],
+    "line_items": [{ price: upgrade ? PRICES.founding_upgrade : PRICES[plan], quantity: 1 }],
     managed_payments: { enabled: true },
     client_reference_id: uid,
     metadata: meta,
