@@ -2621,7 +2621,7 @@ function membershipTile(){const b=BILL&&BILL!=='loading'&&!BILL.failed?BILL:null
       ${b&&b.status==='refunded'?'<p class="note">Your Founding payment was refunded.</p>':''}${b&&b.plan==='yearly'&&b.status==='canceled'?'<p class="note">Your yearly membership has ended.</p>':''}
       <ul class="rel plans">
         <li><div class="rl"><strong>Membership</strong> <span class="role">USD 49.99 a year</span></div><div class="note">Renews each year; cancel at any time.</div><div class="acts"><button type="button" class="btn go" data-buy="yearly">Join yearly</button></div></li>
-        <li><div class="rl"><strong>Founding member</strong> <span class="role">USD 199, paid once</span></div><div class="note">No renewals. Only until The Dark Blue Book opens publicly.</div><div class="acts"><button type="button" class="btn go" data-buy="founding">Become a Founding member</button></div></li>
+        <li><div class="rl"><strong>Founding member</strong> <span class="role">USD 199, paid once</span></div><div class="note">Support The Dark Blue Book. One-off payment, membership for life.</div><div class="acts"><button type="button" class="btn go" data-buy="founding">Become a Founding member</button></div></li>
       </ul>
       <p class="note">Payment is taken by Stripe, which adds any VAT or sales tax for your country and sends your receipt.${IS_SANDBOX?' <strong>Sandbox: test mode, use card 4242 4242 4242 4242.</strong>':''}</p>`}
   return`<section class="dt${paid?'':' has'}" id="mine-membership" data-nav="Membership"><h3>Membership</h3>${body}</section>`}

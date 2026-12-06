@@ -6,6 +6,7 @@ Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-i
 
 - Editor dashboard: New reader sign-ups card, next to Applications waiting (D, 6 Dec 2026). Reads `readers` (editors read all rows under its existing policy), newest first, up to 500: name, reader or not confirmed yet, news tick, email, sign-up date. The count is sign-ups in the last 7 days; the footer gives readers in all and how many want news. No database change.
 - Dashboard Membership offers: name and price, description and button now stack, instead of the button squeezing into a narrow second column on desktop (D, 6 Dec 2026).
+- Founding offer on the Dashboard now reads "Support The Dark Blue Book. One-off payment, membership for life." (D, 6 Dec 2026), replacing "No renewals. Only until The Dark Blue Book opens publicly."
 
 ## 0.5.1 (6 December 2026)
 
