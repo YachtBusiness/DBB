@@ -2,6 +2,10 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.5.2 (6 December 2026)
+
+- Editor dashboard: New reader sign-ups card, next to Applications waiting (D, 6 Dec 2026). Reads `readers` (editors read all rows under its existing policy), newest first, up to 500: name, reader or not confirmed yet, news tick, email, sign-up date. The count is sign-ups in the last 7 days; the footer gives readers in all and how many want news. No database change.
+
 ## 0.5.1 (6 December 2026)
 
 Contact details for paid members (D, 6 Dec 2026), 0.4's first paid feature.

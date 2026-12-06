@@ -330,7 +330,7 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 <noscript><p style="padding:12px 20px;margin:0;background:#fff3cd;color:#12264d">The map needs JavaScript. You can still read the <a href="/news">yacht racing news</a> or the <a href="/privacy">privacy notice</a>.</p></noscript>
 <div class="offbar" id="offbar" hidden role="status"></div>
 <header class="top">
-  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.5.1</a></span></div>
+  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.5.2</a></span></div>
   <nav class="topnav" aria-label="Sections"><button type="button" data-cal="1">Calendar</button><button type="button" data-allnews="1">News</button><button type="button" data-jobs="1">Jobs</button><button type="button" data-media="1">Media</button><button type="button" data-dashboard="1" hidden>Editor dashboard</button></nav>
   <div class="join"><button type="button" class="apply" data-join="1">Join</button><button type="button" class="acct" data-acct="1" aria-haspopup="true" aria-expanded="false">Sign in</button><span class="offlab" id="offlab" hidden>Offline</span>
     <nav class="menu umenu" id="umenu" hidden aria-label="Your account"><small class="uwho" id="uwho"></small><button type="button" class="acct" data-upoints="1" hidden>Dashboard <span class="n"></span></button><button type="button" class="acct" data-uprofile="1">Your profile</button><button type="button" class="acct" data-usignout="1">Sign out</button></nav></div>
@@ -2698,6 +2698,8 @@ async function openDashboard(){mode='dashboard';sel=null;editing=null;msg='';DAS
     api('POST','rpc/points_recent',{p_limit:50}).catch(()=>[]),
     apiGet('points_rules?select=key,points,label,active&order=key').catch(()=>[])]);
   const jobsNew=await rpc('jobs_full',{}).catch(()=>[]);
+  /* 0.5.2 (D, 6 Dec 2026): reader sign-ups, newest first (editors can read the readers table) */
+  const readers=await get('readers?select=name,email,status,news_ok,signed_up_at,confirmed_at&order=signed_up_at.desc&limit=500',[]);
   pendingApps=apps.length;pendingClaims=claims.length;openReports=reps.length;
   // housekeeping, from the book already loaded
   /* not on the map: entries that can't be reached from The Dark Blue Book through real links. "Listed in" placeholders
@@ -2708,7 +2710,7 @@ async function openDashboard(){mode='dashboard';sel=null;editing=null;msg='';DAS
   const onMap=new Set(['darkbluebook']),q=['darkbluebook'];while(q.length)for(const n of adj.get(q.pop())||[])if(!onMap.has(n)){onMap.add(n);q.push(n)}
   const hasPerson=new Set();L.forEach(l=>{const a=E.get(l.from),b=E.get(l.to);if(a&&b){if(a.type==='person')hasPerson.add(b.id);if(b.type==='person')hasPerson.add(a.id)}});
   const ents=[...E.values()].sort((a,b)=>a.name.localeCompare(b.name));
-  DASH={apps,claims,reps,usage,searches,ptsRecent:ptsRecent||[],ptRules:ptRules||[],jobs:jobsNew||[],
+  DASH={readers,apps,claims,reps,usage,searches,ptsRecent:ptsRecent||[],ptRules:ptRules||[],jobs:jobsNew||[],
     noLinks:ents.filter(e=>!onMap.has(e.id)&&e.id!=='media'),
     noPeople:ents.filter(e=>['team','club','org','event'].includes(e.type)&&!hasPerson.has(e.id)),
     member:ents.filter(e=>e.origin==='member')};
@@ -2730,8 +2732,13 @@ function listDashboard(){
       li('<strong>Egress (data sent to visitors)</strong>','<span>Limit 5 GB a month. Not visible from here yet: check the Supabase dashboard, under Usage.</span>'),
       li('<strong>The book</strong>',`<span>${u.entries.toLocaleString('en-GB')} entries</span><span>${u.links.toLocaleString('en-GB')} links</span><span>${u.stories} stories</span><span>${u.storage_files} files</span><span>${u.users} sign-in accounts</span>`)]:[];
   const S=D.searches||{picked:[],missed:[]};
+  const R=D.readers||[],wk=Date.now()-7*864e5,rOk=R.filter(r=>r.status==='reader');
+  const readersTile=tile('readers','New reader sign-ups',R.filter(r=>new Date(r.signed_up_at)>wk).length,
+    R.map(r=>li(`<strong>${esc(r.name||'(no name)')}</strong> <span class="role">${r.status==='reader'?'reader':'not confirmed yet'}</span>${r.news_ok?' <span class="role">news</span>':''}`,`<span>${esc(r.email||'')}</span><span>signed up ${day(r.signed_up_at)}</span>`)),
+    `<span class="note">${rOk.length} ${rOk.length===1?'reader':'readers'} in all, ${rOk.filter(r=>r.news_ok).length} want news. The count is sign-ups in the last 7 days; unconfirmed ones are deleted after 7 days.</span>`,'No reader sign-ups yet.');
   const tiles=[
     tile('apps','Applications waiting',D.apps.length,D.apps.map(a=>li(`<strong>${esc(a.name||'(no name)')}</strong>`,`<span>applied ${day(a.applied_at)}</span>`)),'<button type="button" class="btn" data-apps="1">Open applications</button>','No applications waiting.'),
+    readersTile,
     tile('claims','Claims waiting',D.claims.length,D.claims.map(c=>li(`${ent(c.entity_id)}`,`<span>${esc((c.members&&c.members.name)||'member')}</span><span>${day(c.created_at)}</span>`)),'<button type="button" class="btn" data-claims="1">Open claims</button>','No claims waiting.'),
     tile('reps','Open reports and feedback',D.reps.length,D.reps.map(r=>li(`${r.entity_id?ent(r.entity_id)+' ':''}<span class="role">${esc(r.kind==='feedback'?'feedback':'error report')}</span>`,`<span>${esc((r.message||'').slice(0,90))}${(r.message||'').length>90?'…':''}</span><span>${day(r.created_at)}</span>`)),'<button type="button" class="btn" data-reports="1">Open reports</button>','No open reports.'),
     `<section class="dt dt-use${warn.length?' warn':''}"><h3>Supabase usage <span class="cnt">Free plan</span></h3>${u?`<ul class="rel">${usageRows.join('')}</ul><p class="note">As of ${new Date(u.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}. Warnings from 80% of a limit.</p>`:'<p class="note">Usage could not be loaded.</p>'}</section>`,
@@ -2757,6 +2764,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'0.5.2',d:'2026-12-06',x:1,t:'Reader sign-ups for editors',i:['The Editor dashboard has a New reader sign-ups card: newest first, with name, email, whether they’ve confirmed and whether they want news, plus how many readers there are in all.']},
  {v:'0.5.1',d:'2026-12-06',x:1,t:'Contact details for paid members',i:['Paid members now see other members’ contact email and WhatsApp or mobile on their profiles, where the member has chosen to share them with paid members. WhatsApp numbers open a chat.','Your own contact details are set in Edit your profile; each one is shown only if you tick it, and only to paid members.']},
  {v:'0.5.0',d:'2026-12-06',x:1,t:'Paid membership opens',i:['Members can now pay: USD 49.99 a year, or become a Founding member for USD 199, paid once with no renewals. Founding is only open until The Dark Blue Book opens publicly.','Choose on your Dashboard, under Membership. Payment is taken by Stripe, which adds any VAT or sales tax for your country and sends your receipt; card details never reach The Dark Blue Book.','Yearly members can manage or cancel their subscription from the Dashboard, and can become Founding members for USD 149.01: the USD 49.99 already paid counts towards it.','Founding members get a Founding member badge on their profile.']},
  {v:'0.3.59',d:'2026-12-05',t:'Join as a reader',i:['Join now offers a choice. Readers join free with just a name and email, and are in as soon as they confirm: they see the full job ads and keep bookmarks and private notes, but aren’t listed on the map.','Members apply as before and are listed in the book. Paid membership shows as coming soon.','If a reader clicks Apply now on a job ad, the hirer sees their name marked as a reader. Readers can apply to be listed at any time.','Visitors who aren’t signed in see the map and, on each entry, its title, bio and how many links it has in each category. Who the links are with, the roles, notes and sources are for readers and members.']},
