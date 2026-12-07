@@ -2,6 +2,11 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.5.6 (7 December 2026)
+
+- Signed-in visitors no longer see the signed-out view while the account check runs (D, 7 Dec 2026). With a saved copy of the book, the first render happened before `checkAuth()` answered (two network round trips), and `checkAuth()`/`loadMe()` also cleared `canEdit` and `ME` before fetching. Now: after each check the visitor's own member or reader record and editor flag are kept in localStorage (`dbb-me`, only if the token's user matches), restored at the start of `start()` before the first render, refreshed by the check, and removed on sign-out (`saveAuth(null)`) or when the session is invalid. `checkAuth()` and `loadMe()` keep the current values until the answers arrive. No database change.
+- Privacy notice: Signing in, and your browser now says the browser keeps the visitor's own record while signed in.
+
 ## 0.5.5 (7 December 2026)
 
 Event attendance (D, 7 Dec 2026). Spec: claude.ai project doc `claude/event-attendance.md`. Built and tested on the sandbox; migration applied to live before preview (additive).

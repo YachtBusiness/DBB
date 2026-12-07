@@ -339,12 +339,12 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 <noscript><p style="padding:12px 20px;margin:0;background:#fff3cd;color:#12264d">The map needs JavaScript. You can still read the <a href="/news">yacht racing news</a> or the <a href="/privacy">privacy notice</a>.</p></noscript>
 <div class="offbar" id="offbar" hidden role="status"></div>
 <header class="top">
-  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.5.5</a></span></div>
+  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span>The who's who of yacht racing <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.5.6</a></span></div>
   <nav class="topnav" aria-label="Sections"><button type="button" data-tomine="1" data-navhome="1" hidden>Dashboard</button><button type="button" data-cal="1">Calendar</button><button type="button" data-allnews="1">News</button><button type="button" data-jobs="1">Jobs</button><button type="button" data-media="1">Media</button><button type="button" data-dashboard="1" hidden>Editor dashboard</button></nav>
   <div class="join"><button type="button" class="apply" data-join="1">Join</button><button type="button" class="acct" data-acct="1" aria-haspopup="true" aria-expanded="false">Sign in</button><span class="offlab" id="offlab" hidden>Offline</span>
     <nav class="menu umenu" id="umenu" hidden aria-label="Your account"><small class="uwho" id="uwho"></small><button type="button" class="acct" data-upoints="1" hidden>Dashboard <span class="n"></span></button><button type="button" class="acct" data-uprofile="1">Your profile</button><button type="button" class="acct" data-umyacct="1">Account</button><button type="button" class="acct" data-usignout="1">Sign out</button></nav></div>
   <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-  <nav class="menu" id="menu" hidden aria-label="Menu"><button type="button" class="acct mo" data-tomine="1" data-navhome="1" hidden>Dashboard</button><button type="button" class="acct mo" data-cal="1">Calendar</button><button type="button" class="acct mo" data-allnews="1">News</button><button type="button" class="acct mo" data-jobs="1">Jobs</button><button type="button" class="acct mo" data-media="1">Media</button><button type="button" class="acct mo" data-dashboard="1" hidden>Editor dashboard</button><button type="button" class="acct" id="installBtn" hidden>Install app</button><details class="sub"><summary>Contact us</summary><a href="https://wa.me/61439790410" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.linkedin.com/groups/2023604/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.facebook.com/darkbluebook" target="_blank" rel="noopener">Facebook</a><a href="mailto:editor@darkbluebook.com">Email</a></details><div class="mfoot"><div class="mlinks"><button type="button" data-updates="1">What’s new</button><button type="button" data-fb="1">Send feedback</button><a href="privacy.html">Privacy</a></div><small>© The Dark Blue Book · <a href="#update" data-updates="1" class="mver">v0.5.5</a></small></div></nav>
+  <nav class="menu" id="menu" hidden aria-label="Menu"><button type="button" class="acct mo" data-tomine="1" data-navhome="1" hidden>Dashboard</button><button type="button" class="acct mo" data-cal="1">Calendar</button><button type="button" class="acct mo" data-allnews="1">News</button><button type="button" class="acct mo" data-jobs="1">Jobs</button><button type="button" class="acct mo" data-media="1">Media</button><button type="button" class="acct mo" data-dashboard="1" hidden>Editor dashboard</button><button type="button" class="acct" id="installBtn" hidden>Install app</button><details class="sub"><summary>Contact us</summary><a href="https://wa.me/61439790410" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.linkedin.com/groups/2023604/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.facebook.com/darkbluebook" target="_blank" rel="noopener">Facebook</a><a href="mailto:editor@darkbluebook.com">Email</a></details><div class="mfoot"><div class="mlinks"><button type="button" data-updates="1">What’s new</button><button type="button" data-fb="1">Send feedback</button><a href="privacy.html">Privacy</a></div><small>© The Dark Blue Book · <a href="#update" data-updates="1" class="mver">v0.5.6</a></small></div></nav>
   <button type="button" class="filters-btn" id="filtersBtn" aria-expanded="false" aria-controls="filters">Filters</button>
   <div class="filters" id="filters">
   <div class="lens" role="group" aria-label="What to show">
@@ -721,11 +721,20 @@ async function remove(kind){try{const id=encodeURIComponent(editing);
   mode='view';editing=null;msg='';await reload();syncHash()}catch(e){fail(e)}}
 
 /* ---------- sign-in (Supabase Auth, magic link) ---------- */
+const ME_KEY='dbb-me'; /* see saveMeCache */
 const AUTH_KEY='dbb-auth';let auth=null,who='',freshSignin=false;
 try{auth=JSON.parse(localStorage.getItem(AUTH_KEY)||'null')}catch(e){}
-function saveAuth(a){auth=a;try{if(a)localStorage.setItem(AUTH_KEY,JSON.stringify(a));else{localStorage.removeItem(AUTH_KEY);localStorage.removeItem(NAME_KEY)}}catch(e){}}
+function saveAuth(a){auth=a;try{if(a)localStorage.setItem(AUTH_KEY,JSON.stringify(a));else{localStorage.removeItem(AUTH_KEY);localStorage.removeItem(NAME_KEY);localStorage.removeItem(ME_KEY)}}catch(e){}}
 /* 0.3.44: the account button's name is kept on the device, so a returning member sees it before the network answers */
-const NAME_KEY='dbb-name';const cachedName=()=>{try{return localStorage.getItem(NAME_KEY)||''}catch(e){return''}};
+const NAME_KEY='dbb-name';
+/* D, 7 Dec 2026: signed-in visitors saw the signed-out page until the account check answered. Who you are (your member or
+   reader record, and whether you're an editor) is kept on this device after each check, and restored at once on the next
+   visit, so the first view is already yours; the check then refreshes it. Your own record only, cleared on sign-out. */
+function saveMeCache(){try{if(auth&&uid&&(ME||READER))localStorage.setItem(ME_KEY,JSON.stringify({uid,who,canEdit,ME,READER}));else localStorage.removeItem(ME_KEY)}catch(e){}}
+function restoreMeCache(){if(!auth||!auth.access_token)return;try{const c=JSON.parse(localStorage.getItem(ME_KEY)||'null');if(!c)return;
+  let sub='';try{sub=JSON.parse(atob(auth.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub||''}catch(e){}
+  if(!sub||c.uid!==sub){localStorage.removeItem(ME_KEY);return}uid=c.uid;who=c.who||'';canEdit=!!c.canEdit;ME=c.ME||null;READER=c.READER||null}catch(e){}}
+const cachedName=()=>{try{return localStorage.getItem(NAME_KEY)||''}catch(e){return''}};
 /* paint the top bar from what's on the device alone, before anything loads */
 function paintAcctEarly(){document.querySelectorAll('[data-acct]').forEach(b=>{b.textContent=auth?(cachedName()||'Account'):'Sign in';b.title=auth?'Your account':'Sign in'});if(auth)document.querySelectorAll('[data-join]').forEach(b=>b.hidden=true)}
 (function takeHash(){const h=location.hash.slice(1);if(!/(^|&)(access_token|error_description)=/.test(h))return;
@@ -745,15 +754,15 @@ async function api(method,path,body){if(!navigator.onLine)throw new Error(OFFLIN
   const r=await fetch(`${SB_URL}/rest/v1/${path}`,{method,headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'return=representation'},body:body?JSON.stringify(body):undefined});
   const txt=await r.text();if(!r.ok)throw new Error(r.status+' '+txt);const rows=txt?JSON.parse(txt):[];
   if(method!=='DELETE'&&Array.isArray(rows)&&!rows.length)throw new Error('403 row-level security: nothing was saved');return rows}
-async function checkAuth(){canEdit=false;who='';const t=await token().catch(()=>null);
+async function checkAuth(){const t=await token().catch(()=>null);if(!t){canEdit=false;who=''}
   /* 0.3.44: who you are, whether you're an editor and your member record are fetched together, then everything that depends on them together */
   if(t){try{const hd={apikey:SB_KEY,Authorization:'Bearer '+t};let jw={};try{jw=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch(e){}
       uid=jw.sub||'';who=jw.email||'';
       const [u,ed]=await Promise.all([fetch(`${SB_URL}/auth/v1/user`,{headers:hd}),fetch(`${SB_URL}/rest/v1/editors?select=user_id`,{headers:hd}).then(async r=>r.ok&&(await r.json()).length>0).catch(()=>false),uid?loadMe():Promise.resolve()]);
-      if(!u.ok){saveAuth(null);uid='';who='';ME=null}else{const uj=await u.json();who=uj.email||who;if(uj.id&&uj.id!==uid){uid=uj.id;await loadMe()}
+      if(!u.ok){saveAuth(null);uid='';who='';ME=null;READER=null;canEdit=false}else{const uj=await u.json();who=uj.email||who;if(uj.id&&uj.id!==uid){uid=uj.id;await loadMe()}
         canEdit=ed;try{(ME&&ME.name)||(READER&&READER.name)?localStorage.setItem(NAME_KEY,firstName((ME&&ME.name)||READER.name)):localStorage.removeItem(NAME_KEY)}catch(e){}
         await Promise.all([canEdit?Promise.all([countReports(),countApps(),countClaims(),loadAudit()]):null,loadRoles(),takeEmailInvites().then(loadMyOrgs)])}}catch(e){}}
-  BILL=null;CONTACTS=null;
+  saveMeCache();BILL=null;CONTACTS=null;
   if(!auth){MYPOINTS=null;MYINVITE=null;MEMBER_POINTS.clear();ME=null;READER=null;EDITOR_ROLES=[];IS_OWNER=false;MYORGS={roles:[],claims:[],invites:[],missing:['member']};MEMBERS_BY_ENTITY=new Map()}
   document.querySelectorAll('[data-acct]').forEach(b=>{b.textContent=acctLabel();b.title=auth?'Your account':'Sign in'});
   document.querySelectorAll('[data-join]').forEach(b=>b.hidden=!!ME||!!READER||(canEdit&&!!auth));
@@ -1199,7 +1208,7 @@ function jobExtPage(){const c=JOBEXT,t=c.title?'“'+esc(c.title)+'”':'Your jo
   panel.innerHTML=`<div><h2>${T[0]}</h2>${T[1]?`<p class="note">${T[1]}</p>`:''}</div><div class="acts">${c.state==='working'?'':`<button type="button" class="btn" data-jobs="1">See all jobs</button><button type="button" class="btn" data-cancel="1">Back to the map</button>`}</div>`}
 
 /* ---------- account: applicant status, member welcome, sign out ---------- */
-async function loadMe(){ME=null;READER=null;JOBS={pub:null,full:null,at:0};JOBS_ORG.clear();if(!uid)return;
+async function loadMe(){JOBS={pub:null,full:null,at:0};JOBS_ORG.clear();if(!uid){ME=null;READER=null;return}
   /* 0.3.59: readers (no entry on the map) have their own row in readers */
   try{const [r,rd]=await Promise.all([apiGet('members?select=*&user_id=eq.'+uid),apiGet('readers?select=*&user_id=eq.'+uid).catch(()=>[])]);ME=r[0]||null;READER=rd[0]||null}catch(e){}
   if(READER&&READER.status==='unconfirmed'){try{if(await rpc('reader_confirm_self',{})==='reader'){READER.status='reader';READER.confirmed_at=new Date().toISOString();justReader=true}}catch(e){}}
@@ -2453,7 +2462,7 @@ function useData(es,ls,fs){FEAT=fs;
     loaded={e:true,l:true};fillScope();MAXY=Math.max(NOW,...L.map(l=>yr(l.start)).filter(v=>v!=null));syncWhen();yrEl.min=Math.max(YR_FLOOR,Math.min(NOW-1,...L.map(l=>yr(l.start)||NOW)))}
 /* 0.3.20: open straight from the saved copy when there is one, then refresh from the network in the background.
    The map is only rebuilt if the book changed. If the network fails, the saved copy stays, marked offline. */
-async function start(){paintAcctEarly();
+async function start(){restoreMeCache();paintAcctEarly();
   /* 0.3.44: the sign-in check starts at once, alongside the book, instead of after it. With a saved copy on the device,
      the signed-in view shows as soon as the check answers, without waiting for the book to download. */
   let bookDone=false;const authP=(navigator.onLine?checkAuth():Promise.resolve()).catch(()=>{}).then(()=>{if(SHOWN_SIG&&!bookDone)render()});
@@ -2973,6 +2982,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'0.5.6',d:'2026-12-07',t:'Opens signed in',i:['If you’re signed in, the book now opens as you straight away, instead of showing the signed-out view for a moment while it checks your account.']},
  {v:'0.5.5',d:'2026-12-07',t:'Events you’re going to',i:['Paid members can say they’ll be at an event in the book, or that they were there: as a fan, in one of their roles, or in a new role they can add to their profile.','Choose whether to show it to paid members. Paid members see who’s going on the event and on each member’s profile; everyone else sees how many members are going.','Unshared events stay private, in a log-book on your Dashboard under Your events.','Make an “I’ll be attending” card to download or share on social media.','Signed in, Dashboard is now in the main menu, before Calendar.']},
  {v:'0.5.4',d:'2026-12-06',t:'Your account at a glance',i:['Your name menu now shows the email you’re signed in with, under your name.','A new Account page, from the same menu, shows that email, your account type, when you joined and your membership: free, yearly with its renewal date, or Founding. Yearly members can manage their subscription from there.']},
  {v:'0.5.3',d:'2026-12-06',t:'Tidier menu',i:['What’s new, Send feedback and Privacy have moved to the foot of the menu, so the menu itself is just the places you go. The version number there is current again.']},
