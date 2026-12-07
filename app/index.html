@@ -2225,33 +2225,48 @@ function attendBlock(e){if(!e||e.type!=='event')return'';const n=ATT_COUNTS.get(
     `<ul class="rel">${who.map(w=>{const cap=w.role?w.role+(w.role_of&&E.has(w.role_of)?', '+E.get(w.role_of).name:''):w.capacity;
       return`<li><div class="rl">${E.has(w.entity_id)?`<button type="button" class="ent" data-go="${esc(w.entity_id)}">${esc(w.name)}</button>`:esc(w.name)}</div>${cap?`<div class="meta"><span>${esc(cap)}</span></div>`:''}</li>`}).join('')}</ul>`;
   return`<section class="att">${head}${me}${list}</section>`}
-function attForm(e,mine,past){const links=myRoleLinks(),cur=mine?(mine.link_id||(mine.capacity?'text':'')):'';
+/* capacity (D, 7 Dec 2026): as a fan (default; tidied up when fan features are built), one of the member's current
+   roles, or a role not on their profile yet, at a team, club, organisation or event (blank = this event), which can be
+   added to their profile through the member-role flow */
+const ATT_FAN='As a fan';
+function attForm(e,mine,past){const links=myRoleLinks(),o=orgs(),
+    cur=!mine?'fan':mine.link_id&&links.some(l=>l.id===mine.link_id)?mine.link_id:(!mine.capacity||mine.capacity===ATT_FAN)?'fan':'new';
   return`<form class="attf" data-attform="${esc(e.id)}"><p><strong>${past?'I was there':'I will be attending'}</strong></p>
-    <label>In what capacity (optional)<select id="att-cap"><option value="">Just going</option>
+    <label>In what capacity<select id="att-cap">${opt('fan',ATT_FAN,cur)}
       ${links.map(l=>opt(l.id,l.role+', '+E.get(l.to).name,cur)).join('')}
-      ${opt('event','A role at this event (umpire, media, supplier…)','')}${opt('text','Something else (a few words)',cur)}</select></label>
-    <div id="att-ev" hidden><label>Your role at ${esc(e.name)}<input id="att-role" maxlength="80" placeholder="e.g. International umpire"></label>
+      ${opt('new','In a role that isn’t on my profile yet',cur)}</select></label>
+    <div id="att-new" ${cur==='new'?'':'hidden'}>
+      <label>Role<input id="att-role" maxlength="80" value="${esc(cur==='new'?mine.capacity:'')}" placeholder="e.g. Coach, umpire, photographer"></label>
+      <label>At<input id="att-org" list="orgs" maxlength="120" placeholder="Team, club, organisation or event. Leave blank for this event"></label>${o.html}
+      <label id="att-kindw" hidden>It isn’t in the book yet. What is it?<select id="att-kind">${opt('team','Team','team')}${opt('club','Club','')}${opt('org','Organisation','')}${opt('event','Event','')}</select></label>
       <label class="chk"><input type="checkbox" id="att-addrole"> Add this role to my profile (it shows on the map, marked as added by you)</label></div>
-    <div id="att-tx" ${cur==='text'?'':'hidden'}><label>Capacity<input id="att-text" maxlength="120" value="${esc(mine&&!mine.link_id?mine.capacity:'')}" placeholder="e.g. Spectator, guest of a team"></label></div>
     <label class="chk"><input type="checkbox" id="att-share"${mine&&mine.shared?' checked':''}> Show my attendance to paid members</label>
     <p class="note">Only paid members can see who’s going. Leave it unticked and it stays private, in your log-book on your Dashboard. You can change this or untick any time.</p>
     <div class="acts"><button class="btn go"${ATT_BUSY?' disabled':''}>Save</button><button type="button" class="btn" data-attcancel="1">Cancel</button></div></form>`}
 function attErr(m){m=String(m||'');return m.includes('not_paid')?'Logging events is for paid members.':m.includes('attendance_event')?'Attendance goes on an edition, a round or a one-off event (for a circuit, on its rounds).':
-  m.includes('member_text_link')?'Please leave out web addresses and email addresses.':m.includes('role_exists')?'You already have that role at this event.':m.includes('role_name')?'Your role needs 2 to 80 characters.':
+  m.includes('attendance_capacity')?'Keep the role and where to 120 characters.':['member_text_link','role_exists','entity_exists','member_rate_limit','role_name','entity_name'].some(k=>m.includes(k))?roleErr(m):
   'That could not be saved just now. '+m.slice(0,120)}
 async function attAfter(id){ATT_WHO.delete(id);await Promise.all([loadMyAtt(true),loadAttCounts()])}
-panel.addEventListener('change',e=>{if(e.target.id!=='att-cap')return;const v=e.target.value;
-  document.getElementById('att-ev').hidden=v!=='event';document.getElementById('att-tx').hidden=v!=='text'});
+panel.addEventListener('change',e=>{if(e.target.id==='att-cap')document.getElementById('att-new').hidden=e.target.value!=='new'});
+panel.addEventListener('input',e=>{if(e.target.id!=='att-org')return;const v=e.target.value.trim();document.getElementById('att-kindw').hidden=!v||orgs().byLabel.has(v)});
 panel.addEventListener('submit',async e=>{const f=e.target.closest('[data-attform]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();if(ATT_BUSY)return;
   const id=f.dataset.attform,ev=E.get(id),cap=document.getElementById('att-cap').value,share=document.getElementById('att-share').checked;
-  let link=null,text='';ATT_BUSY=true;msg='';
-  try{if(cap==='event'){const role=document.getElementById('att-role').value.trim();
-      if(document.getElementById('att-addrole').checked){const y=(ev&&ev.startDate||todayISO()).slice(0,4);
-        link=await rpc('member_add_role',{p:{to_id:id,role,since:y,until:y,current:false}});await reload()}
-      else text=role}
-    else if(cap==='text')text=document.getElementById('att-text').value.trim();
-    else if(cap)link=cap;
-    await rpc('attendance_set',{p_event:id,p_shared:share,p_link:link,p_capacity:text});ATT_FORM=null;await attAfter(id);
+  let link=null,text='';msg='';
+  if(cap==='new'){const role=document.getElementById('att-role').value.trim(),at=document.getElementById('att-org').value.trim(),o=orgs(),to=at?o.byLabel.get(at):id;
+    if(role.length<2){msg='Give your role, e.g. “coach”.';return render()}
+    if(MEMBER_TEXT_BAD.test(role)||MEMBER_TEXT_BAD.test(at)){msg=roleErr('member_text_link');return render()}
+    ATT_BUSY=true;
+    try{if(document.getElementById('att-addrole').checked){const y=(ev&&ev.startDate||todayISO()).slice(0,4);
+        /* a role at the event itself is for that year; a role at a team, club or organisation is a current role */
+        const base=to===id?{role,current:false,since:y,until:y}:{role,current:true,since:'',until:''};
+        const p=to?{...base,to_id:to}:{...base,new_entity:{name:at,type:document.getElementById('att-kind').value,country:'',sector:'',sector_note:''}};
+        link=await rpc('member_add_role',{p});await reload()}
+      else text=role+(to===id?'':', '+(to&&E.has(to)?E.get(to).name:at))}
+    catch(x){ATT_BUSY=false;msg=attErr(x.message);return render()}}
+  else if(cap==='fan')text=ATT_FAN;
+  else link=cap;
+  ATT_BUSY=true;
+  try{await rpc('attendance_set',{p_event:id,p_shared:share,p_link:link,p_capacity:text});ATT_FORM=null;await attAfter(id);
     msg=share?'Saved. Paid members can see you’re going.':'Saved, privately in your log-book.'}
   catch(x){msg=attErr(x.message)}
   ATT_BUSY=false;render()},true);
