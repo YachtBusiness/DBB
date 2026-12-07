@@ -1170,8 +1170,10 @@ panel.addEventListener('click',async e=>{const b=e.target.closest('[data-jobcopy
   if(d.jobsfor){jobsFor=d.jobsfor;sel=null;mode='jobs';render();syncHash();return}
   if('jobscopy' in d){const u=location.href.split('#')[0].split('?')[0]+'#'+JOBS_HASH;try{navigator.clipboard.writeText(u).then(()=>{b.textContent='Link copied'},()=>{b.textContent=u})}catch(x){b.textContent=u}}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-jobs]');if(!b)return;const m=document.getElementById('menu');if(m)m.hidden=true;sel=null;editing=null;jobsFor=null;mode='jobs';msg='';JOBS.at=0;JOBS.failAt=0;paint();render();showPanel();syncHash()});
+/* free access runs 12 months from the day it's given (D, 7 Dec 2026); the database sets the same date */
+const compEnd=()=>{const d=new Date();d.setFullYear(d.getFullYear()+1);return d.toISOString().slice(0,10)};
 panel.addEventListener('click',async e=>{const b=e.target.closest('[data-settier]');if(!b||!canEdit)return;b.disabled=true;const u=b.dataset.uid,t=b.dataset.settier;
-  try{const nt=await rpc('set_member_tier',{p_user:u,p_tier:t});for(const m of MEMBERS_BY_ENTITY.values())if(m.user_id===u){m.comp=t==='paid';m.tier=nt||m.tier}msg=t==='paid'?'Free paid access given. If they manage an organisation, they can post jobs for it.':(nt==='paid'?'Free access removed. They still have paid features because they pay.':'Free access removed: paid features switched off.')}
+  try{const nt=await rpc('set_member_tier',{p_user:u,p_tier:t});for(const m of MEMBERS_BY_ENTITY.values())if(m.user_id===u){m.comp=t==='paid';m.comp_until=t==='paid'?compEnd():null;m.tier=nt||m.tier}msg=t==='paid'?'Free paid access given for 12 months, until '+fmtDate(compEnd())+'. If they manage an organisation, they can post jobs for it.':(nt==='paid'?'Free access removed. They still have paid features because they pay.':'Free access removed: paid features switched off.')}
   catch(x){msg='Not saved. '+String(x.message).slice(0,140)}render()});
 /* a member opens an ad: centre the map on the organisation (never for the public, which mustn't learn who's hiring), count the view */
 const JOB_SEEN=new Set(),JOB_APPL=new Map();
@@ -1457,7 +1459,7 @@ async function loadProfiles(){try{const r=await fetch(`${SB_URL}/rest/v1/rpc/pub
 const memberName=u=>{for(const m of MEMBERS_BY_ENTITY.values())if(m.user_id===u)return m.name;return'a member'};
 async function loadRoles(){EDITOR_ROLES=[];IS_OWNER=false;MEMBERS_BY_ENTITY=new Map();if(!canEdit)return;
   try{EDITOR_ROLES=await rpc('member_roles',{});IS_OWNER=EDITOR_ROLES.some(r=>r.user_id===uid&&r.role==='owner');
-    (await apiGet('members?select=user_id,entity_id,name,status,tier,comp,billing(plan,status,current_period_end,cancel_at_period_end)&status=eq.member')).forEach(m=>{if(m.entity_id)MEMBERS_BY_ENTITY.set(m.entity_id,m)})}catch(e){}}
+    (await apiGet('members?select=user_id,entity_id,name,status,tier,comp,comp_until,billing(plan,status,current_period_end,cancel_at_period_end)&status=eq.member')).forEach(m=>{if(m.entity_id)MEMBERS_BY_ENTITY.set(m.entity_id,m)})}catch(e){}}
 const linkHref=(u,kind)=>extUrl(u,kind==='ig'?'ig':'');
 function profileLinks(p){const out=[];if(p.linkedin&&linkHref(p.linkedin))out.push(`<a href="${esc(linkHref(p.linkedin))}" target="_blank" rel="noopener">LinkedIn ↗</a>`);
   if(p.instagram&&linkHref(p.instagram,'ig'))out.push(`<a href="${esc(linkHref(p.instagram,'ig'))}" target="_blank" rel="noopener">Instagram ↗</a>`);
@@ -1470,7 +1472,7 @@ function profileBlock(e){const p=PROFILES.get(e.id);let h='';
       ${p.bio?`<p class="pbio">${esc(p.bio)}</p>`:''}${links?`<p class="plinks">${links}</p>`:''}${contactLine(e,p,mine)}${mine?'<div class="acts"><button type="button" class="btn" data-account="1">Edit your profile</button><button type="button" class="btn" data-invite="1">Invite people</button></div>':''}</div></section>`}
   const mm=canEdit&&MEMBERS_BY_ENTITY.get(e.id);h+=memberPointsBlock(mm);
   if(mm&&mm.status==='member'){const pb=billLabel(mm.billing);
-    h+=`<div class="owner"><span>Paid member: <strong>${mm.tier==='paid'?'yes':'no'}</strong>${pb?` <span class="role">${esc(pb)}</span>`:''}<br><span class="role">Free paid access from an editor: ${mm.comp?'on':'off'}</span></span><button type="button" class="btn" data-settier="${mm.comp?'free':'paid'}" data-uid="${esc(mm.user_id)}">${mm.comp?'Remove free access':'Give free access'}</button></div>`}
+    h+=`<div class="owner"><span>Paid member: <strong>${mm.tier==='paid'?'yes':'no'}</strong>${pb?` <span class="role">${esc(pb)}</span>`:''}<br><span class="role">Free paid access from an editor: ${mm.comp?'on'+(mm.comp_until?', until '+esc(fmtDate(mm.comp_until)):''):mm.comp_until&&mm.comp_until<todayISO()?'off (ended '+esc(fmtDate(mm.comp_until))+')':'off'}</span></span><button type="button" class="btn" data-settier="${mm.comp?'free':'paid'}" data-uid="${esc(mm.user_id)}" title="${mm.comp?'Switch their free access off now':'Paid features for 12 months from today'}">${mm.comp?'Remove free access':'Give free access for 12 months'}</button></div>`}
   const m=IS_OWNER&&mm;
   if(m&&m.user_id!==uid){const role=(EDITOR_ROLES.find(r=>r.user_id===m.user_id)||{}).role;
     h+=role==='owner'?'':`<div class="owner"><span>Editor access: <strong>${role==='editor'?'yes':'no'}</strong></span>${role==='editor'?`<button type="button" class="btn bad" data-seteditor="0" data-uid="${esc(m.user_id)}">Remove editor</button>`:`<button type="button" class="btn" data-seteditor="1" data-uid="${esc(m.user_id)}">Make editor</button>`}</div>`}
@@ -2803,7 +2805,7 @@ function membershipTile(){const b=BILL&&BILL!=='loading'&&!BILL.failed?BILL:null
       <div class="acts"><button type="button" class="btn" data-billportal="1">Manage subscription</button><button type="button" class="btn" data-buy="founding">Become a Founding member (USD 149.01)</button></div>
       <p class="note">Founding is USD 199 once; the USD 49.99 you’ve paid counts towards it, so you pay USD 149.01. Your yearly subscription then ends: no more renewals.</p>`;
   else{const comp=paid&&ME.comp;
-    body=`${comp?'<p class="note">Your paid features were switched on by an editor.</p>':''}
+    body=`${comp?`<p class="note">Your paid features were switched on by an editor${ME.comp_until?', until '+esc(fmtDate(ME.comp_until)):''}.</p>`:''}
       ${b&&b.status==='refunded'?'<p class="note">Your Founding payment was refunded.</p>':''}${b&&b.plan==='yearly'&&b.status==='canceled'?'<p class="note">Your yearly membership has ended.</p>':''}
       <ul class="rel plans">
         <li><div class="rl"><strong>Membership</strong> <span class="role">USD 49.99 a year</span></div><div class="note">Renews each year; cancel at any time.</div><div class="acts"><button type="button" class="btn go" data-buy="yearly">Join yearly</button></div></li>
@@ -2879,7 +2881,7 @@ function myAcctPage(){if(!auth){mode='signin';return render()}
   const type=[canEdit?(IS_OWNER?'Owner and editor':'Editor'):'',mem?'Member':ME&&ME.status==='pending'?'Application being reviewed':ME&&ME.status==='unconfirmed'?'Application: email not confirmed yet':'',!mem&&RD?'Reader':''].filter(Boolean).join(' · ')||'Signed in';
   let plan='';
   if(mem){plan=BILL==='loading'||BILL===null?'Loading…':isFounding()?`Founding member${b&&b.founding_paid_at?' since '+esc(fmtDate(b.founding_paid_at)):''}. Paid once, no renewals.`
-    :yearlyOn(b)?esc(billLabel(b))+'.':ME.tier==='paid'&&ME.comp?'Paid, switched on by an editor.':ME.tier==='paid'?'Paid.':'Free'+(b&&b.plan==='yearly'&&b.status==='canceled'?' (your yearly membership has ended)':'')+'.'}
+    :yearlyOn(b)?esc(billLabel(b))+'.':ME.tier==='paid'&&ME.comp?'Paid, switched on by an editor'+(ME.comp_until?', until '+esc(fmtDate(ME.comp_until)):'')+'.':ME.tier==='paid'?'Paid.':'Free'+(b&&b.plan==='yearly'&&b.status==='canceled'?' (your yearly membership has ended)':'')+'.'}
   const since=mem&&ME.accepted_at?fmtDate(ME.accepted_at):RD&&(READER.confirmed_at||READER.signed_up_at)?fmtDate(READER.confirmed_at||READER.signed_up_at):'';
   panel.innerHTML=`<div><h2>Account</h2></div>${msg?`<div class="msg">${esc(msg)}</div>`:''}
     <dl class="appl">${row('Signed in with',`<strong>${esc(who||(READER&&READER.email)||'')}</strong>`)}${row('Account',esc(type))}${since?row(mem?'Member since':'Reader since',esc(since)):''}${mem?row('Membership',plan):''}</dl>
