@@ -2203,9 +2203,10 @@ const myRoleLinks=()=>!ME||!ME.entity_id?[]:L.filter(l=>l.from===ME.entity_id&&l
 function attCapText(r){if(r.link_id){const l=L.find(x=>x.id===r.link_id);if(l&&E.has(l.to))return l.role+', '+E.get(l.to).name}return r.capacity||''}
 /* the block on an event's entry */
 function attendBlock(e){if(!e||e.type!=='event')return'';const n=ATT_COUNTS.get(e.id)||0,past=attPast(e);
-  /* logged out and readers: the count only (roles aren't loaded when logged out, so no eligibility check there) */
+  /* logged out and readers: the count only (roles aren't loaded when logged out, so no eligibility check there). Logged out it
+     says it's a paid feature, so people don't join as readers expecting to see who's going (D, 7 Dec 2026; fan features will change this) */
   if(!auth||!ME||ME.status!=='member'){if(!n)return'';
-    return`<section class="att"><p class="attn"><strong>${attCountText(n,past)}</strong>${auth?'':' · <button type="button" class="linky" data-join="1">Join</button> to see more'}</p></section>`}
+    return`<section class="att"><p class="attn"><strong>${attCountText(n,past)}</strong>${auth?'':' · Paid feature: <button type="button" class="linky" data-join="1">join to see more</button>'}</p></section>`}
   if(!attOk(e))return'';
   const paid=attPaid(),head=`<h3>${past?'Who was there':'Who’s going'} <span class="cnt">${n||''}</span></h3>`;
   if(!paid&&!canEdit)return`<section class="att">${head}<p class="attn">${n?attCountText(n,past):'No paid members have shared it yet.'}</p>
