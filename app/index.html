@@ -633,6 +633,7 @@ function render(){navMark();
     const past=mine.filter(ended),cur=mine.filter(l=>!ended(l));
     for(const c of ['ppl','spon','own','str']){const g=cur.filter(l=>(CATS[l.cat]?l.cat:'str')===c);
       if(g.length)h+=`<details class="grp"${h?'':' open'}><summary><b style="border-color:var(--c-${c})"></b>${c==='ppl'&&e.type==='person'?'Role':CATS[c]} <span class="cnt">${g.length}</span></summary><ul class="rel">${g.map(l=>row(l,sel)).join('')}</ul></details>`}
+    h+=attOfGroup(e);
     if(past.length)h+=`<details class="grp"><summary><b style="border-color:var(--muted)"></b>Past <span class="cnt">${past.length}</span></summary><ul class="rel">${past.map(l=>row(l,sel)).join('')}</ul></details>`;
     panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' \u00b7 '))}</span>`:''}${e.origin==='member'?'<span class="chip mem">added by member</span>':''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>${canEdit&&e.origin==='member'?`<div class="owner"><span>Added by a member${e.sectorNote?': “'+esc(e.sectorNote)+'”':''}. Check it, then</span><button type="button" class="btn" data-promote="entities" data-pid="${esc(e.id)}">Mark as checked</button></div>`:''}
       <h2>${esc(e.name)}</h2>${bmkButton(e)}${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${profileBlock(e)}${e.type!=='org'?aboutBlock(e):''}${e.type!=='org'?notesBlock({entity:e.id}):''}${e.type!=='org'?newsBlock(e):''}${orgProfileBlock(e)}${e.type==='org'?aboutBlock(e):''}${e.type==='org'?notesBlock({entity:e.id}):''}${latestBlock(e)}${e.type==='org'?newsBlock(e):''}${jobsOrgBlock(e)}${m}
@@ -785,7 +786,7 @@ async function sendLink(){const email=val('fs-email');if(!email)return;
   const r=await fetch(`${SB_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(location.origin+location.pathname)}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,create_user:false})}).catch(()=>null);
   if(r&&r.ok){panel.innerHTML=`<div><h2>Check your email</h2><p class="note">If ${esc(email)} has an account, a sign-in link is on its way. It works once and expires after an hour.</p><div class="acts"><button type="button" class="btn" data-cancel="1">Back</button></div></div>`;return}
   let t='';try{const j=await r.json();t=j.msg||j.error_description||j.message||''}catch(e){}msg=r&&r.status===429?'Too many sign-in emails. Wait a few minutes and try again.':/signups? not allowed|not found|not authori[sz]ed/i.test(t)?'There’s no account for '+email+'. To join, apply below; you’ll confirm your email as part of it.':'The link could not be sent. Please try again in a moment.'+(t?' ('+t+')':'');render()}
-async function signOut(){if(!(await notesBeforeSignOut()))return;const t=auth&&auth.access_token;saveAuth(null);canEdit=false;who='';uid='';ME=null;READER=null;MYATT=null;ATT_WHO=new Map();ATT_FORM=null;msg='Signed out.';
+async function signOut(){if(!(await notesBeforeSignOut()))return;const t=auth&&auth.access_token;saveAuth(null);canEdit=false;who='';uid='';ME=null;READER=null;MYATT=null;ATT_WHO=new Map();ATT_OF=new Map();ATT_FORM=null;msg='Signed out.';
   if(t)fetch(`${SB_URL}/auth/v1/logout`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(()=>{});
   await checkAuth();mode='view';editing=null;paint();render()}
 const umenu=()=>document.getElementById('umenu');
@@ -2201,6 +2202,15 @@ async function loadWho(id){if(!attSees()||ATT_WHO.has(id))return;ATT_WHO.set(id,
   try{ATT_WHO.set(id,await rpc('attendance_who',{p_event:id}))}catch(e){ATT_WHO.set(id,'failed')}if(mode==='view')render()}
 const myRoleLinks=()=>!ME||!ME.entity_id?[]:L.filter(l=>l.from===ME.entity_id&&l.cat==='ppl'&&E.has(l.to)&&(!l.end||Number(String(l.end).slice(0,4))>=new Date().getFullYear()));
 function attCapText(r){if(r.link_id){const l=L.find(x=>x.id===r.link_id);if(l&&E.has(l.to))return l.role+', '+E.get(l.to).name}return r.capacity||''}
+/* on a person's entry, under their roles: events they've shared they'll be attending (paid members and editors; D, 7 Dec 2026) */
+let ATT_OF=new Map();
+async function loadAttOf(id){if(!attSees()||ATT_OF.has(id))return;ATT_OF.set(id,'loading');
+  try{ATT_OF.set(id,await rpc('attendance_of',{p_entity:id}))}catch(e){ATT_OF.set(id,'failed')}if(mode==='view'&&sel===id)render()}
+function attOfGroup(e){if(e.type!=='person'||!attSees()||!PROFILES.has(e.id))return'';loadAttOf(e.id);const r=ATT_OF.get(e.id);
+  if(!Array.isArray(r))return'';const up=r.filter(x=>E.has(x.event_id)&&!attPast(E.get(x.event_id))).map(x=>({x,ev:E.get(x.event_id)})).sort((a,b)=>(a.ev.startDate||'9999').localeCompare(b.ev.startDate||'9999'));
+  if(!up.length)return'';
+  return`<details class="grp" open><summary><b style="border-color:var(--t-event)"></b>Will be attending <span class="cnt">${up.length}</span></summary><ul class="rel">${up.map(({x,ev})=>{const cap=x.role?x.role+(x.role_of&&E.has(x.role_of)&&x.role_of!==ev.id?', '+E.get(x.role_of).name:''):x.capacity;
+    return`<li><div class="rl"><button type="button" class="ent" data-go="${esc(ev.id)}">${esc(ev.name)}</button></div><div class="meta">${ev.startDate?`<span class="cdate${ev.provisional?' tbc':''}">${esc(fmtRange(ev))}</span>`:''}${cap?`<span>${esc(cap)}</span>`:''}</div></li>`}).join('')}</ul></details>`}
 /* the block on an event's entry */
 function attendBlock(e){if(!e||e.type!=='event')return'';const n=ATT_COUNTS.get(e.id)||0,past=attPast(e);
   /* logged out and readers: the count only (roles aren't loaded when logged out, so no eligibility check there). Logged out it
@@ -2247,7 +2257,7 @@ function attForm(e,mine,past){const links=myRoleLinks(),o=orgs(),
 function attErr(m){m=String(m||'');return m.includes('not_paid')?'Logging events is for paid members.':m.includes('attendance_event')?'Attendance goes on an edition, a round or a one-off event (for a circuit, on its rounds).':
   m.includes('attendance_capacity')?'Keep the role and where to 120 characters.':['member_text_link','role_exists','entity_exists','member_rate_limit','role_name','entity_name'].some(k=>m.includes(k))?roleErr(m):
   'That could not be saved just now. '+m.slice(0,120)}
-async function attAfter(id){ATT_WHO.delete(id);await Promise.all([loadMyAtt(true),loadAttCounts()])}
+async function attAfter(id){ATT_WHO.delete(id);ATT_OF=new Map();await Promise.all([loadMyAtt(true),loadAttCounts()])}
 panel.addEventListener('change',e=>{if(e.target.id==='att-cap')document.getElementById('att-new').hidden=e.target.value!=='new'});
 panel.addEventListener('input',e=>{if(e.target.id!=='att-org')return;const v=e.target.value.trim();document.getElementById('att-kindw').hidden=!v||orgs().byLabel.has(v)});
 panel.addEventListener('submit',async e=>{const f=e.target.closest('[data-attform]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();if(ATT_BUSY)return;

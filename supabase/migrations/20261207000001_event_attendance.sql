@@ -109,3 +109,17 @@ language sql stable security definer set search_path to '' as $$
    group by a.event_id
 $$;
 grant execute on function public.attendance_counts() to anon, authenticated;
+
+-- events a member has shared that they're attending, for their profile (D, 7 Dec 2026): paid members and editors only.
+-- The app shows the upcoming ones under the person's roles ("Will be attending").
+create or replace function public.attendance_of(p_entity text)
+returns table (event_id text, role text, role_of text, capacity text)
+language sql stable security definer set search_path to '' as $$
+  select a.event_id, l.role, l.to_id, a.capacity
+    from public.event_attendance a
+    join public.members m on m.user_id = a.user_id and m.status = 'member' and m.entity_id = p_entity
+    left join public.links l on l.id = a.link_id
+   where a.shared and (public.is_paid_member() or public.is_editor())
+$$;
+revoke execute on function public.attendance_of(text) from public, anon;
+grant execute on function public.attendance_of(text) to authenticated;
