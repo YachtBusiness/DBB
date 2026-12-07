@@ -57,6 +57,10 @@ begin
     select t.id, 'den', 'crew', 'ppl', 'Member application' from public.entities t
     where t.id in ('test-member','test-editor') and exists (select 1 from public.entities where id='den')
     on conflict do nothing;
+  insert into public.links (from_id, to_id, role, cat, source)
+    select 'test-member-2', 'den', 'Team manager', 'ppl', 'Member application'
+    where exists (select 1 from public.entities where id='test-member-2') and exists (select 1 from public.entities where id='den')
+    on conflict do nothing;
   alter table public.entities enable trigger user;
   alter table public.links enable trigger user;
   alter table public.stories enable trigger user;
