@@ -275,7 +275,7 @@ a.btn{text-decoration:none;color:#0e1d3a}a.btn.go{color:var(--surface)}
 .btn.wait{opacity:.6;cursor:progress}
 .cdate{font-weight:600;color:var(--ink)}.cdate.tbc{font-weight:400;font-style:italic;color:var(--muted)}
 .evdates{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
-.att{margin:14px 0 0}.att h3{margin:0 0 6px}.att .attn{margin:4px 0}.attme p{margin:4px 0}.attf label{display:block;margin:8px 0}.attf .chk{display:flex;gap:8px;align-items:flex-start}.attf .chk input{width:auto;margin-top:3px}.attcard{margin:10px 0}.attcard img{display:block;width:100%;max-width:360px;border-radius:8px;border:1px solid var(--line)}
+.att{margin:14px 0 0}.att h3{margin:0 0 6px}.att .attn{margin:4px 0}.attme p{margin:4px 0}.attf label{display:block;margin:8px 0}.attf .chk{display:flex;gap:8px;align-items:flex-start}.attf .chk input{width:auto;margin-top:3px}.attq{width:100%;margin:4px 0 6px}.attcard{margin:10px 0}.attcard img{display:block;width:100%;max-width:360px;border-radius:8px;border:1px solid var(--line)}
 .calm{display:flex;flex-direction:column;gap:4px}.calm h3{margin:6px 0 0}
 .news{border-left:3px solid var(--t-team);padding:2px 0 2px 12px;display:flex;flex-direction:column;gap:10px}.news .nitem{display:flex;flex-direction:column;gap:2px}.news .acts{margin-top:2px}
 .ntags{display:flex;flex-direction:column;gap:8px}.ntags .lbl{font-size:13px;font-weight:600}.ntags ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.ntags li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ntags li i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.news h3{margin:0 0 2px}.news a{font-weight:600;color:var(--ink);overflow-wrap:anywhere}.news .who{margin:0}
@@ -2185,7 +2185,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-cal]');if(
    "Show my attendance to paid members" is off by default; unshared attendance is a private log-book on the Dashboard.
    Paid members and editors see who's going; everyone else (logged out included) sees a count of shared attendance only.
    Going turns into Was there once the event's dates are over (worked out here; provisional dates: end of that month). */
-let ATT_COUNTS=new Map(),MYATT=null,ATT_WHO=new Map(),ATT_FORM=null,ATT_BUSY=false;
+let ATT_WHO_OPEN=new Set(),ATT_COUNTS=new Map(),MYATT=null,ATT_WHO=new Map(),ATT_FORM=null,ATT_BUSY=false;
 const attPaid=()=>!!(ME&&ME.status==='member'&&ME.tier==='paid');
 const attSees=()=>!!(auth&&(attPaid()||canEdit));
 function attHasRounds(e){return L.some(l=>l.to===e.id&&E.has(l.from)&&E.get(l.from).type==='event'&&E.get(l.from).level==='round'&&PARENT_ROLES.includes(String(l.role).toLowerCase()))}
@@ -2278,9 +2278,14 @@ function attendBlock(e){if(!e||e.type!=='event')return'';const n=ATT_COUNTS.get(
       me=`<div class="attme"><p><strong>✓ ${past?'You were there':'You’re going'}</strong>${cap?` · ${esc(cap)}`:''}<br><span class="note">${mine.shared?'Shown to paid members':'Private: only in your log-book'}</span></p>
         <div class="acts"><button type="button" class="btn go" data-attcard="${esc(e.id)}">Make a share card</button><button type="button" class="btn" data-attedit="${esc(e.id)}">Change</button><button type="button" class="btn" data-attoff="${esc(e.id)}">${past?'I wasn’t there':'I’m not going'}</button></div>${attCardBlock(e)}</div>`}
     else me=`<div class="acts"><button type="button" class="btn go" data-attedit="${esc(e.id)}">${past?'I was there':'I will be attending'}</button></div>`}
+  /* D, 7 Dec 2026: the list can get long: the 5 who said so most recently, then +N more opens the whole list with a search */
+  const open=ATT_WHO_OPEN.has(e.id),shown=Array.isArray(who)?(open?who:who.slice(0,5)):[];
   const list=who==='loading'||!who?'<p class="note">Loading…</p>':who==='failed'?'<p class="note">Who’s going could not be loaded just now.</p>':!who.length?`<p class="note">No paid members have shared that they ${past?'were there':'are going'} yet.</p>`:
-    `<ul class="rel">${who.map(w=>{const cap=w.role?w.role+(w.role_of&&E.has(w.role_of)?', '+E.get(w.role_of).name:''):w.capacity;
-      return`<li><div class="rl">${E.has(w.entity_id)?`<button type="button" class="ent" data-go="${esc(w.entity_id)}">${esc(w.name)}</button>`:esc(w.name)}</div>${cap?`<div class="meta"><span>${esc(cap)}</span></div>`:''}</li>`}).join('')}</ul>`;
+    `${open&&who.length>5?`<input type="search" class="attq" placeholder="Search ${who.length} people by name, role or organisation" aria-label="Search who’s going">`:''}
+    <ul class="rel attwho">${shown.map(w=>{const cap=w.role?w.role+(w.role_of&&E.has(w.role_of)?', '+E.get(w.role_of).name:''):w.capacity;
+      return`<li data-q="${esc((w.name+' '+(cap||'')).toLowerCase())}"><div class="rl">${E.has(w.entity_id)?`<button type="button" class="ent" data-go="${esc(w.entity_id)}">${esc(w.name)}</button>`:esc(w.name)}</div>${cap?`<div class="meta"><span>${esc(cap)}</span></div>`:''}</li>`}).join('')}
+      ${!open&&who.length>5?`<li><button type="button" class="ent" data-attwhoall="${esc(e.id)}">+${who.length-5} more</button></li>`:''}</ul>
+    ${open&&who.length>5?`<p class="note attnone" hidden>No one matches.</p><div class="acts"><button type="button" class="btn" data-attwhoall="${esc(e.id)}">Show fewer</button></div>`:''}`;
   return`<section class="att">${head}${me}${list}</section>`}
 /* capacity (D, 7 Dec 2026): as a fan (default; tidied up when fan features are built), one of the member's current
    roles, or a role not on their profile yet, at a team, club, organisation or event (blank = this event), which can be
@@ -2305,6 +2310,8 @@ function attErr(m){m=String(m||'');return m.includes('not_paid')?'Logging events
   'That could not be saved just now. '+m.slice(0,120)}
 async function attAfter(id){ATT_WHO.delete(id);ATT_OF=new Map();await Promise.all([loadMyAtt(true),loadAttCounts()])}
 panel.addEventListener('change',e=>{if(e.target.id==='att-cap')document.getElementById('att-new').hidden=e.target.value!=='new'});
+panel.addEventListener('input',e=>{if(!e.target.classList.contains('attq'))return;const q=e.target.value.trim().toLowerCase(),sec=e.target.closest('.att');let n=0;
+  sec.querySelectorAll('.attwho li[data-q]').forEach(li=>{const hit=!q||li.dataset.q.includes(q);li.hidden=!hit;if(hit)n++});sec.querySelector('.attnone').hidden=n>0});
 panel.addEventListener('input',e=>{if(e.target.id!=='att-org')return;const v=e.target.value.trim();document.getElementById('att-kindw').hidden=!v||orgs().byLabel.has(v)});
 panel.addEventListener('submit',async e=>{const f=e.target.closest('[data-attform]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();if(ATT_BUSY)return;
   const id=f.dataset.attform,ev=E.get(id),cap=document.getElementById('att-cap').value,share=document.getElementById('att-share').checked;
@@ -2330,6 +2337,7 @@ panel.addEventListener('submit',async e=>{const f=e.target.closest('[data-attfor
 panel.addEventListener('click',async e=>{const t=e.target;let b;
   if(b=t.closest('[data-attedit]')){e.preventDefault();ATT_FORM=b.dataset.attedit;msg='';render();return}
   if(t.closest('[data-attcancel]')){e.preventDefault();ATT_FORM=null;render();return}
+  if(b=t.closest('[data-attwhoall]')){e.preventDefault();const id=b.dataset.attwhoall;ATT_WHO_OPEN.has(id)?ATT_WHO_OPEN.delete(id):ATT_WHO_OPEN.add(id);render();return}
   if(b=t.closest('[data-attoff]')){e.preventDefault();const id=b.dataset.attoff;
     try{await rpc('attendance_remove',{p_event:id});await attAfter(id);msg='Removed.'}catch(x){msg=attErr(x.message)}render()}});
 /* Dashboard tile: Your events (paid members); a prompt for free members */

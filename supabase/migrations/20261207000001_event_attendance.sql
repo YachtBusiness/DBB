@@ -84,17 +84,18 @@ revoke execute on function public.attendance_remove(text) from public, anon;
 grant execute on function public.attendance_remove(text) to authenticated;
 
 -- who's going: shared attendance of accepted members, for paid members and editors only (everyone else gets nothing)
+-- newest first (the app shows the last 5, with +N more and a search; D, 7 Dec 2026)
 create or replace function public.attendance_who(p_event text)
-returns table (entity_id text, name text, role text, role_of text, capacity text)
+returns table (entity_id text, name text, role text, role_of text, capacity text, created_at timestamptz)
 language sql stable security definer set search_path to '' as $$
-  select m.entity_id, m.name, l.role, l.to_id, a.capacity
+  select m.entity_id, m.name, l.role, l.to_id, a.capacity, a.created_at
     from public.event_attendance a
     join public.members m on m.user_id = a.user_id and m.status = 'member'
     join public.entities pe on pe.id = m.entity_id and pe.status = 'curated'
     left join public.links l on l.id = a.link_id
    where a.event_id = p_event and a.shared
      and (public.is_paid_member() or public.is_editor())
-   order by m.name
+   order by a.created_at desc
 $$;
 revoke execute on function public.attendance_who(text) from public, anon;
 grant execute on function public.attendance_who(text) to authenticated;
