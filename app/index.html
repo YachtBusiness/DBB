@@ -275,6 +275,7 @@ a.btn{text-decoration:none;color:#0e1d3a}a.btn.go{color:var(--surface)}
 .btn.wait{opacity:.6;cursor:progress}
 .cdate{font-weight:600;color:var(--ink)}.cdate.tbc{font-weight:400;font-style:italic;color:var(--muted)}
 .evdates{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
+.att{margin:14px 0 0}.att h3{margin:0 0 6px}.att .attn{margin:4px 0}.attme p{margin:4px 0}.attf label{display:block;margin:8px 0}.attf .chk{display:flex;gap:8px;align-items:flex-start}.attf .chk input{width:auto;margin-top:3px}
 .calm{display:flex;flex-direction:column;gap:4px}.calm h3{margin:6px 0 0}
 .news{border-left:3px solid var(--t-team);padding:2px 0 2px 12px;display:flex;flex-direction:column;gap:10px}.news .nitem{display:flex;flex-direction:column;gap:2px}.news .acts{margin-top:2px}
 .ntags{display:flex;flex-direction:column;gap:8px}.ntags .lbl{font-size:13px;font-weight:600}.ntags ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.ntags li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ntags li i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.news h3{margin:0 0 2px}.news a{font-weight:600;color:var(--ink);overflow-wrap:anywhere}.news .who{margin:0}
@@ -634,7 +635,7 @@ function render(){navMark();
       if(g.length)h+=`<details class="grp"${h?'':' open'}><summary><b style="border-color:var(--c-${c})"></b>${c==='ppl'&&e.type==='person'?'Role':CATS[c]} <span class="cnt">${g.length}</span></summary><ul class="rel">${g.map(l=>row(l,sel)).join('')}</ul></details>`}
     if(past.length)h+=`<details class="grp"><summary><b style="border-color:var(--muted)"></b>Past <span class="cnt">${past.length}</span></summary><ul class="rel">${past.map(l=>row(l,sel)).join('')}</ul></details>`;
     panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' \u00b7 '))}</span>`:''}${e.origin==='member'?'<span class="chip mem">added by member</span>':''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>${canEdit&&e.origin==='member'?`<div class="owner"><span>Added by a member${e.sectorNote?': “'+esc(e.sectorNote)+'”':''}. Check it, then</span><button type="button" class="btn" data-promote="entities" data-pid="${esc(e.id)}">Mark as checked</button></div>`:''}
-      <h2>${esc(e.name)}</h2>${bmkButton(e)}${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${profileBlock(e)}${e.type!=='org'?aboutBlock(e):''}${e.type!=='org'?notesBlock({entity:e.id}):''}${e.type!=='org'?newsBlock(e):''}${orgProfileBlock(e)}${e.type==='org'?aboutBlock(e):''}${e.type==='org'?notesBlock({entity:e.id}):''}${latestBlock(e)}${e.type==='org'?newsBlock(e):''}${jobsOrgBlock(e)}${m}
+      <h2>${esc(e.name)}</h2>${bmkButton(e)}${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${profileBlock(e)}${e.type!=='org'?aboutBlock(e):''}${e.type!=='org'?notesBlock({entity:e.id}):''}${e.type!=='org'?newsBlock(e):''}${orgProfileBlock(e)}${e.type==='org'?aboutBlock(e):''}${e.type==='org'?notesBlock({entity:e.id}):''}${latestBlock(e)}${e.type==='org'?newsBlock(e):''}${jobsOrgBlock(e)}${m}
       ${h||'<p class="note">No links recorded yet.</p>'}${(t=>t?`<details class="tld"><summary>Timeline</summary>${t}</details>`:'')(timeline(mine,sel))}${tools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>${aboutFoot(e)}`;
     return}
   const vis=new Set(visibleLinks().map(l=>l.id)),A=scope?L.filter(l=>vis.has(l.id)):L.filter(active);
@@ -784,7 +785,7 @@ async function sendLink(){const email=val('fs-email');if(!email)return;
   const r=await fetch(`${SB_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(location.origin+location.pathname)}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,create_user:false})}).catch(()=>null);
   if(r&&r.ok){panel.innerHTML=`<div><h2>Check your email</h2><p class="note">If ${esc(email)} has an account, a sign-in link is on its way. It works once and expires after an hour.</p><div class="acts"><button type="button" class="btn" data-cancel="1">Back</button></div></div>`;return}
   let t='';try{const j=await r.json();t=j.msg||j.error_description||j.message||''}catch(e){}msg=r&&r.status===429?'Too many sign-in emails. Wait a few minutes and try again.':/signups? not allowed|not found|not authori[sz]ed/i.test(t)?'There’s no account for '+email+'. To join, apply below; you’ll confirm your email as part of it.':'The link could not be sent. Please try again in a moment.'+(t?' ('+t+')':'');render()}
-async function signOut(){if(!(await notesBeforeSignOut()))return;const t=auth&&auth.access_token;saveAuth(null);canEdit=false;who='';uid='';ME=null;READER=null;msg='Signed out.';
+async function signOut(){if(!(await notesBeforeSignOut()))return;const t=auth&&auth.access_token;saveAuth(null);canEdit=false;who='';uid='';ME=null;READER=null;MYATT=null;ATT_WHO=new Map();ATT_FORM=null;msg='Signed out.';
   if(t)fetch(`${SB_URL}/auth/v1/logout`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(()=>{});
   await checkAuth();mode='view';editing=null;paint();render()}
 const umenu=()=>document.getElementById('umenu');
@@ -1334,7 +1335,7 @@ function publicEntry(e,tools,m){const mine=L.filter(l=>l.from===e.id||l.to===e.i
   if(p)bio=`<section class="prof">${avatar(p.photo_path,p.name)}<div class="pbody">${memberBadge(p)}${p.bio?`<p class="pbio">${esc(p.bio)}</p>`:''}</div></section>`;
   else if(e.type==='org'&&(e.logo||e.about))bio=`<section class="prof org">${e.logo?`<img class="logo" crossorigin="anonymous" src="${esc(logoUrl(e.logo))}" alt="${esc(e.name)} logo" loading="lazy">`:''}<div class="pbody">${e.about?`<p class="pbio">${esc(e.about)}</p>`:''}</div></section>`;
   panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' · '))}</span>`:''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>
-    <h2>${esc(e.name)}</h2>${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${bio}${m}
+    <h2>${esc(e.name)}</h2>${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${bio}${m}
     ${mine.length?`<ul class="pcnts">${cnts}</ul><div class="owner"><span>Join free to see who ${mine.length===1?'this link is':'these '+mine.length+' links are'} with, the roles, notes and sources. As a reader you’re in straight away, with no review.</span><button type="button" class="btn go" data-join="1">Join free</button><button type="button" class="btn" data-acct="1">Sign in</button></div>`:'<p class="note">No links recorded yet.</p>'}
     ${tools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>`}
 /* ---------- Join: Reader, Member, Paid member (0.3.59) ---------- */
@@ -2177,6 +2178,103 @@ function formCalendar(){let items=calItems();const tops=new Map();items.forEach(
 function eventDatesBlock(e){if(e.type!=='event'||!e.startDate)return'';const p=placeOf(e),pl=placeText(e);
   return`<p class="evdates"><span class="cdate${e.provisional?' tbc':''}">${esc(fmtRange(e))}</span>${pl?` · ${esc(pl)}`:''}${canEdit&&!p.hasVenue?' <span class="chip">no venue linked</span>':''}</p>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cal]');if(!b)return;const m=document.getElementById('menu');if(m)m.hidden=true;sel=null;mode='calendar';msg='';render();showPanel();syncHash()});
+/* ---------- Event attendance (D, 7 Dec 2026; spec: claude/event-attendance.md) ----------
+   Paid only. Paid members say they'll be at an edition, a round or a one-off event (never a series, never an edition that
+   has rounds), optionally in a capacity (one of their own roles, or a role at the event that can go on their profile).
+   "Show my attendance to paid members" is off by default; unshared attendance is a private log-book on the Dashboard.
+   Paid members and editors see who's going; everyone else (logged out included) sees a count of shared attendance only.
+   Going turns into Was there once the event's dates are over (worked out here; provisional dates: end of that month). */
+let ATT_COUNTS=new Map(),MYATT=null,ATT_WHO=new Map(),ATT_FORM=null,ATT_BUSY=false;
+const attPaid=()=>!!(ME&&ME.status==='member'&&ME.tier==='paid');
+const attSees=()=>!!(auth&&(attPaid()||canEdit));
+function attHasRounds(e){return L.some(l=>l.to===e.id&&E.has(l.from)&&E.get(l.from).type==='event'&&E.get(l.from).level==='round'&&PARENT_ROLES.includes(String(l.role).toLowerCase()))}
+const attOk=e=>!!e&&e.type==='event'&&['edition','round','event'].includes(e.level)&&!attHasRounds(e);
+function attPast(e){if(!e.startDate)return false;let end=e.endDate||e.startDate;
+  if(e.provisional){const a=dparts(e.startDate);end=new Date(Date.UTC(a.y,a.m,0)).toISOString().slice(0,10)}return end<todayISO()}
+const attCountText=(n,past)=>`${n} member${n===1?'':'s'} ${past?(n===1?'was':'were')+' there':'going'}`;
+async function loadAttCounts(){try{const r=await fetch(`${SB_URL}/rest/v1/rpc/attendance_counts`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}'});
+  ATT_COUNTS=new Map((r.ok?await r.json():[]).map(x=>[x.event_id,x.n]))}catch(e){ATT_COUNTS=new Map()}}
+async function loadMyAtt(force){if(!attPaid()||(MYATT&&!force&&MYATT!=='failed'))return;if(MYATT==='loading')return;MYATT='loading';
+  try{MYATT=new Map((await apiGet('event_attendance?select=*')).map(r=>[r.event_id,r]))}catch(e){MYATT='failed'}
+  if(['view','mine'].includes(mode))render()}
+async function loadWho(id){if(!attSees()||ATT_WHO.has(id))return;ATT_WHO.set(id,'loading');
+  try{ATT_WHO.set(id,await rpc('attendance_who',{p_event:id}))}catch(e){ATT_WHO.set(id,'failed')}if(mode==='view')render()}
+const myRoleLinks=()=>!ME||!ME.entity_id?[]:L.filter(l=>l.from===ME.entity_id&&l.cat==='ppl'&&E.has(l.to)&&(!l.end||Number(String(l.end).slice(0,4))>=new Date().getFullYear()));
+function attCapText(r){if(r.link_id){const l=L.find(x=>x.id===r.link_id);if(l&&E.has(l.to))return l.role+', '+E.get(l.to).name}return r.capacity||''}
+/* the block on an event's entry */
+function attendBlock(e){if(!e||e.type!=='event')return'';const n=ATT_COUNTS.get(e.id)||0,past=attPast(e);
+  /* logged out and readers: the count only (roles aren't loaded when logged out, so no eligibility check there) */
+  if(!auth||!ME||ME.status!=='member'){if(!n)return'';
+    return`<section class="att"><p class="attn"><strong>${attCountText(n,past)}</strong>${auth?'':' · <button type="button" class="linky" data-join="1">Join</button> to see more'}</p></section>`}
+  if(!attOk(e))return'';
+  const paid=attPaid(),head=`<h3>${past?'Who was there':'Who’s going'} <span class="cnt">${n||''}</span></h3>`;
+  if(!paid&&!canEdit)return`<section class="att">${head}<p class="attn">${n?attCountText(n,past):'No paid members have shared it yet.'}</p>
+    <div class="acts"><button type="button" class="btn" disabled>${past?'I was there':'I will be attending'}</button><button type="button" class="btn go" data-tomine="1">Become a paid member</button></div>
+    <p class="note">Paid members log the events they go to and see who else is going.</p></section>`;
+  if(paid&&MYATT===null)loadMyAtt();const mine=MYATT instanceof Map?MYATT.get(e.id):null;
+  loadWho(e.id);const who=ATT_WHO.get(e.id);
+  let me='';
+  if(paid){if(ATT_FORM===e.id)me=attForm(e,mine,past);
+    else if(MYATT==='loading'||MYATT===null)me='<p class="note">Loading…</p>';
+    else if(MYATT==='failed')me='<p class="note">Your attendance could not be loaded just now.</p>';
+    else if(mine){const cap=attCapText(mine);
+      me=`<div class="attme"><p><strong>✓ ${past?'You were there':'You’re going'}</strong>${cap?` · ${esc(cap)}`:''}<br><span class="note">${mine.shared?'Shown to paid members':'Private: only in your log-book'}</span></p>
+        <div class="acts"><button type="button" class="btn" data-attedit="${esc(e.id)}">Change</button><button type="button" class="btn" data-attoff="${esc(e.id)}">${past?'I wasn’t there':'I’m not going'}</button></div></div>`}
+    else me=`<div class="acts"><button type="button" class="btn go" data-attedit="${esc(e.id)}">${past?'I was there':'I will be attending'}</button></div>`}
+  const list=who==='loading'||!who?'<p class="note">Loading…</p>':who==='failed'?'<p class="note">Who’s going could not be loaded just now.</p>':!who.length?`<p class="note">No paid members have shared that they ${past?'were there':'are going'} yet.</p>`:
+    `<ul class="rel">${who.map(w=>{const cap=w.role?w.role+(w.role_of&&E.has(w.role_of)?', '+E.get(w.role_of).name:''):w.capacity;
+      return`<li><div class="rl">${E.has(w.entity_id)?`<button type="button" class="ent" data-go="${esc(w.entity_id)}">${esc(w.name)}</button>`:esc(w.name)}</div>${cap?`<div class="meta"><span>${esc(cap)}</span></div>`:''}</li>`}).join('')}</ul>`;
+  return`<section class="att">${head}${me}${list}</section>`}
+function attForm(e,mine,past){const links=myRoleLinks(),cur=mine?(mine.link_id||(mine.capacity?'text':'')):'';
+  return`<form class="attf" data-attform="${esc(e.id)}"><p><strong>${past?'I was there':'I will be attending'}</strong></p>
+    <label>In what capacity (optional)<select id="att-cap"><option value="">Just going</option>
+      ${links.map(l=>opt(l.id,l.role+', '+E.get(l.to).name,cur)).join('')}
+      ${opt('event','A role at this event (umpire, media, supplier…)','')}${opt('text','Something else (a few words)',cur)}</select></label>
+    <div id="att-ev" hidden><label>Your role at ${esc(e.name)}<input id="att-role" maxlength="80" placeholder="e.g. International umpire"></label>
+      <label class="chk"><input type="checkbox" id="att-addrole"> Add this role to my profile (it shows on the map, marked as added by you)</label></div>
+    <div id="att-tx" ${cur==='text'?'':'hidden'}><label>Capacity<input id="att-text" maxlength="120" value="${esc(mine&&!mine.link_id?mine.capacity:'')}" placeholder="e.g. Spectator, guest of a team"></label></div>
+    <label class="chk"><input type="checkbox" id="att-share"${mine&&mine.shared?' checked':''}> Show my attendance to paid members</label>
+    <p class="note">Only paid members can see who’s going. Leave it unticked and it stays private, in your log-book on your Dashboard. You can change this or untick any time.</p>
+    <div class="acts"><button class="btn go"${ATT_BUSY?' disabled':''}>Save</button><button type="button" class="btn" data-attcancel="1">Cancel</button></div></form>`}
+function attErr(m){m=String(m||'');return m.includes('not_paid')?'Logging events is for paid members.':m.includes('attendance_event')?'Attendance goes on an edition, a round or a one-off event (for a circuit, on its rounds).':
+  m.includes('member_text_link')?'Please leave out web addresses and email addresses.':m.includes('role_exists')?'You already have that role at this event.':m.includes('role_name')?'Your role needs 2 to 80 characters.':
+  'That could not be saved just now. '+m.slice(0,120)}
+async function attAfter(id){ATT_WHO.delete(id);await Promise.all([loadMyAtt(true),loadAttCounts()])}
+panel.addEventListener('change',e=>{if(e.target.id!=='att-cap')return;const v=e.target.value;
+  document.getElementById('att-ev').hidden=v!=='event';document.getElementById('att-tx').hidden=v!=='text'});
+panel.addEventListener('submit',async e=>{const f=e.target.closest('[data-attform]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();if(ATT_BUSY)return;
+  const id=f.dataset.attform,ev=E.get(id),cap=document.getElementById('att-cap').value,share=document.getElementById('att-share').checked;
+  let link=null,text='';ATT_BUSY=true;msg='';
+  try{if(cap==='event'){const role=document.getElementById('att-role').value.trim();
+      if(document.getElementById('att-addrole').checked){const y=(ev&&ev.startDate||todayISO()).slice(0,4);
+        link=await rpc('member_add_role',{p:{to_id:id,role,since:y,until:y,current:false}});await reload()}
+      else text=role}
+    else if(cap==='text')text=document.getElementById('att-text').value.trim();
+    else if(cap)link=cap;
+    await rpc('attendance_set',{p_event:id,p_shared:share,p_link:link,p_capacity:text});ATT_FORM=null;await attAfter(id);
+    msg=share?'Saved. Paid members can see you’re going.':'Saved, privately in your log-book.'}
+  catch(x){msg=attErr(x.message)}
+  ATT_BUSY=false;render()},true);
+panel.addEventListener('click',async e=>{const t=e.target;let b;
+  if(b=t.closest('[data-attedit]')){e.preventDefault();ATT_FORM=b.dataset.attedit;msg='';render();return}
+  if(t.closest('[data-attcancel]')){e.preventDefault();ATT_FORM=null;render();return}
+  if(b=t.closest('[data-attoff]')){e.preventDefault();const id=b.dataset.attoff;
+    try{await rpc('attendance_remove',{p_event:id});await attAfter(id);msg='Removed.'}catch(x){msg=attErr(x.message)}render()}});
+/* Dashboard tile: Your events (paid members); a prompt for free members */
+function eventsTile(){if(!ME||ME.status!=='member')return'';
+  if(!attPaid())return`<section class="dt" id="mine-events" data-nav="Events"><h3>Your events</h3><p class="note">Paid members log the events they go to, keep a log-book of the ones they’ve been to, and see who else is going.</p>
+    <div class="acts"><button type="button" class="btn go" data-tomine="1">Become a paid member</button><button type="button" class="btn" data-cal="1">Calendar</button></div></section>`;
+  if(MYATT===null)loadMyAtt();
+  if(!(MYATT instanceof Map))return`<section class="dt" id="mine-events" data-nav="Events"><h3>Your events</h3><p class="note">${MYATT==='failed'?'Your events could not be loaded just now.':navigator.onLine?'Loading…':'Available when you’re back online.'}</p></section>`;
+  const rows=[...MYATT.values()].filter(r=>E.has(r.event_id)).map(r=>({r,e:E.get(r.event_id)}));
+  const up=rows.filter(x=>!attPast(x.e)).sort((a,b)=>(a.e.startDate||'9999').localeCompare(b.e.startDate||'9999'));
+  const past=rows.filter(x=>attPast(x.e)).sort((a,b)=>b.e.startDate.localeCompare(a.e.startDate));
+  const item=({r,e})=>`<li><div class="rl"><button type="button" class="ent" data-go="${esc(e.id)}">${esc(e.name)}</button></div><div class="meta">${e.startDate?`<span class="cdate${e.provisional?' tbc':''}">${esc(fmtRange(e))}</span>`:''}<span>${r.shared?'Shared':'Private'}</span>${attCapText(r)?`<span>${esc(attCapText(r))}</span>`:''}</div></li>`;
+  const all=MINE_OPEN.has('events');
+  return`<section class="dt${up.length?' has':''}" id="mine-events" data-nav="Events"><h3>Your events <span class="cnt">${up.length||''}</span></h3>
+    ${up.length?`<ul class="rel">${up.map(item).join('')}</ul>`:'<p class="note">No events coming up. Open an event in the book or the calendar and choose “I will be attending”.</p>'}
+    ${past.length?`<p class="sub">Log-book: events you’ve been to <span class="cnt">${past.length}</span></p><ul class="rel">${(all?past:past.slice(0,5)).map(item).join('')}</ul>`:''}
+    <div class="acts"><button type="button" class="btn" data-cal="1">Calendar</button>${past.length>5?`<button type="button" class="btn" data-mineopen="events">${all?'Show fewer':'Show all '+past.length}</button>`:''}</div></section>`}
 panel.addEventListener('click',e=>{const b=e.target.closest('[data-calcopy]');if(!b)return;const u=location.href.split('#')[0].split('?')[0]+'#'+CAL_HASH;
   try{navigator.clipboard.writeText(u).then(()=>{b.textContent='Link copied'},()=>{b.textContent=u})}catch(x){b.textContent=u}});
 panel.addEventListener('change',e=>{if(e.target.id==='cal-series'){calSeries=e.target.value;render()}else if(e.target.id==='cal-range'){calRange=e.target.value;render()}});
@@ -2279,7 +2377,7 @@ async function start(){paintAcctEarly();
   if(!SHOWN_SIG){const sn=await readSnap();if(sn){STORIES=sn.stories||[];PROFILES=new Map(sn.profiles||[]);useData(sn.es,sn.ls,sn.fs);OFFLINE_AT=sn.at;SHOWN_SIG=sigOf(sn.es,sn.ls,sn.fs);offBar(true);build();render()}}
   try{if(!navigator.onLine)throw new Error('offline');
     const [es,ls,fs]=await within(Promise.all([fetchAll('entities','id,name,type,sectors,level,country,note,origin,sector_note,logo_path,about,website,linkedin,instagram,other_social,contact_email,start_date,end_date,dates_provisional,media_tags,latest_url,latest_title,latest_date,latest_kind'),fetchLinks(),fetchAll('features','slot,position,entity_id,headline,link','slot,position').catch(()=>[])]),20000);
-    await Promise.all([loadProfiles(),loadStories()]);OFFLINE_AT=null;
+    await Promise.all([loadProfiles(),loadStories(),loadAttCounts()]);OFFLINE_AT=null;
     const sig=sigOf(es,ls,fs),changed=sig!==SHOWN_SIG;if(changed)useData(es,ls,fs);LASTDATA={es,fs};
     bookDone=true;await authP;offBar();if(justConfirmed&&mode==='view'&&!sel)mode='account';else if(LAND_ORG&&E.has(LAND_ORG)){/* 0.3.57: an editor's invitation was just turned into a role: open the organisation */const o=LAND_ORG;LAND_ORG=null;reveal(o);sel=o;mode='view';msg='Welcome: you now manage '+E.get(o).name+'. You can edit its profile below.'}else if(freshSignin&&takeReturn()){}else if(freshSignin&&mode==='view'&&!sel&&!location.hash)mode=hasHome()?'mine':!checkDone()?'account':mode;freshSignin=false;
     const toApply=REF_LANDED&&!auth&&!ME;REF_LANDED=false;if(toApply){sel=null;editing=null;draft=null;msg='';mode='apply'}
@@ -2661,7 +2759,7 @@ function listMine(){if(!auth||!hasHome()){mode=auth?'account':'signin';return re
     <p class="note">${esc(status)}, since ${esc(fmtDate(ME.accepted_at))}${ok?` · <strong>${Number(P.balance).toLocaleString('en-GB')}</strong> points`:''}</p>
     ${checkDone()?'':`<div class="mprog"><span class="bar"><i style="width:${Math.round(done/CHECK.length*100)}%"></i></span><span>Profile ${done} of ${CHECK.length} done</span><button type="button" class="linky" data-account="1">Finish your profile</button></div>`}
     <div class="acts">${canEdit?'<button type="button" class="btn go" data-dashboard="1">Editor dashboard</button>':''}<button type="button" class="btn" data-account="1">Edit your profile</button>${e?'<button type="button" class="btn" data-seeme="1">See yourself on the map</button>':''}</div></div></div>`;
-  const tiles=RD?[]:[membershipTile()];
+  const tiles=RD?[]:[membershipTile(),eventsTile()].filter(Boolean);
   if(notesOn()){const all=notesLive(),wait=notesWaiting();
     const acts=all.filter(n=>n.is_action&&!n.done_at).sort((a,b)=>isOverdue(b)-isOverdue(a)||(a.due_date||'9999').localeCompare(b.due_date||'9999')||(b.updated_at||'').localeCompare(a.updated_at||''));
     const recent=all.filter(n=>!n.is_action).sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||''));
