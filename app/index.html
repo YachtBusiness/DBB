@@ -275,7 +275,7 @@ a.btn{text-decoration:none;color:#0e1d3a}a.btn.go{color:var(--surface)}
 .btn.wait{opacity:.6;cursor:progress}
 .cdate{font-weight:600;color:var(--ink)}.cdate.tbc{font-weight:400;font-style:italic;color:var(--muted)}
 .evdates{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
-.att{margin:14px 0 0}.att h3{margin:0 0 6px}.att .attn{margin:4px 0}.attme p{margin:4px 0}.attf label{display:block;margin:8px 0}.attf .chk{display:flex;gap:8px;align-items:flex-start}.attf .chk input{width:auto;margin-top:3px}
+.att{margin:14px 0 0}.att h3{margin:0 0 6px}.att .attn{margin:4px 0}.attme p{margin:4px 0}.attf label{display:block;margin:8px 0}.attf .chk{display:flex;gap:8px;align-items:flex-start}.attf .chk input{width:auto;margin-top:3px}.attcard{margin:10px 0}.attcard img{display:block;width:100%;max-width:360px;border-radius:8px;border:1px solid var(--line)}
 .calm{display:flex;flex-direction:column;gap:4px}.calm h3{margin:6px 0 0}
 .news{border-left:3px solid var(--t-team);padding:2px 0 2px 12px;display:flex;flex-direction:column;gap:10px}.news .nitem{display:flex;flex-direction:column;gap:2px}.news .acts{margin-top:2px}
 .ntags{display:flex;flex-direction:column;gap:8px}.ntags .lbl{font-size:13px;font-weight:600}.ntags ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.ntags li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ntags li i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.news h3{margin:0 0 2px}.news a{font-weight:600;color:var(--ink);overflow-wrap:anywhere}.news .who{margin:0}
@@ -2211,6 +2211,52 @@ function attOfGroup(e){if(e.type!=='person'||!attSees()||!PROFILES.has(e.id))ret
   if(!up.length)return'';
   return`<details class="grp" open><summary><b style="border-color:var(--t-event)"></b>Will be attending <span class="cnt">${up.length}</span></summary><ul class="rel">${up.map(({x,ev})=>{const cap=x.role?x.role+(x.role_of&&E.has(x.role_of)&&x.role_of!==ev.id?', '+E.get(x.role_of).name:''):x.capacity;
     return`<li><div class="rl"><button type="button" class="ent" data-go="${esc(ev.id)}">${esc(ev.name)}</button></div><div class="meta">${ev.startDate?`<span class="cdate${ev.provisional?' tbc':''}">${esc(fmtRange(ev))}</span>`:''}${cap?`<span>${esc(cap)}</span>`:''}</div></li>`}).join('')}</ul></details>`}
+/* "I'll be attending" share card (D, 7 Dec 2026): paid members make a picture of their own attendance to download or
+   share on social media. Drawn here in the browser (1080×1350, fits Instagram, LinkedIn and X); nothing is stored. */
+let ATT_CARD=null;
+function attWrap(c,text,maxW){const words=String(text).split(/\s+/),lines=[];let cur='';
+  for(const w of words){const t=cur?cur+' '+w:w;if(c.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}if(cur)lines.push(cur);return lines}
+function attImg(src){return new Promise(res=>{if(!src)return res(null);const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src})}
+async function attMakeCard(e,mine){const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  try{await Promise.all(['italic 400 64px Newsreader','600 80px Newsreader','400 34px "IBM Plex Sans"','500 26px "IBM Plex Mono"'].map(f=>document.fonts.load(f)))}catch(x){}
+  const past=attPast(e),navy='#12264d',ink='#f2f5fb',soft='#aab7d4',accent='#7f9ad6';
+  c.fillStyle=navy;c.fillRect(0,0,W,H);
+  /* faint map-style dots and lines, as a nod to the book */
+  c.globalAlpha=.10;c.strokeStyle=ink;c.fillStyle=ink;const pts=[[700,90],[860,150],[1000,80],[950,260],[780,300],[1010,420],[880,1260],[900,1150],[1010,1230],[1000,1070]];
+  c.lineWidth=2;c.beginPath();[[0,1],[1,2],[1,3],[3,4],[3,5],[6,7],[7,8],[7,9],[8,9]].forEach(([a,b])=>{c.moveTo(...pts[a]);c.lineTo(...pts[b])});c.stroke();
+  pts.forEach(([x,y],i)=>{c.beginPath();c.arc(x,y,i%3?7:12,0,Math.PI*2);c.fill()});c.globalAlpha=1;
+  c.fillStyle=soft;c.font='500 26px "IBM Plex Mono", monospace';c.textBaseline='alphabetic';
+  const brand='THE DARK BLUE BOOK';c.letterSpacing='6px';c.fillText(brand,80,110);c.letterSpacing='0px';
+  let y=360;const photo=ME.photo_path?await attImg(`${SB_URL}/storage/v1/object/public/avatars/${ME.photo_path}`):null;
+  if(photo){const r=90,cx=80+r,cy=y;c.save();c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.clip();const s=Math.max(2*r/photo.width,2*r/photo.height);
+    c.drawImage(photo,cx-photo.width*s/2,cy-photo.height*s/2,photo.width*s,photo.height*s);c.restore();c.strokeStyle=accent;c.lineWidth=4;c.beginPath();c.arc(cx,cy,r+6,0,Math.PI*2);c.stroke();y+=170}
+  else y-=60;
+  c.fillStyle=accent;c.font='italic 400 64px Newsreader, Georgia, serif';c.fillText(past?'I was there':'I’ll be attending',80,y);y+=40;
+  c.fillStyle=ink;let size=96;c.font=`600 ${size}px Newsreader, Georgia, serif`;let lines=attWrap(c,e.name,W-160);
+  const maxL=photo?3:4;while(lines.length>maxL&&size>56){size-=8;c.font=`600 ${size}px Newsreader, Georgia, serif`;lines=attWrap(c,e.name,W-160)}
+  lines.forEach(l=>{y+=size*1.08;c.fillText(l,80,y)});y+=70;
+  c.fillStyle=soft;c.font='400 36px "IBM Plex Sans", sans-serif';const pl=placeText(e),when=e.startDate?fmtRange(e):'';
+  [when,pl].filter(Boolean).forEach(t=>{attWrap(c,t,W-160).forEach(l=>{c.fillText(l,80,y);y+=50})});
+  const cap=attCapText(mine);if(cap&&cap!==ATT_FAN){y+=10;c.fillStyle=ink;attWrap(c,cap,W-160).slice(0,2).forEach(l=>{c.fillText(l,80,y);y+=50})}
+  c.fillStyle=accent;c.fillRect(80,H-200,120,4);
+  c.fillStyle=ink;c.font='500 40px "IBM Plex Sans", sans-serif';c.fillText(ME.name||'',80,H-135);
+  c.fillStyle=soft;c.font='400 30px "IBM Plex Sans", sans-serif';c.fillText('Who’s who of yacht racing · app.darkbluebook.com',80,H-85);
+  return await new Promise(r=>cv.toBlob(r,'image/png'))}
+const attCardName=e=>(String(e.name).replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)||'Event')+' - The Dark Blue Book.png';
+function attCardBlock(e){if(!ATT_CARD||ATT_CARD.id!==e.id)return'';
+  if(ATT_CARD.state==='making')return'<p class="note">Making your card…</p>';
+  if(ATT_CARD.state==='failed')return'<p class="note">The card could not be made in this browser.</p>';
+  const canShare=!!(navigator.canShare&&navigator.canShare({files:[new File([ATT_CARD.blob],'card.png',{type:'image/png'})]}));
+  return`<div class="attcard"><img src="${ATT_CARD.url}" alt="Your ‘${esc(attPast(e)?'I was there':'I’ll be attending')}’ card for ${esc(e.name)}">
+    <div class="acts">${canShare?'<button type="button" class="btn go" data-attcardshare="1">Share</button>':''}<a class="btn${canShare?'':' go'}" href="${ATT_CARD.url}" download="${esc(attCardName(e))}">Download</a><button type="button" class="btn" data-attcardclose="1">Close</button></div>
+    <p class="note">The card shows your name${ME.photo_path?', photo':''}, the event and your capacity. Sharing it is up to you, even if your attendance in the book is private.</p></div>`}
+panel.addEventListener('click',async e=>{const t=e.target;let b;
+  if(b=t.closest('[data-attcard]')){e.preventDefault();const id=b.dataset.attcard,ev=E.get(id),mine=MYATT instanceof Map&&MYATT.get(id);if(!ev||!mine)return;
+    if(ATT_CARD&&ATT_CARD.url)URL.revokeObjectURL(ATT_CARD.url);ATT_CARD={id,state:'making'};render();
+    try{const blob=await attMakeCard(ev,mine);ATT_CARD={id,state:'ready',blob,url:URL.createObjectURL(blob)}}catch(x){ATT_CARD={id,state:'failed'}}render();return}
+  if(t.closest('[data-attcardclose]')){e.preventDefault();if(ATT_CARD&&ATT_CARD.url)URL.revokeObjectURL(ATT_CARD.url);ATT_CARD=null;render();return}
+  if(t.closest('[data-attcardshare]')){e.preventDefault();const ev=E.get(ATT_CARD.id);
+    try{await navigator.share({files:[new File([ATT_CARD.blob],attCardName(ev),{type:'image/png'})],title:ev.name,text:(attPast(ev)?'I was at ':'I’ll be at ')+ev.name})}catch(x){}}});
 /* the block on an event's entry */
 function attendBlock(e){if(!e||e.type!=='event')return'';const n=ATT_COUNTS.get(e.id)||0,past=attPast(e);
   /* logged out and readers: the count only (roles aren't loaded when logged out, so no eligibility check there). Logged out it
@@ -2230,7 +2276,7 @@ function attendBlock(e){if(!e||e.type!=='event')return'';const n=ATT_COUNTS.get(
     else if(MYATT==='failed')me='<p class="note">Your attendance could not be loaded just now.</p>';
     else if(mine){const cap=attCapText(mine);
       me=`<div class="attme"><p><strong>✓ ${past?'You were there':'You’re going'}</strong>${cap?` · ${esc(cap)}`:''}<br><span class="note">${mine.shared?'Shown to paid members':'Private: only in your log-book'}</span></p>
-        <div class="acts"><button type="button" class="btn" data-attedit="${esc(e.id)}">Change</button><button type="button" class="btn" data-attoff="${esc(e.id)}">${past?'I wasn’t there':'I’m not going'}</button></div></div>`}
+        <div class="acts"><button type="button" class="btn go" data-attcard="${esc(e.id)}">Make a share card</button><button type="button" class="btn" data-attedit="${esc(e.id)}">Change</button><button type="button" class="btn" data-attoff="${esc(e.id)}">${past?'I wasn’t there':'I’m not going'}</button></div>${attCardBlock(e)}</div>`}
     else me=`<div class="acts"><button type="button" class="btn go" data-attedit="${esc(e.id)}">${past?'I was there':'I will be attending'}</button></div>`}
   const list=who==='loading'||!who?'<p class="note">Loading…</p>':who==='failed'?'<p class="note">Who’s going could not be loaded just now.</p>':!who.length?`<p class="note">No paid members have shared that they ${past?'were there':'are going'} yet.</p>`:
     `<ul class="rel">${who.map(w=>{const cap=w.role?w.role+(w.role_of&&E.has(w.role_of)?', '+E.get(w.role_of).name:''):w.capacity;
