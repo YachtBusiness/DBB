@@ -3146,6 +3146,9 @@ function listMine(){if(!auth||!hasHome()){mode=auth?'account':'signin';return re
 /* ---------- Account (0.5.4; D, 6 Dec 2026) ----------
    Who you're signed in as and where your membership stands, in one place: the sign-in email was hard to find. #my-account
    (the Dashboard keeps #account). From the person menu, between Your profile and Sign out. */
+panel.addEventListener('change',async e=>{if(e.target.id!=='acct-msgalerts')return;const on=e.target.checked;e.target.disabled=true;
+  try{await rpc('msg_alerts_set',{p_on:on});ME.msg_alerts=on;msg=on?'Message alerts on.':'Message alerts off.'}catch(x){msg='Not saved: '+String(x.message).slice(0,120)}render()});
+/* D, 9 Dec 2026: message email alerts are opt-in, off by default */
 function goMyAcct(){sel=null;editing=null;msg='';mode=auth?'myacct':'signin';paint();render();showPanel();if(typeof panel!=='undefined')panel.scrollTop=0;syncHash()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-myacct]');if(!b)return;e.preventDefault();goMyAcct()});
 function myAcctPage(){if(!auth){mode='signin';return render()}
@@ -3159,6 +3162,8 @@ function myAcctPage(){if(!auth){mode='signin';return render()}
   panel.innerHTML=`<div><h2>Account</h2></div>${msg?`<div class="msg">${esc(msg)}</div>`:''}
     <dl class="appl">${row('Signed in with',`<strong>${esc(who||(READER&&READER.email)||'')}</strong>`)}${row('Account',esc(type))}${since?row(mem?'Member since':'Reader since',esc(since)):''}${mem?row('Membership',plan):''}</dl>
     <p class="who">You sign in with a link sent to this email. To change it, <button type="button" class="linky" data-fb="1">send feedback</button> and the editors will move your account over.</p>
+    ${mem?`<h3>Email alerts</h3><label class="chk"><input type="checkbox" id="acct-msgalerts"${ME.msg_alerts?' checked':''}> Email me when I get a new message</label>
+    <p class="who">Off unless you turn it on. The email says who wrote, never what; at most one per conversation until you’ve read it. You can always check Messages in the book.</p>`:''}
     <div class="acts">${mem&&yearlyOn(b)?'<button type="button" class="btn" data-billportal="1">Manage subscription</button>':''}${mem&&!isFounding()&&BILL!=='loading'?`<button type="button" class="btn${ME.tier==='paid'?'':' go'}" data-tomine="1">${ME.tier==='paid'?'Membership options':'Become a paid member'}</button>`:''}${mem?'<button type="button" class="btn" data-account="1">Your profile</button>':RD?'<button type="button" class="btn" data-readeracct="1">Your reader account</button>':''}<button type="button" class="btn" data-signout="1">Sign out</button></div>`;msg=''}
 
 /* ---------- editor dashboard (0.3.23) ---------- */
