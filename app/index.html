@@ -2568,7 +2568,7 @@ function threadPage(){if(!msgsOn()||!THREAD){mode='messages';return render()}
   const ol=panel.querySelector('.bubbles');if(ol&&ol.lastElementChild)ol.lastElementChild.scrollIntoView({block:'nearest'})}
 async function openThread(id){sel=null;editing=null;msg='';MSG_REPORT=false;MSG_DEL=false;mode='thread';THREAD={id,state:'loading'};render();showPanel();syncHash();
   try{THREAD={id,state:'ready',data:await rpc('msg_thread',{p_thread:id})};MSGS=null;MSG_UNREAD_AT=0;loadUnread()}catch(e){THREAD={id,state:'failed'}}render()}
-const MSG_ERR={msg_not_paid:'Contacting members is for paid members.',msg_offer_gone:'That’s no longer listed.',msg_self:'That’s yours.',msg_blocked:'Messages can’t be sent here.',msg_body:'Write a message (up to 2,000 characters).',msg_rate:'That’s a lot of messages for one day. Please try again tomorrow.',msg_not_yours:'That conversation isn’t yours.'};
+const MSG_ERR={msg_start_limit:'You can start 5 new conversations a day. Replies in your conversations don’t count. Try again tomorrow.',msg_not_paid:'Contacting members is for paid members.',msg_offer_gone:'That’s no longer listed.',msg_self:'That’s yours.',msg_blocked:'Messages can’t be sent here.',msg_body:'Write a message (up to 2,000 characters).',msg_rate:'That’s a lot of messages for one day. Please try again tomorrow.',msg_not_yours:'That conversation isn’t yours.'};
 const msgErr=t=>{const k=Object.keys(MSG_ERR).find(k=>String(t).includes(k));return k?MSG_ERR[k]:'That didn’t go through. '+String(t).slice(0,120)};
 async function msgAlert(id){try{await notify({kind:'message',thread:id})}catch(e){}}
 panel.addEventListener('submit',async e=>{let f;
@@ -3186,6 +3186,8 @@ async function openDashboard(){mode='dashboard';sel=null;editing=null;msg='';DAS
   const jobsNew=await rpc('jobs_full',{}).catch(()=>[]);
   /* 0.5.2 (D, 6 Dec 2026): reader sign-ups, newest first (editors can read the readers table) */
   const readers=await get('readers?select=name,email,status,news_ok,signed_up_at,confirmed_at&order=signed_up_at.desc&limit=500',[]);
+  /* D, 9 Dec 2026: flag members who start 100+ Marketplace conversations in 30 days (counts only, never content) */
+  const heavy=await rpc('msg_heavy',{p_min:100}).catch(()=>[]);
   pendingApps=apps.length;pendingClaims=claims.length;openReports=reps.length;
   // housekeeping, from the book already loaded
   /* not on the map: entries that can't be reached from The Dark Blue Book through real links. "Listed in" placeholders
@@ -3196,7 +3198,7 @@ async function openDashboard(){mode='dashboard';sel=null;editing=null;msg='';DAS
   const onMap=new Set(['darkbluebook']),q=['darkbluebook'];while(q.length)for(const n of adj.get(q.pop())||[])if(!onMap.has(n)){onMap.add(n);q.push(n)}
   const hasPerson=new Set();L.forEach(l=>{const a=E.get(l.from),b=E.get(l.to);if(a&&b){if(a.type==='person')hasPerson.add(b.id);if(b.type==='person')hasPerson.add(a.id)}});
   const ents=[...E.values()].sort((a,b)=>a.name.localeCompare(b.name));
-  DASH={readers,apps,claims,reps,usage,searches,ptsRecent:ptsRecent||[],ptRules:ptRules||[],jobs:jobsNew||[],
+  DASH={heavy:heavy||[],readers,apps,claims,reps,usage,searches,ptsRecent:ptsRecent||[],ptRules:ptRules||[],jobs:jobsNew||[],
     noLinks:ents.filter(e=>!onMap.has(e.id)&&e.id!=='media'),
     noPeople:ents.filter(e=>['team','club','org','event'].includes(e.type)&&!hasPerson.has(e.id)),
     member:ents.filter(e=>e.origin==='member')};
@@ -3225,6 +3227,7 @@ function listDashboard(){
   const tiles=[
     tile('apps','Applications waiting',D.apps.length,D.apps.map(a=>li(`<strong>${esc(a.name||'(no name)')}</strong>`,`<span>applied ${day(a.applied_at)}</span>`)),'<button type="button" class="btn" data-apps="1">Open applications</button>','No applications waiting.'),
     readersTile,
+    tile('msgheavy','Heavy messaging: 100+ new conversations in 30 days',(D.heavy||[]).length,(D.heavy||[]).map(h=>li(`${h.entity_id&&E.has(h.entity_id)?ent(h.entity_id):`<strong>${esc(h.name||'member')}</strong>`}`,`<span>${h.n} started</span><span>latest ${day(h.last)}</span>`)),'<span class="note">Counts only: editors can’t read messages unless one is reported. The limit is 5 new a day.</span>','No one near it.'),
     tile('claims','Claims waiting',D.claims.length,D.claims.map(c=>li(`${ent(c.entity_id)}`,`<span>${esc((c.members&&c.members.name)||'member')}</span><span>${day(c.created_at)}</span>`)),'<button type="button" class="btn" data-claims="1">Open claims</button>','No claims waiting.'),
     tile('reps','Open reports and feedback',D.reps.length,D.reps.map(r=>li(`${r.entity_id?ent(r.entity_id)+' ':''}<span class="role">${esc(r.kind==='feedback'?'feedback':'error report')}</span>`,`<span>${esc((r.message||'').slice(0,90))}${(r.message||'').length>90?'…':''}</span><span>${day(r.created_at)}</span>`)),'<button type="button" class="btn" data-reports="1">Open reports</button>','No open reports.'),
     `<section class="dt dt-use${warn.length?' warn':''}"><h3>Supabase usage <span class="cnt">Free plan</span></h3>${u?`<ul class="rel">${usageRows.join('')}</ul><p class="note">As of ${new Date(u.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}. Warnings from 80% of a limit.</p>`:'<p class="note">Usage could not be loaded.</p>'}</section>`,
@@ -3238,6 +3241,7 @@ function listDashboard(){
     tile('nopeople','Teams, clubs, organisations and events with no people',D.noPeople.length,D.noPeople.map(e=>li(ent(e.id)+` <span class="role">${esc(kindLabel(e))}</span>`)),'','All have people linked.'),
     `<section class="dt dt-chg">${AUDIT.length?changes().replace('<section class="chg">','<div class="chg">').replace(/<\/section>$/,'</div>'):'<h3>Latest changes</h3><p class="note">No changes yet.</p>'}</section>`];
   panel.innerHTML=`<div><h2>Editor dashboard</h2><p class="note">Editors only. Each list shows its latest 5.</p></div>${msg?`<div class="msg">${esc(msg)}</div>`:''}
+    ${(D.heavy||[]).length?`<div class="msg">${(D.heavy||[]).length===1?'One member has':(D.heavy||[]).length+' members have'} started 100 or more Marketplace conversations in the last 30 days. See Heavy messaging below.</div>`:''}
     ${warn.length?`<div class="msg ${warn.some(x=>x.p>=1)?'bad':''}">${warn.map(x=>`${esc(x.label)} is at ${(x.p*100).toFixed(0)}% of the Free plan’s ${x.pretty}${x.p>=1?': over the limit':''}.`).join(' ')} See Supabase usage below.</div>`:''}
     <div class="acts"><button type="button" class="btn go" data-new="entity">New entry</button><button type="button" class="btn" data-new="link">New link</button><button type="button" class="btn" data-news="new">Add a story</button>${IS_OWNER?'<button type="button" class="btn" data-einvite="1">Invite to manage</button>':''}<button type="button" class="btn" data-dashboard="1">Refresh</button></div>
     <div class="dgrid">${tiles.join('')}</div>
