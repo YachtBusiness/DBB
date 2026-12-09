@@ -2,6 +2,12 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.6.1 (9 December 2026)
+
+Community editors (D, 9 Dec 2026). Spec: claude.ai project doc `claude/community-editors.md`. Built on preview; the database change is tested on the sandbox and is additive.
+- Database (migration 20261209000010): table `community_editors` (no direct writes). Functions `is_community_editor`, `ce_locked_ids` (members' own entries and claimed organisations), `ce_update_entity` (name, note, country, sectors, media tags, event dates; not kind, level or id), `ce_save_link` (add or edit a link between existing curated entries; neither end owned or managed; not member-added links; blank source becomes "Community editor"; origin stays editorial), `set_community_editor` (owner only; accepted members who aren't editors; gives 12 months' free paid access unless they already have it; removing keeps the free access to its end date), `community_editor_board` (editors: entries and links touched, each counted once, from the audit log). 300 changes a day brake. Community editors are not editors: no Editor dashboard, no deletes, no new entries.
+- App: Make community editor / Remove community editor on a member's entry (owner, beside Make editor); community editor tools on entries (Edit this entry where allowed, New link) and Edit on allowed links; entry form without kind, level or delete; link form without delete, source optional; Editor dashboard tile "Community editors: entries and links touched"; "Community editor" in Dashboard and Account status.
+
 ## 0.6.0 (9 December 2026)
 
 The Marketplace (offering and looking for) and Messages (D, 9 Dec 2026; roadmap: Small). Spec: claude.ai project doc `claude/offers-messages.md`. Built and tested on the sandbox; database changes applied to live before preview (all additive).

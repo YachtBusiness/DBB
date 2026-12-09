@@ -585,7 +585,7 @@ function src(l){if(l.origin==='member')return'<span class="chip mem">added by me
 function row(l,me){const out=l.from===me,o=E.get(out?l.to:l.from);if(!o)return'';
   const who=`<button type="button" class="ent" data-go="${esc(o.id)}">${esc(o.name)}</button>`,role=`<span class="role">${esc(l.role)}</span>`;
   const ctx=l.context&&E.get(l.context)?`<span>in ${esc(E.get(l.context).name)}</span>`:'',w=when(l);
-  return`<li class="${ended(l)?'past':ahead(l)?'soon':''}"><div class="rl">${out?role+who:who+role}</div>${canEdit?`<button type="button" class="mini" data-editlink="${esc(l.id)}">Edit</button>`:''}
+  return`<li class="${ended(l)?'past':ahead(l)?'soon':''}"><div class="rl">${out?role+who:who+role}</div>${canEdit||ceLink(l)?`<button type="button" class="mini" data-editlink="${esc(l.id)}">Edit</button>`:''}
     <div class="meta">${ctx}${w?`<span>${esc(w)}</span>`:''}${l.note?`<span>${esc(l.note)}</span>`:''}${src(l)}</div></li>`}
 function timeline(mine,me){const d=mine.filter(l=>yr(l.start)!=null||yr(l.end)!=null);if(d.length<2)return'';
   const ys=d.flatMap(l=>[yr(l.start),yr(l.end)]).filter(v=>v!=null),min=Math.min(...ys),max=Math.max(NOW,...ys),span=max-min+1;
@@ -646,6 +646,7 @@ function render(){navMark();
   if(mode==='claims')return listClaims();
   if(mode==='claimrev')return formClaimReview();
   const tools=canEdit?`<div class="acts"><button type="button" class="btn" data-dashboard="1">Editor dashboard</button><button type="button" class="btn" data-new="entity">New entry</button><button type="button" class="btn" data-new="link">New link</button>${sel?'<button type="button" class="btn" data-editent="1">Edit this entry</button>':''}<button type="button" class="btn" data-reports="1">Reports${openReports?' ('+openReports+')':''}</button><button type="button" class="btn" data-apps="1">Applications${pendingApps?' ('+pendingApps+')':''}</button><button type="button" class="btn" data-claims="1">Claims${pendingClaims?' ('+pendingClaims+')':''}</button><button type="button" class="btn" data-searches="30">Searches</button></div>`:'';
+  const ceTools=!canEdit&&CE&&sel&&E.get(sel)&&E.get(sel).type!=='group'?`<div class="acts ce"><span class="who">Community editor</span>${ceEnt(sel)?'<button type="button" class="btn" data-editent="1">Edit this entry</button>':''}<button type="button" class="btn" data-new="link">New link</button>${ceEnt(sel)?'':'<span class="who">This entry is owned or managed, so only its owners and the editors change it.</span>'}</div>`:'';
   const m=msg?`<div class="msg">${esc(msg)}</div>`:'';
   if(sel&&E.get(sel)&&E.get(sel).type==='group')return listMedia();
   if(sel&&E.get(sel)&&!seesLinks())return publicEntry(E.get(sel),tools,m);
@@ -657,7 +658,7 @@ function render(){navMark();
     if(past.length)h+=`<details class="grp"><summary><b style="border-color:var(--muted)"></b>Past <span class="cnt">${past.length}</span></summary><ul class="rel">${past.map(l=>row(l,sel)).join('')}</ul></details>`;
     panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' \u00b7 '))}</span>`:''}${e.origin==='member'?'<span class="chip mem">added by member</span>':''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>${canEdit&&e.origin==='member'?`<div class="owner"><span>Added by a member${e.sectorNote?': “'+esc(e.sectorNote)+'”':''}. Check it, then</span><button type="button" class="btn" data-promote="entities" data-pid="${esc(e.id)}">Mark as checked</button></div>`:''}
       <h2>${esc(e.name)}</h2>${bmkButton(e)}${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${profileBlock(e)}${e.type!=='org'?aboutBlock(e):''}${e.type!=='org'?notesBlock({entity:e.id}):''}${e.type!=='org'?newsBlock(e):''}${orgProfileBlock(e)}${e.type==='org'?aboutBlock(e):''}${e.type==='org'?notesBlock({entity:e.id}):''}${latestBlock(e)}${e.type==='org'?newsBlock(e):''}${jobsOrgBlock(e)}${m}
-      ${offersGroups(e)}${h||'<p class="note">No links recorded yet.</p>'}${(t=>t?`<details class="tld"><summary>Timeline</summary>${t}</details>`:'')(timeline(mine,sel))}${tools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>${aboutFoot(e)}`;
+      ${offersGroups(e)}${h||'<p class="note">No links recorded yet.</p>'}${(t=>t?`<details class="tld"><summary>Timeline</summary>${t}</details>`:'')(timeline(mine,sel))}${tools}${ceTools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>${aboutFoot(e)}`;
     return}
   const vis=new Set(visibleLinks().map(l=>l.id)),A=scope?L.filter(l=>vis.has(l.id)):L.filter(active);
   const un=A.filter(l=>!l.source).length;
@@ -667,11 +668,13 @@ function render(){navMark();
 }
 const opt=(v,t,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`;
 function formEntity(){const e=editing?E.get(editing):{name:'',type:'person',level:'',sectors:[],country:'',note:''};
+  if(!canEdit&&!editing){mode='view';return render()}
   panel.innerHTML=`<form id="fe"><h2>${editing?'Edit entry':'New entry'}</h2>${msg?`<div class="msg">${esc(msg)}</div>`:''}
     <label>Name<input id="fe-name" required value="${esc(e.name)}"></label>
     ${editing?`<p class="who">Id: ${esc(editing)}</p>`:`<label>Id (short, lowercase: a surname or brand, e.g. ainslie, rolex)<input id="fe-id" required pattern="[a-z0-9\\-]+" value=""></label>`}
-    <div class="two"><label>Kind<select id="fe-type">${Object.keys(TYPES).map(k=>opt(k,TYPES[k],e.type)).join('')}</select></label>
-    <label>Level (events only)<select id="fe-level">${Object.keys(LEVELS).map(k=>opt(k,LEVELS[k],e.level||'event')).join('')}</select></label></div>
+    ${!canEdit?'<p class="who">You’re editing as a community editor. Kind and level stay as they are; to delete an entry, use Report an error.</p>':''}
+    <div class="two"><label>Kind<select id="fe-type"${canEdit?'':' disabled'}>${Object.keys(TYPES).map(k=>opt(k,TYPES[k],e.type)).join('')}</select></label>
+    <label>Level (events only)<select id="fe-level"${canEdit?'':' disabled'}>${Object.keys(LEVELS).map(k=>opt(k,LEVELS[k],e.level||'event')).join('')}</select></label></div>
     <fieldset class="checks col" style="border:0;padding:0;margin:0"><legend style="font-size:12px;color:var(--muted);margin-bottom:4px">Dates (events only: puts it on the calendar)</legend>
     <div class="two"><label>Start<input type="date" id="fe-start" value="${esc(e.startDate||'')}"></label><label>End<input type="date" id="fe-end" value="${esc(e.endDate||'')}"></label></div>
     <label class="inl"><input type="checkbox" id="fe-prov"${e.provisional?' checked':''}> <span>Dates not confirmed yet: show the month only, “dates to be confirmed”</span></label>
@@ -682,7 +685,7 @@ function formEntity(){const e=editing?E.get(editing):{name:'',type:'person',leve
     <div class="two">
     <label>Country<select id="fe-country">${opt('','Not known',e.country)}${(e.country&&!COUNTRIES.some(c=>c[0]===e.country)?[[e.country,e.country]]:[]).concat(COUNTRIES).map(([c,n])=>opt(c,n+' ('+c+')',e.country)).join('')}</select></label></div>
     <label>Note<textarea id="fe-note" rows="3">${esc(e.note)}</textarea></label>
-    <div class="acts"><button class="btn go">Save entry</button><button type="button" class="btn" data-cancel="1">Cancel</button>${editing?'<button type="button" class="btn bad" data-del="entity">Delete entry and its links</button>':''}</div></form>`}
+    <div class="acts"><button class="btn go">Save entry</button><button type="button" class="btn" data-cancel="1">Cancel</button>${editing&&canEdit?'<button type="button" class="btn bad" data-del="entity">Delete entry and its links</button>':''}</div></form>`}
 function formLink(){const l=editing?L.find(x=>x.id===editing):{from:sel||'',to:'',role:'',cat:'spon',context:'',start:'',end:'',source:'',note:''};
   const ents=byName(),eo=cur=>opt('','Choose…',cur)+ents.map(e=>opt(e.id,e.name+' ('+kindLabel(e)+')',cur)).join('');
   const ctx=opt('','None',l.context)+ents.filter(e=>e.type==='event').map(e=>opt(e.id,e.name,l.context)).join('');
@@ -695,9 +698,10 @@ function formLink(){const l=editing?L.find(x=>x.id===editing):{from:sel||'',to:'
     <div class="guide" id="fl-guide" aria-live="polite"></div>
     <label>Applies in (optional)${combo('fl-context',l.context,['event'],'Type an event, or leave blank')}</label>
     <div class="two"><label>From<input id="fl-start" placeholder="2026 or 2026-06" pattern="\\d{4}(-\\d{2})?.*" title="A year, or year and month: 2026 or 2026-06" value="${esc(l.start)}"></label><label>Until<input id="fl-end" placeholder="blank if current" pattern="\\d{4}(-\\d{2})?.*" title="A year, or year and month: 2026 or 2026-06. Leave blank if current." value="${esc(l.end)}"></label></div>
-    <label>Source (a link, or where you saw it)<input id="fl-source" type="text" placeholder="https:// or e.g. team press release, 9 Oct 2026" value="${esc(l.source)}"></label>
+    <label>Source (a link, or where you saw it)<input id="fl-source" type="text" placeholder="${canEdit?'https:// or e.g. team press release, 9 Oct 2026':'Optional: leave blank and it reads “Community editor”'}" value="${esc(l.source)}"></label>
+    ${!canEdit?'<p class="who">You’re editing as a community editor: links can only join entries already in the book. To delete a link, use Report an error.</p>':''}
     <label>Note<input id="fl-note" value="${esc(l.note)}"></label>
-    <div class="acts"><button class="btn go">Save link</button><button type="button" class="btn" data-cancel="1">Cancel</button>${editing?'<button type="button" class="btn bad" data-del="link">Delete link</button>':''}</div></form>`;linkGuide()}
+    <div class="acts"><button class="btn go">Save link</button><button type="button" class="btn" data-cancel="1">Cancel</button>${editing&&canEdit?'<button type="button" class="btn bad" data-del="link">Delete link</button>':''}</div></form>`;linkGuide()}
 /* link direction help: built from the book's own links */
 const kindKey=e=>e.type==='event'?'event:'+(e.level||'event'):e.type;
 function pairStats(){const m=new Map();for(const l of L){const f=E.get(l.from),t=E.get(l.to);if(!f||!t)continue;const k=kindKey(f)+'>'+kindKey(t);
@@ -717,6 +721,10 @@ const val=id=>document.getElementById(id).value.trim();
 const CHECKS={entities_country_check:'the country must be chosen from the list or left as not known',entities_id_check:'the id can only use lowercase letters, numbers and hyphens',entities_check:'events need a level, and other kinds must not have one',entities_check1:'only organisations can have sectors',links_check:'a link needs two different entries',links_start_date_check:'the From date must start with a year, e.g. 2026 or 2026-06',links_end_date_check:'the Until date must start with a year, e.g. 2026 or 2026-06'};
 function fail(e){const t=String(e&&e.message||''),k=Object.keys(CHECKS).find(k=>new RegExp('constraint \\W*'+k+'(?!\\w)').test(t));
   if(k){msg='That change was not saved: '+CHECKS[k]+'.';return render()}
+  if(/ce_locked/.test(t)){msg='That change was not saved: one of those entries is owned or managed (a member’s own entry or a claimed organisation), so only its owners and the editors change it.';return render()}
+  if(/ce_daily_limit/.test(t)){msg='That change was not saved: that’s 300 changes in a day, the most for now. Thank you! Try again tomorrow.';return render()}
+  if(/ce_not_found/.test(t)){msg='That change was not saved: links can only join entries already in the book.';return render()}
+  if(/not_community_editor/.test(t)){msg='That change was not saved: you’re no longer a community editor.';return render()}
   msg=/401|403|JWT|row-level/i.test(t)?'That change was not saved: you need to be signed in as an editor.':/links_no_duplicates/.test(t)?'That link is already in the book, so it wasn’t added again.':/duplicate key|23505/.test(t)?'That change was not saved: an entry with that id already exists.':/foreign key|23503/.test(t)?'That change was not saved: it refers to an entry that no longer exists. Reload the page and try again.':'That change was not saved. '+t.slice(0,200);render()}
 /* 0.3.53: after a save the book is fetched again. If that fetch fails or times out (a weak connection, or anything that
    throws while redrawing), the save still stands: say so and leave the form, instead of silently staying on it. */
@@ -725,16 +733,18 @@ async function reload(){LOAD_ERR=null;await start();
   if(sel&&!E.has(sel))sel=null;render()}
 async function saveEntity(){const name=val('fe-name');if(!name)return;let id=editing;
   if(!id){id=val('fe-id').toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-|-$/g,'');if(!id){msg='Give the entry an id.';return render()}if(E.has(id)){msg='The id "'+id+'" is taken by '+E.get(id).name+'. Choose another.';return render()}}
-  const type=val('fe-type'),sd=val('fe-start'),ed=val('fe-end');if(type==='event'&&ed&&(!sd||ed<sd)){msg='The end date must be on or after the start date.';return render()}
+  const type=canEdit?val('fe-type'):(E.get(editing)||{}).type,sd=val('fe-start'),ed=val('fe-end');if(type==='event'&&ed&&(!sd||ed<sd)){msg='The end date must be on or after the start date.';return render()}
   const body={start_date:type==='event'&&sd?sd:null,end_date:type==='event'&&sd&&ed?ed:null,dates_provisional:type==='event'&&!!sd&&document.getElementById('fe-prov').checked,name,type,level:type==='event'?val('fe-level'):null,sectors:type==='org'?[...document.querySelectorAll('input[name="fe-sec"]:checked')].map(x=>x.value):type==='person'&&document.getElementById('fe-photog')&&document.getElementById('fe-photog').checked?['media']:[],media_tags:type==='org'&&document.querySelector('input[name="fe-sec"][value="media"]:checked')?[...document.querySelectorAll('input[name="fe-mtag"]:checked')].map(x=>x.value):type==='person'&&document.getElementById('fe-photog')&&document.getElementById('fe-photog').checked?['photographer']:[],country:val('fe-country').toUpperCase(),note:val('fe-note')};
-  try{if(editing)await api('PATCH','entities?id=eq.'+encodeURIComponent(id),body);else await api('POST','entities',{id,...body});
+  try{if(!canEdit){if(!editing)return;await rpc('ce_update_entity',{p_id:id,p_name:name,p_note:body.note,p_country:body.country,p_sectors:body.sectors,p_media_tags:body.media_tags,p_start:body.start_date,p_end:body.end_date,p_provisional:body.dates_provisional})}
+    else if(editing)await api('PATCH','entities?id=eq.'+encodeURIComponent(id),body);else await api('POST','entities',{id,...body});
     sel=id;mode='view';editing=null;msg='';await reload();syncHash()}catch(e){fail(e)}}
 async function saveLink(){if(!comboCheck('fl-from')||!comboCheck('fl-to')||!comboCheck('fl-context',true))return;const from=val('fl-from'),to=val('fl-to'),role=val('fl-role');
   if(!from||!to||!role)return;if(from===to){msg='A link needs two different entries.';return render()}
   const body={from_id:from,to_id:to,role,cat:val('fl-cat'),context_id:val('fl-context')||null,start_date:val('fl-start'),end_date:val('fl-end'),source:val('fl-source'),note:val('fl-note')};
-  try{if(editing)await api('PATCH','links?id=eq.'+encodeURIComponent(editing),body);else await api('POST','links',body);
+  try{if(!canEdit)await rpc('ce_save_link',{p_id:editing||null,p_from:from,p_to:to,p_role:role,p_cat:body.cat,p_context:body.context_id||'',p_start:body.start_date,p_end:body.end_date,p_source:body.source,p_note:body.note});
+    else if(editing)await api('PATCH','links?id=eq.'+encodeURIComponent(editing),body);else await api('POST','links',body);
     if(!sel||(sel!==from&&sel!==to))sel=from;mode='view';editing=null;msg='';await reload();syncHash()}catch(e){fail(e)}}
-async function remove(kind){try{const id=encodeURIComponent(editing);
+async function remove(kind){if(!canEdit)return;try{const id=encodeURIComponent(editing);
   if(kind==='link')await api('DELETE','links?id=eq.'+id);
   else{await api('DELETE',`links?or=(from_id.eq.${id},to_id.eq.${id})`);await api('DELETE','entities?id=eq.'+id);sel=null}
   mode='view';editing=null;msg='';await reload();syncHash()}catch(e){fail(e)}}
@@ -749,10 +759,10 @@ const NAME_KEY='dbb-name';
 /* D, 7 Dec 2026: signed-in visitors saw the signed-out page until the account check answered. Who you are (your member or
    reader record, and whether you're an editor) is kept on this device after each check, and restored at once on the next
    visit, so the first view is already yours; the check then refreshes it. Your own record only, cleared on sign-out. */
-function saveMeCache(){try{if(auth&&uid&&(ME||READER))localStorage.setItem(ME_KEY,JSON.stringify({uid,who,canEdit,ME,READER}));else localStorage.removeItem(ME_KEY)}catch(e){}}
+function saveMeCache(){try{if(auth&&uid&&(ME||READER))localStorage.setItem(ME_KEY,JSON.stringify({uid,who,canEdit,CE,ME,READER}));else localStorage.removeItem(ME_KEY)}catch(e){}}
 function restoreMeCache(){if(!auth||!auth.access_token)return;try{const c=JSON.parse(localStorage.getItem(ME_KEY)||'null');if(!c)return;
   let sub='';try{sub=JSON.parse(atob(auth.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub||''}catch(e){}
-  if(!sub||c.uid!==sub){localStorage.removeItem(ME_KEY);return}uid=c.uid;who=c.who||'';canEdit=!!c.canEdit;ME=c.ME||null;READER=c.READER||null}catch(e){}}
+  if(!sub||c.uid!==sub){localStorage.removeItem(ME_KEY);return}uid=c.uid;who=c.who||'';canEdit=!!c.canEdit;CE=!!c.CE;ME=c.ME||null;READER=c.READER||null}catch(e){}}
 const cachedName=()=>{try{return localStorage.getItem(NAME_KEY)||''}catch(e){return''}};
 /* paint the top bar from what's on the device alone, before anything loads */
 function paintAcctEarly(){document.querySelectorAll('[data-acct]').forEach(b=>{b.textContent=auth?(cachedName()||'Account'):'Sign in';b.title=auth?'Your account':'Sign in'});if(auth)document.querySelectorAll('[data-join]').forEach(b=>b.hidden=true)}
@@ -780,9 +790,9 @@ async function checkAuth(){const t=await token().catch(()=>null);if(!t){canEdit=
       const [u,ed]=await Promise.all([fetch(`${SB_URL}/auth/v1/user`,{headers:hd}),fetch(`${SB_URL}/rest/v1/editors?select=user_id`,{headers:hd}).then(async r=>r.ok&&(await r.json()).length>0).catch(()=>false),uid?loadMe():Promise.resolve()]);
       if(!u.ok){saveAuth(null);uid='';who='';ME=null;READER=null;canEdit=false}else{const uj=await u.json();who=uj.email||who;if(uj.id&&uj.id!==uid){uid=uj.id;await loadMe()}
         canEdit=ed;try{(ME&&ME.name)||(READER&&READER.name)?localStorage.setItem(NAME_KEY,firstName((ME&&ME.name)||READER.name)):localStorage.removeItem(NAME_KEY)}catch(e){}
-        await Promise.all([canEdit?Promise.all([countReports(),countApps(),countClaims(),loadAudit()]):null,loadRoles(),takeEmailInvites().then(loadMyOrgs)])}}catch(e){}}
+        await Promise.all([canEdit?Promise.all([countReports(),countApps(),countClaims(),loadAudit()]):null,loadRoles(),loadCE(),takeEmailInvites().then(loadMyOrgs)])}}catch(e){}}
   saveMeCache();BILL=null;CONTACTS=null;
-  if(!auth){MYPOINTS=null;MYINVITE=null;MEMBER_POINTS.clear();ME=null;READER=null;EDITOR_ROLES=[];IS_OWNER=false;MYORGS={roles:[],claims:[],invites:[],missing:['member']};MEMBERS_BY_ENTITY=new Map()}
+  if(!auth){CE=false;CE_LOCKED=new Set();CE_LIST=[];MYPOINTS=null;MYINVITE=null;MEMBER_POINTS.clear();ME=null;READER=null;EDITOR_ROLES=[];IS_OWNER=false;MYORGS={roles:[],claims:[],invites:[],missing:['member']};MEMBERS_BY_ENTITY=new Map()}
   document.querySelectorAll('[data-acct]').forEach(b=>{b.textContent=acctLabel();b.title=auth?'Your account':'Sign in'});
   document.querySelectorAll('[data-join]').forEach(b=>b.hidden=!!ME||!!READER||(canEdit&&!!auth));
   document.querySelectorAll('#umenu [data-invite]').forEach(b=>b.hidden=!(ME&&ME.status==='member'));document.querySelectorAll('#umenu [data-upoints]').forEach(b=>b.hidden=!hasHome());document.querySelectorAll('#umenu [data-uprofile]').forEach(b=>b.textContent=isReaderOnly()&&!ME?'Your reader account':'Your profile');umenuPoints();const uw=document.getElementById('uwho');if(uw){const nm=auth?(ME&&ME.name?ME.name:READER&&READER.name?READER.name:''):'';uw.innerHTML=auth?(nm?`<b>${esc(nm)}</b>`:'')+(who?`<span>${esc(who)}</span>`:''):''}
@@ -832,9 +842,9 @@ panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
   if(d.copy){const u=location.href.split('#')[0]+'#'+encodeURIComponent(sel),ok=()=>{b.textContent='Link copied'},no=()=>{b.textContent=u};
     try{navigator.clipboard.writeText(u).then(ok,no)}catch(e){no()}return}
   if('go' in d)return pick(d.go||null);
-  if(d.new){mode=d.new;editing=null;msg='';return render()}
-  if(d.editent){mode='entity';editing=sel;msg='';return render()}
-  if(d.editlink){mode='link';editing=d.editlink;msg='';return render()}
+  if(d.new){if(!canEdit&&!(CE&&d.new==='link'))return;mode=d.new;editing=null;msg='';return render()}
+  if(d.editent){if(!canEdit&&!ceEnt(sel))return;mode='entity';editing=sel;msg='';return render()}
+  if(d.editlink){if(!canEdit&&!ceLink(L.find(x=>x.id===d.editlink)))return;mode='link';editing=d.editlink;msg='';return render()}
   if(d.cancel){const wasCal=mode==='calendar'||mode==='allnews'||mode==='updates'||mode==='dashboard'||mode==='invite'||mode==='jobs'||mode==='mine';mode='view';editing=null;msg='';render();if(wasCal)syncHash();return}
   if(d.del){b.outerHTML=`<button type="button" class="btn bad" data-delyes="${d.del}">Yes, delete for good</button><button type="button" class="btn" data-cancel="1">Keep it</button>`;return}
   if(d.delyes)return remove(d.delyes);
@@ -1461,6 +1471,17 @@ panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
 panel.addEventListener('submit',e=>{const f=e.target.id;if(f==='frs'){e.preventDefault();e.stopImmediatePropagation();sendReader()}else if(f==='frd'){e.preventDefault();e.stopImmediatePropagation();saveReader()}},true);
 
 /* ---------- profiles (0.3.2) ---------- */
+/* Community editors (D, 9 Dec 2026; spec claude/community-editors.md): trusted members the owner appoints. They edit
+   entries and links and add links between existing entries, but can't create entries or delete anything, and can't
+   touch what's owned or managed (members' own entries, claimed organisations). All their saves go through ce_* functions. */
+let CE=false,CE_LOCKED=new Set(),CE_LIST=[],CE_BOARD=null;
+const ceEnt=id=>CE&&!canEdit&&E.has(id)&&!CE_LOCKED.has(id);
+const ceLink=l=>CE&&!canEdit&&l&&l.origin!=='member'&&!CE_LOCKED.has(l.from)&&!CE_LOCKED.has(l.to);
+async function loadCE(){CE=false;CE_LOCKED=new Set();if(!auth||canEdit||!ME||ME.status!=='member')return;
+  try{CE=!!(await rpc('is_community_editor',{}));if(CE)CE_LOCKED=new Set((await rpc('ce_locked_ids',{})||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]))}catch(e){CE=false}}
+async function setCE(u,on,b){b.disabled=true;try{await rpc('set_community_editor',{p_user:u,p_on:on});await loadRoles();
+    msg=on?'They’re a community editor now, with free paid access for 12 months. They’ll see the editing tools next time they sign in or reload.':'Community editor role removed. Their free access runs to its end date.'}
+  catch(e){const t=String(e.message);msg='Not changed: '+(/ce_is_editor/.test(t)?'they’re already an editor.':/ce_not_member/.test(t)?'only accepted members can be community editors.':t.slice(0,140))}render()}
 let PROFILES=new Map(),EDITOR_ROLES=[],IS_OWNER=false,MEMBERS_BY_ENTITY=new Map(),pdraft=null,photoBusy='';
 const photoUrl=p=>p?`${SB_URL}/storage/v1/object/public/avatars/${p}`:'';
 const SILHOUETTE=`<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="30" r="13" fill="currentColor"/><path d="M14 72c2-15 13-23 26-23s24 8 26 23" fill="currentColor"/></svg>`;
@@ -1488,6 +1509,7 @@ async function loadProfiles(){try{const r=await fetch(`${SB_URL}/rest/v1/rpc/pub
 const memberName=u=>{for(const m of MEMBERS_BY_ENTITY.values())if(m.user_id===u)return m.name;return'a member'};
 async function loadRoles(){EDITOR_ROLES=[];IS_OWNER=false;MEMBERS_BY_ENTITY=new Map();if(!canEdit)return;
   try{EDITOR_ROLES=await rpc('member_roles',{});IS_OWNER=EDITOR_ROLES.some(r=>r.user_id===uid&&r.role==='owner');
+    CE_LIST=await rpc('community_editor_board',{}).catch(()=>[]);
     (await apiGet('members?select=user_id,entity_id,name,status,tier,comp,comp_until,billing(plan,status,current_period_end,cancel_at_period_end)&status=eq.member')).forEach(m=>{if(m.entity_id)MEMBERS_BY_ENTITY.set(m.entity_id,m)})}catch(e){}}
 const linkHref=(u,kind)=>extUrl(u,kind==='ig'?'ig':'');
 function profileLinks(p){const out=[];if(p.linkedin&&linkHref(p.linkedin))out.push(`<a href="${esc(linkHref(p.linkedin))}" target="_blank" rel="noopener">LinkedIn ↗</a>`);
@@ -1504,7 +1526,9 @@ function profileBlock(e){const p=PROFILES.get(e.id);let h='';
     h+=`<div class="owner"><span>Paid member: <strong>${mm.tier==='paid'?'yes':'no'}</strong>${pb?` <span class="role">${esc(pb)}</span>`:''}<br><span class="role">Free paid access from an editor: ${mm.comp?'on'+(mm.comp_until?', until '+esc(fmtDate(mm.comp_until)):''):mm.comp_until&&mm.comp_until<todayISO()?'off (ended '+esc(fmtDate(mm.comp_until))+')':'off'}</span></span><button type="button" class="btn" data-settier="${mm.comp?'free':'paid'}" data-uid="${esc(mm.user_id)}" title="${mm.comp?'Switch their free access off now':'Paid features for 12 months from today'}">${mm.comp?'Remove free access':'Give free access for 12 months'}</button></div>`}
   const m=IS_OWNER&&mm;
   if(m&&m.user_id!==uid){const role=(EDITOR_ROLES.find(r=>r.user_id===m.user_id)||{}).role;
-    h+=role==='owner'?'':`<div class="owner"><span>Editor access: <strong>${role==='editor'?'yes':'no'}</strong></span>${role==='editor'?`<button type="button" class="btn bad" data-seteditor="0" data-uid="${esc(m.user_id)}">Remove editor</button>`:`<button type="button" class="btn" data-seteditor="1" data-uid="${esc(m.user_id)}">Make editor</button>`}</div>`}
+    h+=role==='owner'?'':`<div class="owner"><span>Editor access: <strong>${role==='editor'?'yes':'no'}</strong></span>${role==='editor'?`<button type="button" class="btn bad" data-seteditor="0" data-uid="${esc(m.user_id)}">Remove editor</button>`:`<button type="button" class="btn" data-seteditor="1" data-uid="${esc(m.user_id)}">Make editor</button>`}</div>`;
+    if(role!=='owner'&&role!=='editor'){const ce=CE_LIST.some(c=>c.user_id===m.user_id);
+      h+=`<div class="owner"><span>Community editor: <strong>${ce?'yes':'no'}</strong>${ce?'':'<br><span class="role">Edits entries and adds links; no new entries, no deletes. Gives 12 months’ free paid access.</span>'}</span>${ce?`<button type="button" class="btn bad" data-setce="0" data-uid="${esc(m.user_id)}">Remove community editor</button>`:`<button type="button" class="btn" data-setce="1" data-uid="${esc(m.user_id)}">Make community editor</button>`}</div>`}}
   return h}
 async function setEditor(u,on,b){b.disabled=true;try{await rpc('set_editor',{p_user:u,p_on:on});await loadRoles();msg=on?'They’re an editor now. They’ll see the editor tools next time they sign in or reload.':'Editor access removed.'}
   catch(e){msg='Not changed: '+String(e.message).slice(0,140)}render()}
@@ -1586,7 +1610,8 @@ panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
   if(d.dismiss){e.stopImmediatePropagation();collectProfile();markDone(['dismissed']).then(render);return}
   if(d.goto){e.stopImmediatePropagation();const t=document.getElementById(d.goto);if(t){t.scrollIntoView({behavior:'smooth',block:'start'});const f=t.querySelector('textarea,input:not([disabled])');if(f)f.focus({preventScroll:true})}return}
   if(d.rmphoto){e.stopImmediatePropagation();return removePhoto()}
-  if(d.seteditor!==undefined){e.stopImmediatePropagation();return setEditor(d.uid,d.seteditor==='1',b)}},true);
+  if(d.seteditor!==undefined){e.stopImmediatePropagation();return setEditor(d.uid,d.seteditor==='1',b)}
+  if(d.setce!==undefined){e.stopImmediatePropagation();return setCE(d.uid,d.setce==='1',b)}},true);
 panel.addEventListener('change',e=>{if(e.target.id==='pf-file')uploadPhoto(e.target.files[0])});
 panel.addEventListener('input',e=>{if(e.target.id==='pf-biot'){const n=document.getElementById('pf-bion');if(n)n.textContent=e.target.value.length}});
 panel.addEventListener('submit',e=>{if(e.target.id==='fp'){e.preventDefault();e.stopImmediatePropagation();saveProfile()}},true);
@@ -3105,7 +3130,7 @@ function listMine(){if(!auth||!hasHome()){mode=auth?'account':'signin';return re
   /* 0.3.59: readers get the same home without the member parts (profile, organisations, points, invites) */
   const RD=isReaderOnly();if(!RD)loadMyPoints();const P=!RD&&MYPOINTS&&MYPOINTS!=='loading'?MYPOINTS:null,ok=P&&!P.failed,e=!RD&&ME.entity_id&&E.get(ME.entity_id);
   const later=navigator.onLine?'Loading…':'Available when you’re back online.';
-  if(!RD)loadBill();const status=RD?'Reader':[canEdit?(IS_OWNER?'Owner and editor':'Editor'):'',isFounding()?'Founding member':ME.tier==='paid'?'Paid member':'Member'].filter(Boolean).join(' · ');
+  if(!RD)loadBill();const status=RD?'Reader':[canEdit?(IS_OWNER?'Owner and editor':'Editor'):CE?'Community editor':'',isFounding()?'Founding member':ME.tier==='paid'?'Paid member':'Member'].filter(Boolean).join(' · ');
   const done=RD?0:CHECK.filter(([k])=>ticked(k)).length;
   const head=RD?readerHead():`<div class="mhead">${avatar(ME.photo_path,ME.name,'big')}<div class="mcol"><h2>${esc(ME.name)}</h2>
     <p class="note">${esc(status)}, since ${esc(fmtDate(ME.accepted_at))}${ok?` · <strong>${Number(P.balance).toLocaleString('en-GB')}</strong> points`:''}</p>
@@ -3154,7 +3179,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-myacct]');
 function myAcctPage(){if(!auth){mode='signin';return render()}
   const mem=!!(ME&&ME.status==='member'),RD=!!(READER&&READER.status==='reader');if(mem)loadBill();
   const b=BILL&&BILL!=='loading'&&!BILL.failed?BILL:null,row=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`;
-  const type=[canEdit?(IS_OWNER?'Owner and editor':'Editor'):'',mem?'Member':ME&&ME.status==='pending'?'Application being reviewed':ME&&ME.status==='unconfirmed'?'Application: email not confirmed yet':'',!mem&&RD?'Reader':''].filter(Boolean).join(' · ')||'Signed in';
+  const type=[canEdit?(IS_OWNER?'Owner and editor':'Editor'):CE?'Community editor':'',mem?'Member':ME&&ME.status==='pending'?'Application being reviewed':ME&&ME.status==='unconfirmed'?'Application: email not confirmed yet':'',!mem&&RD?'Reader':''].filter(Boolean).join(' · ')||'Signed in';
   let plan='';
   if(mem){plan=BILL==='loading'||BILL===null?'Loading…':isFounding()?`Founding member${b&&b.founding_paid_at?' since '+esc(fmtDate(b.founding_paid_at)):''}. Paid once, no renewals.`
     :yearlyOn(b)?esc(billLabel(b))+'.':ME.tier==='paid'&&ME.comp?'Paid, switched on by an editor'+(ME.comp_until?', until '+esc(fmtDate(ME.comp_until)):'')+'.':ME.tier==='paid'?'Paid.':'Free'+(b&&b.plan==='yearly'&&b.status==='canceled'?' (your yearly membership has ended)':'')+'.'}
@@ -3172,7 +3197,7 @@ function myAcctPage(){if(!auth){mode='signin';return render()}
 const DASH_HASH='dashboard';
 const LIMITS={db_bytes:[500*1024**2,'Database','500 MB'],storage_bytes:[1024**3,'File storage','1 GB'],active_30d:[50000,'Active users (30 days)','50,000']};
 let DASH=null,dashOpen=new Set();
-async function openDashboard(){mode='dashboard';sel=null;editing=null;msg='';DASH=null;render();
+async function openDashboard(){rpc('community_editor_board',{}).then(r=>{CE_LIST=r||[]}).catch(()=>{});mode='dashboard';sel=null;editing=null;msg='';DASH=null;render();
   const get=(p,f)=>apiGet(p).catch(()=>f);
   const [apps,claims,reps,usage,searches,,ptsRecent,ptRules]=await Promise.all([
     get('members?select=user_id,name,applied_at&status=eq.pending&order=applied_at.desc',[]),
@@ -3227,6 +3252,7 @@ function listDashboard(){
   const tiles=[
     tile('apps','Applications waiting',D.apps.length,D.apps.map(a=>li(`<strong>${esc(a.name||'(no name)')}</strong>`,`<span>applied ${day(a.applied_at)}</span>`)),'<button type="button" class="btn" data-apps="1">Open applications</button>','No applications waiting.'),
     readersTile,
+    tile('ce','Community editors: entries and links touched',CE_LIST.length,CE_LIST.map(c=>li(`${c.entity_id&&E.has(c.entity_id)?ent(c.entity_id):`<strong>${esc(c.name||'member')}</strong>`}`,`<span>${Number(c.entries)+Number(c.links)} touched</span><span>${c.entries} ${c.entries==1?'entry':'entries'}, ${c.links} ${c.links==1?'link':'links'}</span><span>${c.last_change?'last change '+day(c.last_change):'no changes yet'}</span><span>since ${day(c.added_at)}</span>`)),'<span class="note">Each entry or link counts once per community editor, however often they change it. Make someone a community editor from their entry.</span>','No community editors yet.'),
     tile('msgheavy','Heavy messaging: 100+ new conversations in 30 days',(D.heavy||[]).length,(D.heavy||[]).map(h=>li(`${h.entity_id&&E.has(h.entity_id)?ent(h.entity_id):`<strong>${esc(h.name||'member')}</strong>`}`,`<span>${h.n} started</span><span>latest ${day(h.last)}</span>`)),'<span class="note">Counts only: editors can’t read messages unless one is reported. The limit is 5 new a day.</span>','No one near it.'),
     tile('claims','Claims waiting',D.claims.length,D.claims.map(c=>li(`${ent(c.entity_id)}`,`<span>${esc((c.members&&c.members.name)||'member')}</span><span>${day(c.created_at)}</span>`)),'<button type="button" class="btn" data-claims="1">Open claims</button>','No claims waiting.'),
     tile('reps','Open reports and feedback',D.reps.length,D.reps.map(r=>li(`${r.entity_id?ent(r.entity_id)+' ':''}<span class="role">${esc(r.kind==='feedback'?'feedback':'error report')}</span>`,`<span>${esc((r.message||'').slice(0,90))}${(r.message||'').length>90?'…':''}</span><span>${day(r.created_at)}</span>`)),'<button type="button" class="btn" data-reports="1">Open reports</button>','No open reports.'),
@@ -3254,6 +3280,8 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'0.6.1',d:'2026-12-09',t:'Community editors',i:['New: community editors. Members appointed by the editors can now improve entries and add links between entries already in the book, including historical ones. Changes without a source read “Community editor”.',
+   'Members’ own entries and organisations with owners or managers stay with their owners and the editors.']},
  {v:'0.6.0',d:'2026-12-09',t:'The Marketplace, and messages between members',i:['New: the Marketplace, in the top bar. Members say what they’re offering and what they’re looking for, on each of their roles: crew, coaching, sponsorship, suppliers, investment, media, hospitality and more, optionally with a country, a place and an event in the book.',
    'Organisations, teams, clubs and events can have their own, added by their owners and managers.',
    'What you add shows on your own entry, above your roles, and in the Marketplace, where you can browse Offering and Looking for by category, country and keyword.',
