@@ -2405,25 +2405,33 @@ async function loadOffers(force){if(!offersSee()||OFFERS==='loading'||(Array.isA
 const offersFor=id=>Array.isArray(OFFERS)?OFFERS.filter(o=>o.link_id===id):[];
 const offerCat=o=>OFFER_CATS[o.category]||'Other';
 const offerText=o=>`<span class="ok ${o.kind==='seek'?'seek':'offer'}">${OFFER_KIND[o.kind]||''}</span> <strong>${esc(offerCat(o))}</strong>${o.detail?` · ${esc(o.detail)}`:''}`;
-/* on an entry, above its roles (D, 9 Dec 2026: a section of its own, Offering then Looking for): signed-in members and
-   editors only. On a person: what and on which role. On a team, club, organisation or event: who, and in what role. */
-function offersGroups(e){if(!offersSee())return'';loadOffers();if(!Array.isArray(OFFERS))return'';const byId=new Map(L.map(l=>[l.id,l]));
-  const rows=OFFERS.map(o=>({o,l:byId.get(o.link_id)})).filter(x=>x.l&&!ended(x.l)&&(x.l.from===e.id||x.l.to===e.id)&&E.has(x.l.from)&&E.has(x.l.to));
-  if(!rows.length)return'';const person=e.type==='person';
-  const item=({o,l})=>{const ot=E.get(l.from===e.id?l.to:l.from),go=`<button type="button" class="ent" data-go="${esc(ot.id)}">${esc(ot.name)}</button>`;
-    return`<li><div class="rl"><strong>${esc(offerCat(o))}</strong>${o.detail?`<span class="odet">${esc(o.detail)}</span>`:''}</div>
-      <div class="meta">${person?`<span>as ${esc(l.role)}, ${go}</span>`:`<span>${go}, ${esc(l.role)}</span>`}<span>as of ${esc(fmtMonth(o.updated_at))}</span></div></li>`};
+/* on an entry, above its roles (D, 9 Dec 2026: sections of their own, Offering then Looking for), for signed-in members
+   and editors. A person's statements (on their roles) show on their own entry only, not on the entity the role is with
+   (D, 9 Dec 2026). Organisations, teams, clubs and events have their own, written by the entry's owners and managers or
+   by editors, who add and change them right here. */
+const offersCanManage=e=>!!e&&e.type!=='person'&&(canEdit||['owner','manager'].includes(myOrgRole(e.id)));
+function offersGroups(e){if(!offersSee())return'';loadOffers();if(!Array.isArray(OFFERS))return'';const person=e.type==='person',mng=offersCanManage(e);
+  let rows;if(person){const byId=new Map(L.map(l=>[l.id,l]));
+    rows=OFFERS.filter(o=>o.link_id).map(o=>({o,l:byId.get(o.link_id)})).filter(x=>x.l&&!ended(x.l)&&(x.l.from===e.id||x.l.to===e.id)&&E.has(x.l.from)&&E.has(x.l.to))}
+  else rows=OFFERS.filter(o=>o.entity_id===e.id).map(o=>({o}));
+  const form=OFFER_FORM&&OFFER_FORM.entity===e.id;
+  if(!rows.length&&!mng)return'';
+  const item=({o,l})=>{if(form&&OFFER_FORM.id===o.id)return`<li class="editing">${offerFormHtml()}</li>`;
+    let where='';if(l){const ot=E.get(l.from===e.id?l.to:l.from);where=`<span>as ${esc(l.role)}, <button type="button" class="ent" data-go="${esc(ot.id)}">${esc(ot.name)}</button></span>`}
+    return`<li><div class="rl"><strong>${esc(offerCat(o))}</strong>${o.detail?`<span class="odet">${esc(o.detail)}</span>`:''}</div>${mng?`<button type="button" class="mini" data-offedit="${esc(o.id)}">Edit</button>`:''}
+      <div class="meta">${where}<span>as of ${esc(fmtMonth(o.updated_at))}</span></div></li>`};
   const grp=(k,t,c)=>{const r=rows.filter(x=>x.o.kind===k);return r.length?`<details class="grp offg" open><summary><b style="border-color:${c}"></b>${t} <span class="cnt">${r.length}</span></summary><ul class="rel">${r.map(item).join('')}</ul></details>`:''};
-  return grp('offer','Offering','#1f7a4d')+grp('seek','Looking for','#8a5a00')}
+  const add=mng?(form&&!OFFER_FORM.id?offerFormHtml():`<div class="acts"><button type="button" class="btn" data-offadd="${esc(e.id)}">Add what ${esc(e.name)} is offering or looking for</button></div>`):'';
+  return grp('offer','Offering','#1f7a4d')+grp('seek','Looking for','#8a5a00')+add}
 const offerRoles=()=>offersMine()?L.filter(l=>(l.from===ME.entity_id||l.to===ME.entity_id)&&!ended(l)&&E.has(l.from)&&E.has(l.to)):[];
 const offerOther=(l,me)=>E.get(l.from===me?l.to:l.from);
 const offerRoleText=l=>{const o=offerOther(l,ME.entity_id);return l.role+(o?', '+o.name:'')};
-function offerFormHtml(){const f=OFFER_FORM,roles=offerRoles();
-  return`<form class="offf" data-offform="1"><p><strong>${f.id?'Change this':'Add: offering or looking for'}</strong></p>
-    <label>On which role<select id="of-link">${roles.map(l=>opt(l.id,offerRoleText(l),f.link)).join('')}</select></label>
+function offerFormHtml(){const f=OFFER_FORM,roles=f.entity?[]:offerRoles();
+  return`<form class="offf" data-offform="1"><p><strong>${f.id?'Change this':f.entity?'Add: what '+esc((E.get(f.entity)||{}).name||'')+' is offering or looking for':'Add: offering or looking for'}</strong></p>
+    ${f.entity?'':`<label>On which role<select id="of-link">${roles.map(l=>opt(l.id,offerRoleText(l),f.link)).join('')}</select></label>`}
     <div class="two"><label>Offering or looking for<select id="of-kind">${opt('offer','Offering',f.kind)}${opt('seek','Looking for',f.kind)}</select></label>
     <label>What<select id="of-cat">${Object.entries(OFFER_CATS).map(([k,v])=>opt(k,v,f.category)).join('')}</select></label></div>
-    <label>In a line (optional; needed for Other)<input id="of-detail" maxlength="160" value="${esc(f.detail)}" placeholder="e.g. bowman, free for the Med season"></label>
+    <label>In a line (optional; needed for Other)<input id="of-detail" maxlength="160" value="${esc(f.detail)}" placeholder="${f.entity?'e.g. a sailmaker for the 2027 season':'e.g. bowman, free for the Med season'}"></label>
     <p class="who">No web addresses here. The book connects people; any deal is between you, off the platform.</p>
     <div class="acts"><button class="btn go"${OFFER_BUSY?' disabled':''}>Save</button>${f.id?`<button type="button" class="btn bad" data-offrm="${esc(f.id)}">Remove</button>`:''}<button type="button" class="btn" data-offcancel="1">Cancel</button></div></form>`}
 function offersTile(){if(!offersMine())return'';loadOffers();
@@ -2433,8 +2441,8 @@ function offersTile(){if(!offersMine())return'';loadOffers();
   const item=o=>{if(OFFER_FORM&&OFFER_FORM.id===o.id)return`<li class="editing">${offerFormHtml()}</li>`;const l=roles.find(x=>x.id===o.link_id);
     return`<li><div class="rl"><span class="role">${esc(offerRoleText(l))}</span></div><button type="button" class="mini" data-offedit="${esc(o.id)}">Edit</button><div class="meta"><span>${offerText(o)}</span></div></li>`};
   return top(mine.length)+`${!roles.length?'<p class="note">Say what you offer and what you’re looking for on each of your current roles. Add a role to your profile first.</p>'
-      :!mine.length&&!(OFFER_FORM&&!OFFER_FORM.id)?'<p class="note">Say what you offer and what you’re looking for, on each of your current roles: crew, coaching, sponsorship, suppliers and more. Members see it under your roles.</p>':''}
-    ${OFFER_FORM&&!OFFER_FORM.id?offerFormHtml():''}${mine.length?`<ul class="rel">${mine.map(item).join('')}</ul>`:''}
+      :!mine.length&&!(OFFER_FORM&&!OFFER_FORM.id&&!OFFER_FORM.entity)?'<p class="note">Say what you offer and what you’re looking for, on each of your current roles: crew, coaching, sponsorship, suppliers and more. Members see it under your roles.</p>':''}
+    ${OFFER_FORM&&!OFFER_FORM.id&&!OFFER_FORM.entity?offerFormHtml():''}${mine.length?`<ul class="rel">${mine.map(item).join('')}</ul>`:''}
     <div class="acts">${roles.length&&!OFFER_FORM?'<button type="button" class="btn go" data-offadd="1">Add</button>':''}${roles.length?'':'<button type="button" class="btn" data-account="1">Add a role</button>'}<button type="button" class="btn" data-offers="1">See everyone’s</button></div></section>`}
 const OFFER_ERR={offer_not_your_role:'That role isn’t on your entry.',offer_role_ended:'That role has ended. Pick a current one.',offer_detail_needed:'For Other, say what in a line.',offer_detail_long:'Keep the line to 160 characters.',offer_limit:'That’s the most you can add (30). Remove one first.',offer_exists:'You already have that on this role. Edit it instead.',offer_not_yours:'That isn’t yours to change.',member_text_link:'No web addresses, emails or handles here.',not_member:'This is for accepted members.'};
 const offerErr=t=>{const k=Object.keys(OFFER_ERR).find(k=>String(t).includes(k));return k?OFFER_ERR[k]:'That didn’t go through. '+String(t).slice(0,120)};
@@ -2444,11 +2452,11 @@ panel.addEventListener('submit',async e=>{const f=e.target.closest('[data-offfor
   if(MEMBER_TEXT_BAD.test(p.p_detail)){msg=OFFER_ERR.member_text_link;return render()}
   if(p.p_category==='other'&&p.p_detail.length<3){msg=OFFER_ERR.offer_detail_needed;return render()}
   OFFER_BUSY=true;render();
-  try{await rpc('offer_save',p);OFFER_FORM=null;OFFER_BUSY=false;msg='Saved. Members see it under that role.';await loadOffers(true)}catch(x){OFFER_BUSY=false;msg=offerErr(x.message)}render()},true);
+  const ent=OFFER_FORM.entity;try{if(ent)await rpc('entity_offer_save',{p_id:p.p_id,p_entity:ent,p_kind:p.p_kind,p_category:p.p_category,p_detail:p.p_detail});else await rpc('offer_save',p);OFFER_FORM=null;OFFER_BUSY=false;msg=ent?'Saved.':'Saved. Members see it on your entry.';await loadOffers(true)}catch(x){OFFER_BUSY=false;msg=offerErr(x.message)}render()},true);
 panel.addEventListener('click',async e=>{const t=e.target;let b;
-  if(t.closest('[data-offadd]')){e.preventDefault();const r=offerRoles();OFFER_FORM={id:null,link:r[0]?r[0].id:'',kind:'offer',category:'crew',detail:''};msg='';render();return}
+  if(b=t.closest('[data-offadd]')){e.preventDefault();const ent=b.dataset.offadd!=='1'?b.dataset.offadd:null,r=ent?[]:offerRoles();OFFER_FORM={id:null,entity:ent,link:r[0]?r[0].id:'',kind:'offer',category:ent?'sponsorship':'crew',detail:''};msg='';render();return}
   if(b=t.closest('[data-offedit]')){e.preventDefault();const o=Array.isArray(OFFERS)&&OFFERS.find(x=>x.id===b.dataset.offedit);if(!o)return;
-    OFFER_FORM={id:o.id,link:o.link_id,kind:o.kind,category:o.category,detail:o.detail||''};msg='';render();return}
+    OFFER_FORM={id:o.id,entity:o.entity_id||null,link:o.link_id,kind:o.kind,category:o.category,detail:o.detail||''};msg='';render();return}
   if(t.closest('[data-offcancel]')){e.preventDefault();OFFER_FORM=null;msg='';render();return}
   if(b=t.closest('[data-offrm]')){e.preventDefault();b.disabled=true;
     try{await rpc('offer_remove',{p_id:b.dataset.offrm});OFFER_FORM=null;msg='Removed.';await loadOffers(true)}catch(x){msg=offerErr(x.message)}render()}});
@@ -2456,16 +2464,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-offers]');
   sel=null;editing=null;msg='';OFFER_FORM=null;mode='offers';paint();render();showPanel();syncHash()});
 /* everyone's, newest first; filters: offering or looking for, category, words */
 function offerRows(){if(!Array.isArray(OFFERS))return[];const byId=new Map(L.map(l=>[l.id,l]));
-  return OFFERS.map(o=>{const l=byId.get(o.link_id);if(!l||ended(l))return null;const a=E.get(l.from),b=E.get(l.to);if(!a||!b)return null;
+  return OFFERS.map(o=>{if(o.entity_id){const en=E.get(o.entity_id);return en?{o,l:null,pe:en,other:null}:null}
+    const l=byId.get(o.link_id);if(!l||ended(l))return null;const a=E.get(l.from),b=E.get(l.to);if(!a||!b)return null;
     const pe=a.type==='person'?a:b.type==='person'?b:a,other=pe===a?b:a;return{o,l,pe,other}}).filter(Boolean)}
 function offersMatch(){const q=offQ.trim().toLowerCase();return offerRows().filter(({o,l,pe,other})=>(!offCat||o.category===offCat)&&
-    (!q||[pe.name,other.name,l.role,o.detail||'',offerCat(o)].join(' ').toLowerCase().includes(q)))}
+    (!q||[pe.name,other?other.name:'',l?l.role:'',o.detail||'',offerCat(o)].join(' ').toLowerCase().includes(q)))}
 function offersTabsHtml(){const m=offersMatch(),n=k=>m.filter(x=>x.o.kind===k).length;
   return['offer','seek'].map(k=>`<button type="button" class="mchip" data-offtab="${k}"${offKind===k?' aria-pressed="true"':''}>${OFFER_KIND[k]} <span>${n(k)}</span></button>`).join('')}
 function offersListHtml(){const rows=offersMatch().filter(x=>x.o.kind===offKind);
   if(!rows.length)return`<p class="note">${OFFERS.length?(offKind==='seek'?'No one is looking for this yet.':'No one is offering this yet.'):'Nothing yet. Members add these on their Dashboard.'}</p>`;
   return`<ul class="rel">${rows.map(({o,l,pe,other})=>`<li><div class="rl"><strong>${esc(offerCat(o))}</strong>${o.detail?`<span class="odet">${esc(o.detail)}</span>`:''}</div>${canEdit?`<button type="button" class="mini" data-offrm="${esc(o.id)}">Remove</button>`:''}
-    <div class="meta"><span><button type="button" class="ent" data-go="${esc(pe.id)}">${esc(pe.name)}</button>, ${esc(l.role)}, <button type="button" class="ent" data-go="${esc(other.id)}">${esc(other.name)}</button></span><span>as of ${esc(fmtMonth(o.updated_at))}</span></div></li>`).join('')}</ul>`}
+    <div class="meta"><span><button type="button" class="ent" data-go="${esc(pe.id)}">${esc(pe.name)}</button>${l?`, ${esc(l.role)}, <button type="button" class="ent" data-go="${esc(other.id)}">${esc(other.name)}</button>`:` <span class="role">${esc(kindLabel(pe))}</span>`}</span><span>as of ${esc(fmtMonth(o.updated_at))}</span></div></li>`).join('')}</ul>`}
 const fmtMonth=d=>{try{return new Date(d).toLocaleDateString('en-GB',{month:'short',year:'numeric'})}catch(e){return''}};
 function listOffers(){const T='<h2>Offering and looking for</h2>';
   if(!offersSee()){panel.innerHTML=`<div>${T}<p class="note">Members say what they offer and what they’re looking for on each of their roles: crew, coaching, sponsorship, suppliers and more. Sign in as a member to see them.</p></div>
