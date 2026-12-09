@@ -2,6 +2,10 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.6.2 (9 December 2026)
+
+- Marketplace categories (D, 9 Dec 2026): "Sponsorship" renamed "Sponsors and partners" (key `sponsorship` unchanged); "Sponsor introductions" (`sponsor_intros`) removed from the list. No statements used it; the database still accepts the key. App only.
+
 ## 0.6.1 (9 December 2026)
 
 Community editors (D, 9 Dec 2026). Spec: claude.ai project doc `claude/community-editors.md`. Built on preview; the database change is tested on the sandbox and is additive.

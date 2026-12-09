@@ -2433,7 +2433,7 @@ function eventsTile(){if(!ME||ME.status!=='member')return'';
    ended. The book connects people: any deal happens off the platform. Browse page at #offering-looking-for.
    First build: every accepted member and editors read and write (D, 9 Dec 2026); to be gated for paid members later. */
 const OFFER_HASH='marketplace';
-const OFFER_CATS={jobs:'Jobs and careers',crew:'Crew and sailing places',consulting:'Consulting and expertise',coaching:'Coaching',sponsorship:'Sponsorship',sponsor_intros:'Sponsor introductions',investment:'Investment and new ventures',suppliers:'Technical and suppliers',media:'Media and content',events:'Events and venues',hospitality:'Hospitality and experiences',other:'Other'};
+const OFFER_CATS={jobs:'Jobs and careers',crew:'Crew and sailing places',consulting:'Consulting and expertise',coaching:'Coaching',sponsorship:'Sponsors and partners',investment:'Investment and new ventures',suppliers:'Technical and suppliers',media:'Media and content',events:'Events and venues',hospitality:'Hospitality and experiences',other:'Other'};
 const OFFER_KIND={offer:'Offering',seek:'Looking for'};
 let OFFERS=null,OFFER_FORM=null,OFFER_BUSY=false,offCountry='',offKind='offer',offCat='',offQ='';
 const offersSee=()=>!!auth&&(canEdit||!!(ME&&ME.status==='member'));
@@ -3290,6 +3290,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'0.6.2',d:'2026-12-09',t:'Marketplace categories',i:['In the Marketplace, Sponsorship is now Sponsors and partners, and Sponsor introductions has gone.']},
  {v:'0.6.1',d:'2026-12-09',t:'Community editors',i:['New: community editors. Members appointed by the editors can now improve entries and add links between entries already in the book, including historical ones. Changes without a source read “Community editor”.',
    'Members’ own entries and organisations with owners or managers stay with their owners and the editors.','Community editors get a badge on their profile.']},
  {v:'0.6.0',d:'2026-12-09',t:'The Marketplace, and messages between members',i:['New: the Marketplace, in the top bar. Members say what they’re offering and what they’re looking for, on each of their roles: crew, coaching, sponsorship, suppliers, investment, media, hospitality and more, optionally with a country, a place and an event in the book.',
