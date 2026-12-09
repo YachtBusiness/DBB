@@ -278,10 +278,14 @@ a.btn{text-decoration:none;color:#0e1d3a}a.btn.go{color:var(--surface)}
 .att{margin:14px 0 0}.att h3{margin:0 0 6px}.att .attn{margin:4px 0}.attme p{margin:4px 0}.attf label{display:block;margin:8px 0}.attf .chk{display:flex;gap:8px;align-items:flex-start}.attf .chk input{width:auto;margin-top:3px}.attq{width:100%;margin:4px 0 6px}.attcard{margin:10px 0}.attcard img{display:block;width:100%;max-width:360px;border-radius:8px;border:1px solid var(--line)}
 .calm{display:flex;flex-direction:column;gap:4px}.calm h3{margin:6px 0 0}
 .news{border-left:3px solid var(--t-team);padding:2px 0 2px 12px;display:flex;flex-direction:column;gap:10px}.news .nitem{display:flex;flex-direction:column;gap:2px}
-main.wide.newsw aside>*{max-width:820px}
+main.wide.newsw aside>*{max-width:1240px}
+.ncols{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:18px 40px;align-items:start}.ncols>div{min-width:0;display:flex;flex-direction:column;gap:12px}
+.nside .mhead{margin-top:0}
+@media (max-width:860px){.ncols{grid-template-columns:minmax(0,1fr)}}
 ul.rel li>.ntake{grid-column:1/-1}
 .ntake{margin:3px 0 2px;font-style:italic;font-size:14px;line-height:1.45;color:var(--ink);border-left:3px solid var(--c-own,#1d5fc4);padding-left:8px}.ntake span{font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap}.ntake span::before{content:"— "}
-.nweek{margin:16px 0 6px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:14px}.nweek strong{font-weight:600}.nweek span{color:var(--muted);font-size:12.5px}
+.nweek{margin:14px 0 0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;background:var(--wash);border-left:4px solid var(--navy);border-radius:4px;padding:7px 12px}.nweek strong{font:600 16px/1.3 var(--display)}.nweek span{color:var(--muted);font-size:12.5px}.nweek .linky{margin-left:auto}
+@media (prefers-color-scheme:dark){.nweek{border-left-color:var(--t-team)}}
 .nfind{margin:10px 0 6px;display:flex;flex-direction:column;gap:8px}.nfind input{font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);max-width:360px}.news .acts{margin-top:2px}
 .ntags{display:flex;flex-direction:column;gap:8px}.ntags .lbl{font-size:13px;font-weight:600}.ntags ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.ntags li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ntags li i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.news h3{margin:0 0 2px}.news a{font-weight:600;color:var(--ink);overflow-wrap:anywhere}.news .who{margin:0}
 .jobs .job details>summary{cursor:pointer;list-style:none;display:block;font-size:inherit;letter-spacing:normal;text-transform:none;font-weight:400;padding:0}.jobs .job details>summary::-webkit-details-marker{display:none}.jobs .job details>summary strong{text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:3px}.jobs .job .meta{margin-top:2px}
@@ -2096,7 +2100,7 @@ function formNews(){
     <label>Headline<input id="nw-title" maxlength="200" value="${esc(d.title)}" placeholder="Shown as the link"></label>
     <label>Date (optional)<input id="nw-date" type="date" value="${esc(d.date)}"></label>
     <label>Editor’s take (optional)<textarea id="nw-take" maxlength="280" rows="3" placeholder="e.g. One of the best articles about SailGP economics you will read.">${esc(d.take)}</textarea>
-      <span class="hint" id="nw-takec">A line or two in your own words on why it’s worth reading, not a summary of it. ${280-d.take.length} characters left. Stories with a take are Editor’s picks.</span></label>
+      <span class="hint" id="nw-takec">A line or two in your own words on why it’s worth reading, not a summary of it. ${280-d.take.length} characters left.</span></label>
     <label>Signed<input id="nw-takeby" maxlength="60" value="${esc(d.takeBy)}" placeholder="Dave, Editor"></label>
     <div class="ntags"><span class="lbl">Tagged entries</span>${chips?`<ul>${chips}</ul>`:'<p class="note">None yet. Tag at least one.</p>'}
       <label>Tag an entry${combo('nw-tag','',NEWS_TYPES,'Type a person, team, organisation, club or event')}</label></div>
@@ -2401,33 +2405,27 @@ function newsRow(n,tick){const host=newsHost(n.url),d=newsDay(n.date);
 /* 0.5.7 (D, 9 Dec 2026): the list was getting long. Stories are grouped by week (Monday to Sunday, the week D's Monday
    LinkedIn round-up covers), the latest 4 weeks first with Show earlier weeks; filter chips (All, Editor's picks, the
    most-tagged entries) and a search over headline, take, source and tagged names. Editors get Copy this week. */
-let newsPick='',newsQ='',newsWeeks=4;
+let newsQ='',newsWeeks=4; /* filter chips dropped (D, 9 Dec 2026): they'd look strange as names come and go; search stays */
 const NWK=7*864e5;
 function weekOf(d){if(!d)return'';const t=new Date(d+'T12:00:00Z'),w=(t.getUTCDay()+6)%7;return new Date(t-w*864e5).toISOString().slice(0,10)}
 const weekLabel=k=>'Week of '+new Date(k+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
-function newsTop(all){const c=new Map(),since=new Date(Date.now()-120*864e5).toISOString().slice(0,10);
-  all.filter(n=>(n.date||'')>=since).forEach(n=>n.ents.forEach(e=>c.set(e.id,(c.get(e.id)||0)+1)));
-  return[...c].filter(([,k])=>k>=2).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([id])=>E.get(id)).filter(Boolean)}
-function newsMatch(n){if(newsPick==='picks'&&!n.take)return false;if(newsPick&&newsPick!=='picks'&&!n.ents.some(e=>e.id===newsPick))return false;
-  if(!newsQ)return true;const q=fold(newsQ);return fold([n.title,n.take,newsHost(n.url),...n.ents.map(e=>e.name)].join(' ')).includes(q)}
-function newsListHtml(r){const narrowed=!!(newsPick||newsQ),m=r.filter(newsMatch);
+function newsMatch(n){if(!newsQ)return true;const q=fold(newsQ);return fold([n.title,n.take,newsHost(n.url),...n.ents.map(e=>e.name)].join(' ')).includes(q)}
+function newsListHtml(r){const narrowed=!!newsQ,m=r.filter(newsMatch);
   if(!m.length)return`<p class="note">${narrowed?'No stories match. <button type="button" class="linky" data-nwclear="1">Show all</button>':'No stories yet.'}</p>`;
   const groups=new Map();m.forEach(n=>{const k=weekOf(n.date);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n)});
   const keys=[...groups.keys()],shown=narrowed?keys:keys.slice(0,newsWeeks),more=keys.length-shown.length;
   return shown.map(k=>{const g=groups.get(k);return`<div class="nweek"><strong>${k?esc(weekLabel(k)):'Undated'}</strong><span>${g.length} ${g.length===1?'story':'stories'}</span>${canEdit&&k&&!narrowed?`<button type="button" class="linky" data-nwcopy="${esc(k)}">Copy this week</button>`:''}</div>
     <ul class="rel">${g.map(n=>newsRow(n,true)).join('')}</ul>`}).join('')
     +(more>0?`<div class="acts"><button type="button" class="btn" data-nwmore="1">Show earlier weeks (${more} more)</button></div>`:'')}
-function newsRefresh(){const l=document.getElementById('nwlist');if(!l)return;l.innerHTML=newsListHtml(newsItems());
-  document.querySelectorAll('[data-nwpick]').forEach(x=>x.dataset.nwpick===newsPick?x.setAttribute('aria-pressed','true'):x.removeAttribute('aria-pressed'))}
+function newsRefresh(){const l=document.getElementById('nwlist');if(l)l.innerHTML=newsListHtml(newsItems())}
 /* Copy this week: plain text for the Monday LinkedIn post (D adds people's LinkedIn links by hand) */
 function weekText(k){const g=newsItems().filter(n=>weekOf(n.date)===k);
   return`Yacht racing business news, ${weekLabel(k).toLowerCase()}, from The Dark Blue Book\n\n`+g.map(n=>[`▪ ${n.title||newsHost(n.url)}`+(newsHost(n.url)?` (${newsHost(n.url)})`:''),
     n.take?`Editor’s take: ${n.take}`:'',n.ents.length?`In the book: ${n.ents.map(e=>e.name).join(', ')}`:'',n.url].filter(Boolean).join('\n')).join('\n\n')
     +`\n\nAll the news: https://app.darkbluebook.com/news`}
-panel.addEventListener('click',e=>{const b=e.target.closest('[data-nwpick],[data-nwmore],[data-nwcopy],[data-nwclear]');if(!b||mode!=='allnews')return;const d=b.dataset;
-  if(d.nwpick!==undefined){newsPick=d.nwpick;return newsRefresh()}
+panel.addEventListener('click',e=>{const b=e.target.closest('[data-nwmore],[data-nwcopy],[data-nwclear]');if(!b||mode!=='allnews')return;const d=b.dataset;
   if(d.nwmore){newsWeeks+=4;return newsRefresh()}
-  if(d.nwclear){newsPick='';newsQ='';const i=document.getElementById('nw-q');if(i)i.value='';return newsRefresh()}
+  if(d.nwclear){newsQ='';const i=document.getElementById('nw-q');if(i)i.value='';return newsRefresh()}
   if(d.nwcopy){const t=weekText(d.nwcopy);try{navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied'},()=>{b.textContent='Could not copy'})}catch(x){b.textContent='Could not copy'}}});
 panel.addEventListener('input',e=>{if(e.target.id!=='nw-q')return;newsQ=e.target.value.trim();newsRefresh()});
 function listNews(){const f=newsFor&&E.get(newsFor),all=newsItems(),r=all.filter(n=>!f||n.ents.some(x=>x.id===f.id));
@@ -2439,16 +2437,14 @@ function listNews(){const f=newsFor&&E.get(newsFor),all=newsItems(),r=all.filter
       const river=outlets.flatMap(o=>piecesOf(o).slice(0,2).map(p=>({...p,o}))).sort((a,b)=>(b.ts||'').localeCompare(a.ts||'')).slice(0,10);
       mediaHtml=river.length?`<ul class="rel">${river.map(p=>`<li class="mrow">${mthumb(p,p.o)}<div class="mtext"><div class="rl"><a class="nhead" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)} ↗</a></div><div class="meta"><button type="button" class="ent" data-go="${esc(p.o.id)}">${esc(p.o.name)}</button>${ITEM_KIND[p.kind]?`<span class="role">${esc(ITEM_KIND[p.kind])}</span>`:''}${p.date?`<span>${esc(newsDay(p.date))}</span>`:''}${p.dur?`<span>${esc(durLabel(p.dur))}</span>`:''}</div></div></li>`).join('')}</ul>`:'<p class="note">Nothing from the media just now.</p>'}
     mediaHtml=`<h3 class="mhead">From the media</h3><p class="note">Wider yacht racing coverage: the newest articles, episodes and videos from the outlets’ own feeds, updated every hour. Not checked by the editors.</p>${mediaHtml}<div class="acts"><button type="button" class="btn" data-media="1">More on the Media page</button></div>`}
-  panel.innerHTML=`<div><h2>${f?'News: '+esc(f.name):'Yacht racing news'}</h2><p class="note">${f?`Business news tagged with ${esc(f.name)}, newest first.`:'Business news picked by the editors, then the latest from the yacht racing media.'}</p></div>
+  panel.innerHTML=`<div><h2>${f?'News: '+esc(f.name):'Yacht racing news'}</h2><p class="note">${f?`Business news tagged with ${esc(f.name)}, newest first.`:'Business news picked by the editors, and the latest from the yacht racing media.'}</p></div>
     ${msg?`<div class="msg">${esc(msg)}</div>`:''}
-    ${f?'':`<h3 class="mhead">Business news</h3><p class="note">Curated by the editors: the deals, appointments, sponsorships and moves that matter to the business of yacht racing, each linked to the people and organisations in the book. Select a name to see the entry. Also as a <a href="/news" target="_blank" rel="noopener">plain page</a> and an <a href="/news.xml" target="_blank" rel="noopener">RSS feed</a>.</p>`}
+    ${f?'':'<div class="ncols"><div class="nmain">'}${f?'':`<h3 class="mhead">Business news</h3><p class="note">Curated by the editors: the deals, appointments, sponsorships and moves that matter to the business of yacht racing, each linked to the people and organisations in the book. Select a name to see the entry. Also as a <a href="/news" target="_blank" rel="noopener">plain page</a> and an <a href="/news.xml" target="_blank" rel="noopener">RSS feed</a>.</p>`}
     ${canEdit&&!f?'<p class="note">Editors: tick Featured to show a story under In the news on the overview.</p>':''}
     ${canEdit?`<div class="acts"><button type="button" class="btn go" data-news="new"${f?` data-for="${esc(f.id)}"`:''}>Add a story</button></div>`:''}
-    ${f||!all.length?'':(()=>{const picks=all.filter(n=>n.take).length,top=newsTop(all);
-      return`<div class="nfind"><div class="mchips" role="group" aria-label="Show only"><button type="button" class="mchip" data-nwpick=""${newsPick?'':' aria-pressed="true"'}>All <span>${all.length}</span></button>${picks?`<button type="button" class="mchip" data-nwpick="picks"${newsPick==='picks'?' aria-pressed="true"':''}>Editor’s picks <span>${picks}</span></button>`:''}${top.map(e=>`<button type="button" class="mchip" data-nwpick="${esc(e.id)}"${newsPick===e.id?' aria-pressed="true"':''}>${esc(e.name)}</button>`).join('')}</div>
-        <input id="nw-q" type="search" placeholder="Search the news" aria-label="Search the news" value="${esc(newsQ)}"></div>`})()}
+    ${f||!all.length?'':`<div class="nfind"><input id="nw-q" type="search" placeholder="Search the news" aria-label="Search the news" value="${esc(newsQ)}"></div>`}
     <div id="nwlist">${f?(r.length?`<ul class="rel">${r.map(n=>newsRow(n,true)).join('')}</ul>`:'<p class="note">No stories yet.</p>'):newsListHtml(r)}</div>
-    ${mediaHtml}
+    ${f?'':`</div><div class="nside">${mediaHtml}</div></div>`}
     <div class="acts">${f?`<button type="button" class="btn" data-go="${esc(f.id)}">Back to ${esc(f.name)}</button><button type="button" class="btn" data-newsall="1">All news</button>`:`<button type="button" class="btn" data-newscopy="1">Copy link</button><button type="button" class="btn" data-cancel="1">Back to the map</button>`}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-allnews]');if(!b)return;const m=document.getElementById('menu');if(m)m.hidden=true;sel=null;editing=null;newsFor=null;mode='allnews';msg='';paint();render();showPanel();syncHash()});
 panel.addEventListener('change',async e=>{const c=e.target.closest('[data-nfeat]');if(!c||!canEdit)return;const id=c.dataset.nfeat,on=c.checked;c.disabled=true;
@@ -3036,9 +3032,9 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
 const UPD_HASH='update';
 const UPDATES=[
  {v:'0.5.7',d:'2026-12-09',t:'News by the week, with the editor’s take',i:['The News page is grouped by week, newest first, showing the latest four weeks with Show earlier weeks underneath.',
-   'Some stories now carry the editor’s take: a line on why it’s worth reading. Those are the Editor’s picks, and you can show just them.',
-   'Filter the news by the names that come up most, or search it by headline, source or name.',
-   'The News page uses the full width, without the map.','The plain news page at app.darkbluebook.com/news has a monthly archive.'],
+   'Some stories now carry the editor’s take: a line on why it’s worth reading.',
+   'Search the news by headline, source or name.',
+   'The News page uses the full width, without the map: business news on the left and the latest from the media on the right (stacked on phones).','The plain news page at app.darkbluebook.com/news has a monthly archive.'],
   e:['Add an editor’s take (up to 280 characters, signed) when adding or editing a story. Copy this week, beside each week on the News page, copies the week’s stories as text for the Monday LinkedIn post.']},
  {v:'0.5.6',d:'2026-12-07',t:'Opens signed in',i:['If you’re signed in, the book now opens as you straight away, instead of showing the signed-out view for a moment while it checks your account.']},
  {v:'0.5.5',d:'2026-12-07',t:'Events you’re going to',i:['Paid members can say they’ll be at an event in the book, or that they were there: as a fan, in one of their roles, or in a new role they can add to their profile.','Choose whether to show it to paid members. Paid members see who’s going on the event and on each member’s profile; everyone else sees how many members are going.','Unshared events stay private, in a log-book on your Dashboard under Your events.','Make an “I’ll be attending” card to download or share on social media.','Signed in, Dashboard is now in the main menu, before Calendar.']},
