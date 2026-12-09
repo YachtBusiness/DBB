@@ -1,6 +1,7 @@
 -- SANDBOX PROJECT ONLY (dbb-sandbox, kttiojuuynaznqrcwbyy). Never run on the live project.
--- Copies the public book from the live site's public API (the same data any visitor can read): entries, links,
--- Featured, stories and their tags. No members, accounts, applications, reports or searches are copied.
+-- Copies the public book from the live site's API: entries, Featured, stories and tags as any visitor reads them; links
+-- (with roles, notes and sources) through live's key-checked public.sandbox_links_export.
+-- No members, accounts, applications, reports or searches are copied.
 -- Usage, as the database owner: select sandbox.book_fetch();  wait ~10 seconds;  select sandbox.book_import();
 create schema if not exists sandbox;
 revoke all on schema sandbox from public, anon, authenticated;
@@ -9,16 +10,26 @@ create table if not exists sandbox.fetch (tbl text, page int, req bigint, primar
 
 create or replace function sandbox.book_fetch() returns int language plpgsql as $$
 declare
-  live text := 'https://mntfwjwjcfdanxfpipgm.supabase.co/rest/v1/';
+  base text := 'https://mntfwjwjcfdanxfpipgm.supabase.co/rest/v1/';
   hdr jsonb := '{"apikey":"sb_publishable_XfrmGdoOfFhWgK0ybagpdA_MxfVZauP"}';
-  t text; p int; n int := 0;
+  k text; t text; p int; n int := 0;
 begin
+  -- links come from live's public.sandbox_links_export (D, 9 Dec 2026): since 5 Dec live doesn't give link roles, notes
+  -- and sources to anonymous visitors. The shared key is in both vaults as sandbox_export_key (not in the repo).
+  select decrypted_secret into k from vault.decrypted_secrets where name = 'sandbox_export_key';
+  if k is null then raise exception 'sandbox_export_key missing from the vault'; end if;
   delete from sandbox.fetch;
   foreach t in array array['entities','links','features','stories','story_entities'] loop
     for p in 0..4 loop  -- up to 5,000 rows per table, 1,000 a page
-      insert into sandbox.fetch values (t, p,
-        net.http_get(live || t || '?select=*&order=' || case when t='story_entities' then 'story_id,entity_id' when t='features' then 'slot,position' else 'id' end
-          || '&limit=1000&offset=' || (p * 1000), headers := hdr, timeout_milliseconds := 30000));
+      if t = 'links' then
+        insert into sandbox.fetch values (t, p, net.http_post(base || 'rpc/sandbox_links_export',
+          body := jsonb_build_object('p_key', k, 'p_offset', p * 1000),
+          headers := hdr || '{"Content-Type":"application/json"}', timeout_milliseconds := 30000));
+      else
+        insert into sandbox.fetch values (t, p,
+          net.http_get(base || t || '?select=*&order=' || case when t='story_entities' then 'story_id,entity_id' when t='features' then 'slot,position' else 'id' end
+            || '&limit=1000&offset=' || (p * 1000), headers := hdr, timeout_milliseconds := 30000));
+      end if;
       n := n + 1;
     end loop;
   end loop;
