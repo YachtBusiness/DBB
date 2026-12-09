@@ -2,6 +2,15 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.6.0 (9 December 2026)
+
+The Marketplace (offering and looking for) and Messages (D, 9 Dec 2026; roadmap: Small). Spec: claude.ai project doc `claude/offers-messages.md`. Built and tested on the sandbox; database changes applied to live before preview (all additive).
+- Database: table `role_offers` (a statement on a member's role link or on an entity's own; kind offer or seek; 12 categories; line up to 160; optional country, place, event). Functions `offer_save` (own current roles; paid members and editors), `entity_offer_save` (owners and managers via `can_edit_org`, paid; editors), `offer_remove`, `offer_check`, `offers_counts` (readers' teaser). Read: accepted members and editors. Messages: tables `msg_threads` (per statement and sender; read, alerted and deleted times for each side), `msg_messages`, `msg_blocks`, no direct access; functions `msg_start` (paid members and editors; 5 new a day), `msg_send`, `msg_list`, `msg_unread`, `msg_thread`, `msg_block`, `msg_report` (into reports as feedback, with the other side's latest three visible messages), `msg_delete` (for the caller; erased when both have deleted), `msg_purge` (daily job `msg-purge`: no new message for 24 months), `msg_alerts_set` and `members.msg_alerts` (opt-in, off by default), `msg_heavy` (editors: 100+ started in 30 days), `msg_alert_take` (service role). Sandbox migrations 20261209000003 to 20261209000009.
+- Edge Function `notify`: kind `message`, a no-content alert when due (opt-in; one per conversation until read; at most every 6 hours).
+- App: Marketplace page `#marketplace` (top bar and menu; old `#offering-looking-for` still opens it) with Offering and Looking for tabs, category and country filters and search; Offering and Looking for sections above the roles on entries (a person's only on their own entry; an entity's own with Add and Edit for its managers and editors); Dashboard sections Marketplace and Messages; Messages page `#messages` and conversations with reply, block, report and delete, no map; Contact about this; Account page: Email me when I get a new message. Editor dashboard: Heavy messaging tile and banner. Dashboard: Your events under Coming up. Long Marketplace and Messages lists aren't cut at 15.
+- Privacy notice: new sections Marketplace and Messages.
+- Sandbox refresh (same day): links now come through live's key-checked `sandbox_links_export` (migration 20261209000002), since anonymous visitors can't read link roles, notes or sources.
+
 ## 0.5.8 (9 December 2026)
 
 - /news, /news/YYYY-MM, /news.xml and /sitemap.xml are cached for 2 minutes instead of 10 (D, 9 Dec 2026: a story he'd just added didn't show on /news). /jobs keeps 10 minutes. Worker only; no app or database change.
