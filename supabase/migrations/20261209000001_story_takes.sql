@@ -27,3 +27,4 @@ begin
 end $$;
 revoke all on function public.save_story(uuid, text, text, date, text[], text, text) from public;
 grant execute on function public.save_story(uuid, text, text, date, text[], text, text) to authenticated;
+revoke execute on function public.save_story(uuid, text, text, date, text[], text, text) from anon; -- Supabase grants anon by default
