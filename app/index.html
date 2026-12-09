@@ -135,7 +135,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,45%) mi
 .lk.mem{stroke-dasharray:.5 3.5;stroke-linecap:round;stroke-width:1.8}
 .nd.mem circle{stroke:var(--ink);stroke-dasharray:2 2;stroke-width:1.2}
 .chip.mem{color:var(--t-person);border-color:currentColor}
-.offs{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:13px;flex-basis:100%}.ok{display:inline-block;border:1px solid currentColor;border-radius:3px;padding:0 5px;font-size:11px;font-weight:600;line-height:16px}.ok.offer{color:#1f7a4d}.ok.seek{color:#8a5a00}.offf{display:flex;flex-direction:column;gap:8px}.offf p{margin:0}
+.offs{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:13px;flex-basis:100%}.ok{display:inline-block;border:1px solid currentColor;border-radius:3px;padding:0 5px;font-size:11px;font-weight:600;line-height:16px}.ok.offer{color:#1f7a4d}.ok.seek{color:#8a5a00}.offg .rl,#off-list .rl{flex-wrap:wrap;gap:2px 8px}.odet{color:var(--ink)}.offtabs{margin:4px 0 2px}.offf{display:flex;flex-direction:column;gap:8px}.offf p{margin:0}
 .mdot{display:inline-block;width:18px;border-top:2px dotted var(--muted);vertical-align:middle;margin-right:5px}
 #memtog{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 #pf-roles{display:flex;flex-direction:column;gap:10px}#pf-roles h3{margin:0}
@@ -585,7 +585,7 @@ function row(l,me){const out=l.from===me,o=E.get(out?l.to:l.from);if(!o)return''
   const who=`<button type="button" class="ent" data-go="${esc(o.id)}">${esc(o.name)}</button>`,role=`<span class="role">${esc(l.role)}</span>`;
   const ctx=l.context&&E.get(l.context)?`<span>in ${esc(E.get(l.context).name)}</span>`:'',w=when(l);
   return`<li class="${ended(l)?'past':ahead(l)?'soon':''}"><div class="rl">${out?role+who:who+role}</div>${canEdit?`<button type="button" class="mini" data-editlink="${esc(l.id)}">Edit</button>`:''}
-    <div class="meta">${ctx}${w?`<span>${esc(w)}</span>`:''}${l.note?`<span>${esc(l.note)}</span>`:''}${src(l)}</div>${offerLines(l)}</li>`}
+    <div class="meta">${ctx}${w?`<span>${esc(w)}</span>`:''}${l.note?`<span>${esc(l.note)}</span>`:''}${src(l)}</div></li>`}
 function timeline(mine,me){const d=mine.filter(l=>yr(l.start)!=null||yr(l.end)!=null);if(d.length<2)return'';
   const ys=d.flatMap(l=>[yr(l.start),yr(l.end)]).filter(v=>v!=null),min=Math.min(...ys),max=Math.max(NOW,...ys),span=max-min+1;
   const rows=d.slice().sort((a,b)=>(yr(a.start)||min)-(yr(b.start)||min)).map(l=>{const a=yr(l.start)==null?min:yr(l.start),b=yr(l.end)==null?max:yr(l.end),o=E.get(l.from===me?l.to:l.from);
@@ -652,7 +652,7 @@ function render(){navMark();
     if(past.length)h+=`<details class="grp"><summary><b style="border-color:var(--muted)"></b>Past <span class="cnt">${past.length}</span></summary><ul class="rel">${past.map(l=>row(l,sel)).join('')}</ul></details>`;
     panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' \u00b7 '))}</span>`:''}${e.origin==='member'?'<span class="chip mem">added by member</span>':''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>${canEdit&&e.origin==='member'?`<div class="owner"><span>Added by a member${e.sectorNote?': “'+esc(e.sectorNote)+'”':''}. Check it, then</span><button type="button" class="btn" data-promote="entities" data-pid="${esc(e.id)}">Mark as checked</button></div>`:''}
       <h2>${esc(e.name)}</h2>${bmkButton(e)}${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${profileBlock(e)}${e.type!=='org'?aboutBlock(e):''}${e.type!=='org'?notesBlock({entity:e.id}):''}${e.type!=='org'?newsBlock(e):''}${orgProfileBlock(e)}${e.type==='org'?aboutBlock(e):''}${e.type==='org'?notesBlock({entity:e.id}):''}${latestBlock(e)}${e.type==='org'?newsBlock(e):''}${jobsOrgBlock(e)}${m}
-      ${h||'<p class="note">No links recorded yet.</p>'}${(t=>t?`<details class="tld"><summary>Timeline</summary>${t}</details>`:'')(timeline(mine,sel))}${tools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>${aboutFoot(e)}`;
+      ${offersGroups(e)}${h||'<p class="note">No links recorded yet.</p>'}${(t=>t?`<details class="tld"><summary>Timeline</summary>${t}</details>`:'')(timeline(mine,sel))}${tools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>${aboutFoot(e)}`;
     return}
   const vis=new Set(visibleLinks().map(l=>l.id)),A=scope?L.filter(l=>vis.has(l.id)):L.filter(active);
   const un=A.filter(l=>!l.source).length;
@@ -1630,7 +1630,7 @@ function roleRowMine(l,me){const o=E.get(l.from===me?l.to:l.from);if(!o)return''
     <div class="two"><label>Since<input id="re-since" inputmode="numeric" maxlength="4" value="${esc(r.since)}"></label><label${r.current?' hidden':''}>Until<input id="re-until" inputmode="numeric" maxlength="4" value="${esc(r.until)}"></label></div>
     <div class="acts"><button class="btn go">Save</button><button type="button" class="btn bad" data-rmrole2="${esc(l.id)}">Remove</button><button type="button" class="btn" data-recancel="1">Cancel</button></div></form></li>`}
   return`<li class="${ended(l)?'past':''}"><div class="rl"><span class="role">${esc(l.role)}</span><button type="button" class="ent" data-go="${esc(o.id)}">${esc(o.name)}</button></div>
-    ${mine?`<button type="button" class="mini" data-editrole="${esc(l.id)}">Edit</button>`:''}<div class="meta">${w?`<span>${esc(w)}</span>`:''}${mine?'<span class="chip mem">added by you</span>':'<span>from the editors</span>'}</div>${offerLines(l)}</li>`}
+    ${mine?`<button type="button" class="mini" data-editrole="${esc(l.id)}">Edit</button>`:''}<div class="meta">${w?`<span>${esc(w)}</span>`:''}${mine?'<span class="chip mem">added by you</span>':'<span>from the editors</span>'}</div></li>`}
 function rolesSection(){const e=ME.entity_id&&E.get(ME.entity_id);if(!e)return'';
   const mine=L.filter(l=>(l.from===e.id||l.to===e.id)&&E.has(l.from)&&E.has(l.to)).sort((a,b)=>ended(a)-ended(b)||(isMember(b)-isMember(a)));
   return`<section id="pf-roles"><h3>Your roles</h3>${mine.length?`<ul class="rel">${mine.map(l=>roleRowMine(l,e.id)).join('')}</ul>`:''}
@@ -2397,7 +2397,7 @@ function eventsTile(){if(!ME||ME.status!=='member')return'';
 const OFFER_HASH='offering-looking-for';
 const OFFER_CATS={jobs:'Jobs and careers',crew:'Crew and sailing places',consulting:'Consulting and expertise',coaching:'Coaching',sponsorship:'Sponsorship',sponsor_intros:'Sponsor introductions',investment:'Investment and new ventures',suppliers:'Technical and suppliers',media:'Media and content',events:'Events and venues',hospitality:'Hospitality and experiences',other:'Other'};
 const OFFER_KIND={offer:'Offering',seek:'Looking for'};
-let OFFERS=null,OFFER_FORM=null,OFFER_BUSY=false,offKind='',offCat='',offQ='';
+let OFFERS=null,OFFER_FORM=null,OFFER_BUSY=false,offKind='offer',offCat='',offQ='';
 const offersSee=()=>!!auth&&(canEdit||!!(ME&&ME.status==='member'));
 const offersMine=()=>!!(ME&&ME.status==='member'&&ME.entity_id&&E.has(ME.entity_id));
 async function loadOffers(force){if(!offersSee()||OFFERS==='loading'||(Array.isArray(OFFERS)&&!force))return;if(!Array.isArray(OFFERS))OFFERS='loading';
@@ -2405,9 +2405,16 @@ async function loadOffers(force){if(!offersSee()||OFFERS==='loading'||(Array.isA
 const offersFor=id=>Array.isArray(OFFERS)?OFFERS.filter(o=>o.link_id===id):[];
 const offerCat=o=>OFFER_CATS[o.category]||'Other';
 const offerText=o=>`<span class="ok ${o.kind==='seek'?'seek':'offer'}">${OFFER_KIND[o.kind]||''}</span> <strong>${esc(offerCat(o))}</strong>${o.detail?` · ${esc(o.detail)}`:''}`;
-/* under a role on any entry (the person's and the other side's): signed-in members and editors only */
-function offerLines(l){if(!offersSee()||ended(l))return'';loadOffers();const os=offersFor(l.id);if(!os.length)return'';
-  return`<ul class="offs">${os.map(o=>`<li>${offerText(o)}</li>`).join('')}</ul>`}
+/* on an entry, above its roles (D, 9 Dec 2026: a section of its own, Offering then Looking for): signed-in members and
+   editors only. On a person: what and on which role. On a team, club, organisation or event: who, and in what role. */
+function offersGroups(e){if(!offersSee())return'';loadOffers();if(!Array.isArray(OFFERS))return'';const byId=new Map(L.map(l=>[l.id,l]));
+  const rows=OFFERS.map(o=>({o,l:byId.get(o.link_id)})).filter(x=>x.l&&!ended(x.l)&&(x.l.from===e.id||x.l.to===e.id)&&E.has(x.l.from)&&E.has(x.l.to));
+  if(!rows.length)return'';const person=e.type==='person';
+  const item=({o,l})=>{const ot=E.get(l.from===e.id?l.to:l.from),go=`<button type="button" class="ent" data-go="${esc(ot.id)}">${esc(ot.name)}</button>`;
+    return`<li><div class="rl"><strong>${esc(offerCat(o))}</strong>${o.detail?`<span class="odet">${esc(o.detail)}</span>`:''}</div>
+      <div class="meta">${person?`<span>as ${esc(l.role)}, ${go}</span>`:`<span>${go}, ${esc(l.role)}</span>`}<span>as of ${esc(fmtMonth(o.updated_at))}</span></div></li>`};
+  const grp=(k,t,c)=>{const r=rows.filter(x=>x.o.kind===k);return r.length?`<details class="grp offg" open><summary><b style="border-color:${c}"></b>${t} <span class="cnt">${r.length}</span></summary><ul class="rel">${r.map(item).join('')}</ul></details>`:''};
+  return grp('offer','Offering','#1f7a4d')+grp('seek','Looking for','#8a5a00')}
 const offerRoles=()=>offersMine()?L.filter(l=>(l.from===ME.entity_id||l.to===ME.entity_id)&&!ended(l)&&E.has(l.from)&&E.has(l.to)):[];
 const offerOther=(l,me)=>E.get(l.from===me?l.to:l.from);
 const offerRoleText=l=>{const o=offerOther(l,ME.entity_id);return l.role+(o?', '+o.name:'')};
@@ -2451,11 +2458,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-offers]');
 function offerRows(){if(!Array.isArray(OFFERS))return[];const byId=new Map(L.map(l=>[l.id,l]));
   return OFFERS.map(o=>{const l=byId.get(o.link_id);if(!l||ended(l))return null;const a=E.get(l.from),b=E.get(l.to);if(!a||!b)return null;
     const pe=a.type==='person'?a:b.type==='person'?b:a,other=pe===a?b:a;return{o,l,pe,other}}).filter(Boolean)}
-function offersListHtml(){const q=offQ.trim().toLowerCase(),rows=offerRows().filter(({o,l,pe,other})=>(!offKind||o.kind===offKind)&&(!offCat||o.category===offCat)&&
-    (!q||[pe.name,other.name,l.role,o.detail||'',offerCat(o)].join(' ').toLowerCase().includes(q)));
-  if(!rows.length)return`<p class="note">${OFFERS.length?'Nothing matches. Try fewer filters.':'Nothing yet. Members add these on their Dashboard.'}</p>`;
-  return`<p class="note">${rows.length} shown</p><ul class="rel">${rows.map(({o,l,pe,other})=>`<li><div class="rl"><button type="button" class="ent" data-go="${esc(pe.id)}">${esc(pe.name)}</button><span class="role">${esc(l.role)}</span><button type="button" class="ent" data-go="${esc(other.id)}">${esc(other.name)}</button></div>${canEdit?`<button type="button" class="mini" data-offrm="${esc(o.id)}">Remove</button>`:''}
-    <div class="meta"><span>${offerText(o)}</span><span>as of ${esc(fmtMonth(o.updated_at))}</span></div></li>`).join('')}</ul>`}
+function offersMatch(){const q=offQ.trim().toLowerCase();return offerRows().filter(({o,l,pe,other})=>(!offCat||o.category===offCat)&&
+    (!q||[pe.name,other.name,l.role,o.detail||'',offerCat(o)].join(' ').toLowerCase().includes(q)))}
+function offersTabsHtml(){const m=offersMatch(),n=k=>m.filter(x=>x.o.kind===k).length;
+  return['offer','seek'].map(k=>`<button type="button" class="mchip" data-offtab="${k}"${offKind===k?' aria-pressed="true"':''}>${OFFER_KIND[k]} <span>${n(k)}</span></button>`).join('')}
+function offersListHtml(){const rows=offersMatch().filter(x=>x.o.kind===offKind);
+  if(!rows.length)return`<p class="note">${OFFERS.length?(offKind==='seek'?'No one is looking for this yet.':'No one is offering this yet.'):'Nothing yet. Members add these on their Dashboard.'}</p>`;
+  return`<ul class="rel">${rows.map(({o,l,pe,other})=>`<li><div class="rl"><strong>${esc(offerCat(o))}</strong>${o.detail?`<span class="odet">${esc(o.detail)}</span>`:''}</div>${canEdit?`<button type="button" class="mini" data-offrm="${esc(o.id)}">Remove</button>`:''}
+    <div class="meta"><span><button type="button" class="ent" data-go="${esc(pe.id)}">${esc(pe.name)}</button>, ${esc(l.role)}, <button type="button" class="ent" data-go="${esc(other.id)}">${esc(other.name)}</button></span><span>as of ${esc(fmtMonth(o.updated_at))}</span></div></li>`).join('')}</ul>`}
 const fmtMonth=d=>{try{return new Date(d).toLocaleDateString('en-GB',{month:'short',year:'numeric'})}catch(e){return''}};
 function listOffers(){const T='<h2>Offering and looking for</h2>';
   if(!offersSee()){panel.innerHTML=`<div>${T}<p class="note">Members say what they offer and what they’re looking for on each of their roles: crew, coaching, sponsorship, suppliers and more. Sign in as a member to see them.</p></div>
@@ -2463,13 +2473,15 @@ function listOffers(){const T='<h2>Offering and looking for</h2>';
   loadOffers();
   if(!Array.isArray(OFFERS)){panel.innerHTML=`<div>${T}<p class="note">${OFFERS==='failed'?'These could not be loaded just now.':navigator.onLine?'Loading…':'Available when you’re back online.'}</p></div><div class="acts"><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`;return}
   panel.innerHTML=`<div>${T}<p class="note">What members offer and what they’re looking for, on their current roles. Member content: the book connects people; any deal is between you, off the platform.</p></div>${msg?`<div class="msg">${esc(msg)}</div>`:''}
-    <div class="two"><label>Show<select id="off-kind">${opt('','Offering and looking for',offKind)}${opt('offer','Offering',offKind)}${opt('seek','Looking for',offKind)}</select></label>
-    <label>What<select id="off-cat">${opt('','Everything',offCat)}${Object.entries(OFFER_CATS).map(([k,v])=>opt(k,v,offCat)).join('')}</select></label></div>
-    <label>Search<input id="off-q" type="search" value="${esc(offQ)}" placeholder="A name, team, role or word"></label>
+    <nav class="mchips offtabs" id="off-tabs" aria-label="Offering or looking for">${offersTabsHtml()}</nav>
+    <div class="two"><label>What<select id="off-cat">${opt('','Everything',offCat)}${Object.entries(OFFER_CATS).map(([k,v])=>opt(k,v,offCat)).join('')}</select></label>
+    <label>Search<input id="off-q" type="search" value="${esc(offQ)}" placeholder="A name, team, role or word"></label></div>
     <div id="off-list">${offersListHtml()}</div>
     <div class="acts">${offersMine()?'<button type="button" class="btn go" data-tomine="1">Add yours on your Dashboard</button>':''}<button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
-panel.addEventListener('change',e=>{if(mode!=='offers')return;if(e.target.id==='off-kind'){offKind=e.target.value;render()}else if(e.target.id==='off-cat'){offCat=e.target.value;render()}});
-panel.addEventListener('input',e=>{if(mode!=='offers'||e.target.id!=='off-q')return;offQ=e.target.value;const x=document.getElementById('off-list');if(x)x.innerHTML=offersListHtml()});
+panel.addEventListener('change',e=>{if(mode!=='offers')return;if(e.target.id==='off-cat'){offCat=e.target.value;render()}});
+panel.addEventListener('click',e=>{const b=e.target.closest('[data-offtab]');if(!b||mode!=='offers')return;e.preventDefault();offKind=b.dataset.offtab;
+  const t=document.getElementById('off-tabs'),x=document.getElementById('off-list');if(t)t.innerHTML=offersTabsHtml();if(x)x.innerHTML=offersListHtml()});
+panel.addEventListener('input',e=>{if(mode!=='offers'||e.target.id!=='off-q')return;offQ=e.target.value;const t=document.getElementById('off-tabs'),x=document.getElementById('off-list');if(t)t.innerHTML=offersTabsHtml();if(x)x.innerHTML=offersListHtml()});
 
 panel.addEventListener('click',e=>{const b=e.target.closest('[data-calcopy]');if(!b)return;const u=location.href.split('#')[0].split('?')[0]+'#'+CAL_HASH;
   try{navigator.clipboard.writeText(u).then(()=>{b.textContent='Link copied'},()=>{b.textContent=u})}catch(x){b.textContent=u}});
