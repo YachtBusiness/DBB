@@ -224,7 +224,7 @@ export default {
           : mon && !months(list).includes(mon[1])
             ? new Response('No stories for that month.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
             : new Response(html(list, mon ? mon[1] : null), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-      res.headers.set('Cache-Control', 'public, max-age=600');
+      res.headers.set('Cache-Control', 'public, max-age=120'); // 0.5.8: 2 minutes, not 10, so a new story shows soon after it's added
       if (u.hostname !== 'app.darkbluebook.com') res.headers.set('X-Robots-Tag', 'noindex'); // only the live address is indexed
       ctx.waitUntil(cache.put(key, res.clone()));
     } catch (e) {

@@ -2,6 +2,10 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.5.8 (9 December 2026)
+
+- /news, /news/YYYY-MM, /news.xml and /sitemap.xml are cached for 2 minutes instead of 10 (D, 9 Dec 2026: a story he'd just added didn't show on /news). /jobs keeps 10 minutes. Worker only; no app or database change.
+
 ## 0.5.7 (9 December 2026)
 
 News tidy-up and the editor's take (D, 9 Dec 2026). Built on preview.
