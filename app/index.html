@@ -2517,11 +2517,12 @@ function offerRows(){if(!Array.isArray(OFFERS))return[];const byId=new Map(L.map
     const pe=a.type==='person'?a:b.type==='person'?b:a,other=pe===a?b:a;return{o,l,pe,other}}).filter(Boolean)}
 function offersMatch(){const q=offQ.trim().toLowerCase();return offerRows().filter(({o,l,pe,other})=>(!offCat||o.category===offCat)&&(!offCountry||o.country===offCountry)&&
     (!q||[pe.name,other?other.name:'',l?l.role:'',o.detail||'',offerCat(o),o.place||'',o.country?nationName(o.country):'',o.event_id&&E.get(o.event_id)?E.get(o.event_id).name:''].join(' ').toLowerCase().includes(q)))}
-function offersTabsHtml(){const m=offersMatch(),n=k=>m.filter(x=>x.o.kind===k).length;
-  return['offer','seek'].map(k=>`<button type="button" class="mchip" data-offtab="${k}"${offKind===k?' aria-pressed="true"':''}>${OFFER_KIND[k]} <span>${n(k)}</span></button>`).join('')}
-function offersListHtml(){const rows=offersMatch().filter(x=>x.o.kind===offKind);
-  if(!rows.length)return`<p class="note">${OFFERS.length?(offKind==='seek'?'No one is looking for this yet.':'No one is offering this yet.'):'Nothing yet. Members add these on their Dashboard.'}</p>`;
-  return`<ul class="rel">${rows.map(({o,l,pe,other})=>`<li><div class="rl"><strong>${esc(offerCat(o))}</strong>${o.detail?`<span class="odet">${esc(o.detail)}</span>`:''}</div>${canEdit?`<button type="button" class="mini" data-offrm="${esc(o.id)}">Remove</button>`:''}
+/* 0.6.2 (D, 9 Dec 2026): an All tab shows offering and looking for together, each marked */
+function offersTabsHtml(){const m=offersMatch(),n=k=>k==='all'?m.length:m.filter(x=>x.o.kind===k).length;
+  return['all','offer','seek'].map(k=>`<button type="button" class="mchip" data-offtab="${k}"${offKind===k?' aria-pressed="true"':''}>${k==='all'?'All':OFFER_KIND[k]} <span>${n(k)}</span></button>`).join('')}
+function offersListHtml(){const all=offKind==='all',rows=offersMatch().filter(x=>all||x.o.kind===offKind);
+  if(!rows.length)return`<p class="note">${OFFERS.length?(all?'Nothing matches yet.':offKind==='seek'?'No one is looking for this yet.':'No one is offering this yet.'):'Nothing yet. Members add these on their Dashboard.'}</p>`;
+  return`<ul class="rel">${rows.map(({o,l,pe,other})=>`<li><div class="rl">${all?`<span class="role">${esc(OFFER_KIND[o.kind]||'')}:</span> `:''}<strong>${esc(offerCat(o))}</strong>${o.detail?`<span class="odet">${esc(o.detail)}</span>`:''}</div>${canEdit?`<button type="button" class="mini" data-offrm="${esc(o.id)}">Remove</button>`:''}
     <div class="meta"><span><button type="button" class="ent" data-go="${esc(pe.id)}">${esc(pe.name)}</button>${l?`, ${esc(l.role)}, <button type="button" class="ent" data-go="${esc(other.id)}">${esc(other.name)}</button>`:` <span class="role">${esc(kindLabel(pe))}</span>`}</span>${offerWhere(o)}<span>as of ${esc(fmtMonth(o.updated_at))}</span></div>${msgButton(o)}</li>`).join('')}</ul>`}
 const fmtMonth=d=>{try{return new Date(d).toLocaleDateString('en-GB',{month:'short',year:'numeric'})}catch(e){return''}};
 let OFFER_COUNTS=null;
@@ -2538,7 +2539,7 @@ function listOffers(){const T='<h2>Marketplace</h2>';if(!offersSee()&&auth&&isRe
   loadOffers();
   if(!Array.isArray(OFFERS)){panel.innerHTML=`<div>${T}<p class="note">${OFFERS==='failed'?'These could not be loaded just now.':navigator.onLine?'Loading…':'Available when you’re back online.'}</p></div><div class="acts"><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`;return}
   panel.innerHTML=`<div>${T}<p class="note">What members offer and what they’re looking for, on their current roles. Member content: the book connects people; any deal is between you, off the platform.</p></div>${msg?`<div class="msg">${esc(msg)}</div>`:''}
-    <nav class="mchips offtabs" id="off-tabs" aria-label="Offering or looking for">${offersTabsHtml()}</nav>
+    <nav class="mchips offtabs" id="off-tabs" aria-label="All, offering or looking for">${offersTabsHtml()}</nav>
     <div class="two"><label>What<select id="off-cat">${opt('','Everything',offCat)}${Object.entries(OFFER_CATS).map(([k,v])=>opt(k,v,offCat)).join('')}</select></label>
     <label>Country<select id="off-country">${opt('','Anywhere',offCountry)}${[...new Set(OFFERS.map(o=>o.country).filter(Boolean))].map(c=>[c,nationName(c)]).sort((a,b)=>a[1].localeCompare(b[1])).map(([c,n])=>opt(c,n,offCountry)).join('')}</select></label></div>
     <label>Search<input id="off-q" type="search" value="${esc(offQ)}" placeholder="A name, team, role, event, place or word"></label>
@@ -3290,7 +3291,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
- {v:'0.6.2',d:'2026-12-09',t:'Marketplace categories',i:['In the Marketplace, Sponsorship is now Sponsors and partners, and Sponsor introductions has gone.']},
+ {v:'0.6.2',d:'2026-12-09',t:'Marketplace categories',i:['In the Marketplace, Sponsorship is now Sponsors and partners, and Sponsor introductions has gone.','New: an All tab in the Marketplace shows what people are offering and looking for together.']},
  {v:'0.6.1',d:'2026-12-09',t:'Community editors',i:['New: community editors. Members appointed by the editors can now improve entries and add links between entries already in the book, including historical ones. Changes without a source read “Community editor”.',
    'Members’ own entries and organisations with owners or managers stay with their owners and the editors.','Community editors get a badge on their profile.']},
  {v:'0.6.0',d:'2026-12-09',t:'The Marketplace, and messages between members',i:['New: the Marketplace, in the top bar. Members say what they’re offering and what they’re looking for, on each of their roles: crew, coaching, sponsorship, suppliers, investment, media, hospitality and more, optionally with a country, a place and an event in the book.',

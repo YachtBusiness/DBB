@@ -5,6 +5,7 @@ Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-i
 ## 0.6.2 (9 December 2026)
 
 - Marketplace categories (D, 9 Dec 2026): "Sponsorship" renamed "Sponsors and partners" (key `sponsorship` unchanged); "Sponsor introductions" (`sponsor_intros`) removed from the list. No statements used it; the database still accepts the key. App only.
+- Marketplace page: an All tab (first, before Offering and Looking for) shows both together, each row marked Offering or Looking for (D, 9 Dec 2026). Offering stays the default.
 
 ## 0.6.1 (9 December 2026)
 
