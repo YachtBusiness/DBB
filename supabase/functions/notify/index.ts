@@ -9,6 +9,7 @@
 //    else gets it when their application is accepted and they sign in, landing on the organisation.
 //  - kind "claim_approved": after an editor approves a claim, the member is emailed.
 //  - kind "message" (D, 9 Dec 2026): tells a member they have a new message in the book (no content), when due.
+//  - kind "community_editor" (D, 9 Dec 2026): the owner made a member a community editor; they are emailed.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
@@ -82,6 +83,27 @@ Deno.serve(async (req) => {
     return reply(200, { result: s });
   }
 
+  // D, 9 Dec 2026: the owner made a member a community editor; tell them, and what they can and can't do.
+  if (b.kind === "community_editor") {
+    const ow = await svc(`/rest/v1/editors?select=user_id&role=eq.owner&user_id=eq.${encodeURIComponent(caller)}`);
+    if (!ow.ok || !(await ow.json()).length) return reply(403, { error: "not_owner" });
+    const uid = String(b.user_id || "");
+    if (!/^[0-9a-f-]{36}$/i.test(uid)) return reply(400, { error: "bad_request" });
+    const ce = await svc(`/rest/v1/community_editors?select=user_id&user_id=eq.${uid}`);
+    if (!ce.ok || !(await ce.json()).length) return reply(404, { error: "not_community_editor" });
+    const m = ((await (await svc(`/rest/v1/members?select=name,email,entity_id,comp,comp_until&user_id=eq.${uid}`)).json())[0]) || {};
+    if (!m.email) return reply(404, { error: "no_member" });
+    const paras = [
+      `Hi ${first(m.name || "")},`,
+      `You're now a community editor of The Dark Blue Book. Thank you for helping build it.`,
+      `When you're signed in, you'll see Edit this entry and New link on entries in the book. You can improve entries and add links between entries that are already there, including history I haven't had time to add. If you don't have a source to hand, leave it blank: the link will read "Community editor".`,
+      `Members' own entries and organisations with owners or managers stay with them, so you won't be able to change those. To remove something, use Report an error and I'll take care of it.`,
+    ];
+    if (m.comp && m.comp_until) paras.push(`As a thank you, your paid membership features are switched on until ${new Date(m.comp_until).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`);
+    paras.push(`You'll find a Community editor badge on your profile: ${APP}#${m.entity_id || "account"}`);
+    const s = await send(m.email, "You're now a community editor of The Dark Blue Book", paras);
+    return reply(s === "sent" ? 200 : 502, { result: s });
+  }
   const entity = String(b.entity_id || "");
   if (!/^[a-z0-9-]{1,80}$/.test(entity)) return reply(400, { error: "bad_request" });
 

@@ -303,6 +303,8 @@ ul.rel li>.ntake{grid-column:1/-1}
 .badge{align-self:flex-start;font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:var(--t-person);border:1px solid currentColor;border-radius:999px;padding:1px 8px}
 /* 0.5 (D, 6 Dec 2026): Founding members' designation on the public profile */
 .badge.founding{color:#12264d;background:#e3b040;border-color:#e3b040}
+.badges{display:flex;flex-wrap:wrap;gap:6px;align-self:flex-start}
+.badge.ce{color:var(--t-team)}
 .pbio{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.plinks{margin:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}.plinks a{color:var(--t-team)}
 .owner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:13px;background:var(--wash);border-radius:6px;padding:8px 10px}
 .photo{display:flex;gap:16px;align-items:center}.pcol{display:flex;flex-direction:column;gap:6px;min-width:0}.pcol .who{margin:0}
@@ -1474,13 +1476,15 @@ panel.addEventListener('submit',e=>{const f=e.target.id;if(f==='frs'){e.preventD
 /* Community editors (D, 9 Dec 2026; spec claude/community-editors.md): trusted members the owner appoints. They edit
    entries and links and add links between existing entries, but can't create entries or delete anything, and can't
    touch what's owned or managed (members' own entries, claimed organisations). All their saves go through ce_* functions. */
-let CE=false,CE_LOCKED=new Set(),CE_LIST=[],CE_BOARD=null;
+let CE=false,CE_LOCKED=new Set(),CE_LIST=[],CE_BOARD=null,CE_BADGES=new Map();
 const ceEnt=id=>CE&&!canEdit&&E.has(id)&&!CE_LOCKED.has(id);
 const ceLink=l=>CE&&!canEdit&&l&&l.origin!=='member'&&!CE_LOCKED.has(l.from)&&!CE_LOCKED.has(l.to);
 async function loadCE(){CE=false;CE_LOCKED=new Set();if(!auth||canEdit||!ME||ME.status!=='member')return;
   try{CE=!!(await rpc('is_community_editor',{}));if(CE)CE_LOCKED=new Set((await rpc('ce_locked_ids',{})||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]))}catch(e){CE=false}}
-async function setCE(u,on,b){b.disabled=true;try{await rpc('set_community_editor',{p_user:u,p_on:on});await loadRoles();
-    msg=on?'They’re a community editor now, with free paid access for 12 months. They’ll see the editing tools next time they sign in or reload.':'Community editor role removed. Their free access runs to its end date.'}
+async function setCE(u,on,b){b.disabled=true;try{await rpc('set_community_editor',{p_user:u,p_on:on});await loadRoles();await loadProfiles();
+    let sent=false;if(on)sent=await notify({kind:'community_editor',user_id:u}).then(()=>true,()=>false);
+    const mm=[...MEMBERS_BY_ENTITY.values()].find(x=>x.user_id===u),paysOwn=mm&&mm.billing&&((mm.billing.plan==='founding'&&mm.billing.status==='paid')||yearlyOn(mm.billing));
+    msg=on?`They’re a community editor now${paysOwn?' (they already pay, so no free access was added)':', with free paid access for 12 months'}. ${sent?'They’ve been emailed about it.':'The email to them didn’t go: use Send the email again.'} They’ll see the editing tools next time they sign in or reload.`:'Community editor role removed. Any free access runs to its end date.'}
   catch(e){const t=String(e.message);msg='Not changed: '+(/ce_is_editor/.test(t)?'they’re already an editor.':/ce_not_member/.test(t)?'only accepted members can be community editors.':t.slice(0,140))}render()}
 let PROFILES=new Map(),EDITOR_ROLES=[],IS_OWNER=false,MEMBERS_BY_ENTITY=new Map(),pdraft=null,photoBusy='';
 const photoUrl=p=>p?`${SB_URL}/storage/v1/object/public/avatars/${p}`:'';
@@ -1504,8 +1508,11 @@ function contactLine(e,p,mine){if(!p.has_contact)return'';
   return'<p class="note pcontact">Contact details are shown to paid members.</p>'}
 /* the badge on a member's profile: Founding members (paid Founding, not refunded) get their own (D, 6 Dec 2026) */
 function memberBadge(p){const since=p.member_since?' since '+esc(monthYear(p.member_since)):'';
-  return p.founding?`<span class="badge founding" title="Backed The Dark Blue Book as a Founding member">Founding member${since}</span>`:`<span class="badge">Member${since}</span>`}
-async function loadProfiles(){try{const r=await fetch(`${SB_URL}/rest/v1/rpc/public_profiles`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}'});PROFILES=new Map((r.ok?await r.json():[]).map(p=>[p.entity_id,p]))}catch(e){PROFILES=new Map()}}
+  const m=p.founding?`<span class="badge founding" title="Backed The Dark Blue Book as a Founding member">Founding member${since}</span>`:`<span class="badge">Member${since}</span>`;
+  const ce=CE_BADGES.has(p.entity_id)?`<span class="badge ce" title="Helps keep The Dark Blue Book up to date: edits entries and adds links">Community editor</span>`:'';
+  return ce?`<span class="badges">${m}${ce}</span>`:m}
+async function loadProfiles(){try{const r=await fetch(`${SB_URL}/rest/v1/rpc/public_profiles`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}'});PROFILES=new Map((r.ok?await r.json():[]).map(p=>[p.entity_id,p]))}catch(e){PROFILES=new Map()}
+  try{const r=await fetch(`${SB_URL}/rest/v1/rpc/community_editor_badges`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}'});CE_BADGES=new Map((r.ok?await r.json():[]).map(x=>[x.entity_id,x.since]))}catch(e){CE_BADGES=new Map()}}
 const memberName=u=>{for(const m of MEMBERS_BY_ENTITY.values())if(m.user_id===u)return m.name;return'a member'};
 async function loadRoles(){EDITOR_ROLES=[];IS_OWNER=false;MEMBERS_BY_ENTITY=new Map();if(!canEdit)return;
   try{EDITOR_ROLES=await rpc('member_roles',{});IS_OWNER=EDITOR_ROLES.some(r=>r.user_id===uid&&r.role==='owner');
@@ -1528,7 +1535,7 @@ function profileBlock(e){const p=PROFILES.get(e.id);let h='';
   if(m&&m.user_id!==uid){const role=(EDITOR_ROLES.find(r=>r.user_id===m.user_id)||{}).role;
     h+=role==='owner'?'':`<div class="owner"><span>Editor access: <strong>${role==='editor'?'yes':'no'}</strong></span>${role==='editor'?`<button type="button" class="btn bad" data-seteditor="0" data-uid="${esc(m.user_id)}">Remove editor</button>`:`<button type="button" class="btn" data-seteditor="1" data-uid="${esc(m.user_id)}">Make editor</button>`}</div>`;
     if(role!=='owner'&&role!=='editor'){const ce=CE_LIST.some(c=>c.user_id===m.user_id);
-      h+=`<div class="owner"><span>Community editor: <strong>${ce?'yes':'no'}</strong>${ce?'':'<br><span class="role">Edits entries and adds links; no new entries, no deletes. Gives 12 months’ free paid access.</span>'}</span>${ce?`<button type="button" class="btn bad" data-setce="0" data-uid="${esc(m.user_id)}">Remove community editor</button>`:`<button type="button" class="btn" data-setce="1" data-uid="${esc(m.user_id)}">Make community editor</button>`}</div>`}}
+      h+=`<div class="owner"><span>Community editor: <strong>${ce?'yes':'no'}</strong>${ce?'':'<br><span class="role">Edits entries and adds links; no new entries, no deletes. Emails them, and gives 12 months’ free paid access unless they already pay.</span>'}</span>${ce?`<button type="button" class="btn" data-ceemail="${esc(m.user_id)}">Send the email again</button><button type="button" class="btn bad" data-setce="0" data-uid="${esc(m.user_id)}">Remove community editor</button>`:`<button type="button" class="btn" data-setce="1" data-uid="${esc(m.user_id)}">Make community editor</button>`}</div>`}}
   return h}
 async function setEditor(u,on,b){b.disabled=true;try{await rpc('set_editor',{p_user:u,p_on:on});await loadRoles();msg=on?'They’re an editor now. They’ll see the editor tools next time they sign in or reload.':'Editor access removed.'}
   catch(e){msg='Not changed: '+String(e.message).slice(0,140)}render()}
@@ -1611,7 +1618,8 @@ panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
   if(d.goto){e.stopImmediatePropagation();const t=document.getElementById(d.goto);if(t){t.scrollIntoView({behavior:'smooth',block:'start'});const f=t.querySelector('textarea,input:not([disabled])');if(f)f.focus({preventScroll:true})}return}
   if(d.rmphoto){e.stopImmediatePropagation();return removePhoto()}
   if(d.seteditor!==undefined){e.stopImmediatePropagation();return setEditor(d.uid,d.seteditor==='1',b)}
-  if(d.setce!==undefined){e.stopImmediatePropagation();return setCE(d.uid,d.setce==='1',b)}},true);
+  if(d.setce!==undefined){e.stopImmediatePropagation();return setCE(d.uid,d.setce==='1',b)}
+  if(d.ceemail){e.stopImmediatePropagation();b.disabled=true;return notify({kind:'community_editor',user_id:d.ceemail}).then(()=>{msg='Emailed: they’ve been told they’re a community editor.'},x=>{msg='The email didn’t go: '+String(x.message).slice(0,100)}).then(render)}},true);
 panel.addEventListener('change',e=>{if(e.target.id==='pf-file')uploadPhoto(e.target.files[0])});
 panel.addEventListener('input',e=>{if(e.target.id==='pf-biot'){const n=document.getElementById('pf-bion');if(n)n.textContent=e.target.value.length}});
 panel.addEventListener('submit',e=>{if(e.target.id==='fp'){e.preventDefault();e.stopImmediatePropagation();saveProfile()}},true);
@@ -3107,7 +3115,8 @@ function membershipTile(){const b=BILL&&BILL!=='loading'&&!BILL.failed?BILL:null
         <li><div class="rl"><strong>Founding member</strong> <span class="role">USD 199, paid once</span></div><div class="note">Support The Dark Blue Book. One-off payment, membership for life.</div><div class="acts"><button type="button" class="btn go" data-buy="founding">Become a Founding member</button></div></li>
       </ul>
       <p class="note">Payment is taken by Stripe, which adds any VAT or sales tax for your country and sends your receipt.${IS_SANDBOX?' <strong>Sandbox: test mode, use card 4242 4242 4242 4242.</strong>':''}</p>`}
-  return`<section class="dt${paid?'':' has'}" id="mine-membership" data-nav="Membership"><h3>Membership</h3>${body}</section>`}
+  const ceSince=ME&&CE_BADGES.get(ME.entity_id),ceLine=CE||ceSince?`<p class="note"><strong>Community editor</strong>${ceSince?' since '+esc(fmtDate(ceSince)):''}. You can edit entries and add links between entries in the book, apart from members’ own entries and organisations with owners or managers. Look for Edit this entry and New link on entries.</p>`:'';
+  return`<section class="dt${paid?'':' has'}" id="mine-membership" data-nav="Membership"><h3>Membership</h3>${ceLine}${body}</section>`}
 let BUYING=false;
 async function billGo(body){if(BUYING)return;BUYING=true;msg='';
   try{const t=await token();const r=await fetch(`${SB_URL}/functions/v1/checkout`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -3281,7 +3290,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
 const UPD_HASH='update';
 const UPDATES=[
  {v:'0.6.1',d:'2026-12-09',t:'Community editors',i:['New: community editors. Members appointed by the editors can now improve entries and add links between entries already in the book, including historical ones. Changes without a source read “Community editor”.',
-   'Members’ own entries and organisations with owners or managers stay with their owners and the editors.']},
+   'Members’ own entries and organisations with owners or managers stay with their owners and the editors.','Community editors get a badge on their profile.']},
  {v:'0.6.0',d:'2026-12-09',t:'The Marketplace, and messages between members',i:['New: the Marketplace, in the top bar. Members say what they’re offering and what they’re looking for, on each of their roles: crew, coaching, sponsorship, suppliers, investment, media, hospitality and more, optionally with a country, a place and an event in the book.',
    'Organisations, teams, clubs and events can have their own, added by their owners and managers.',
    'What you add shows on your own entry, above your roles, and in the Marketplace, where you can browse Offering and Looking for by category, country and keyword.',
