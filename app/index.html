@@ -2435,7 +2435,7 @@ function eventsTile(){if(!ME||ME.status!=='member')return'';
 const OFFER_HASH='marketplace';
 const OFFER_CATS={jobs:'Jobs and careers',crew:'Crew and sailing places',consulting:'Consulting and expertise',coaching:'Coaching',sponsorship:'Sponsors and partners',investment:'Investment and new ventures',suppliers:'Technical and suppliers',media:'Media and content',events:'Events and venues',hospitality:'Hospitality and experiences',other:'Other'};
 const OFFER_KIND={offer:'Offering',seek:'Looking for'};
-let OFFERS=null,OFFER_FORM=null,OFFER_BUSY=false,offCountry='',offKind='offer',offCat='',offQ='';
+let OFFERS=null,OFFER_FORM=null,OFFER_BUSY=false,offCountry='',offKind='all',offCat='',offQ='';
 const offersSee=()=>!!auth&&(canEdit||!!(ME&&ME.status==='member'));
 const offersPaid=()=>canEdit||!!(ME&&ME.status==='member'&&ME.tier==='paid');
 const offersMine=()=>!!(ME&&ME.status==='member'&&ME.entity_id&&E.has(ME.entity_id));
