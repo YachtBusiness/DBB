@@ -3111,7 +3111,8 @@ function listMine(){if(!auth||!hasHome()){mode=auth?'account':'signin';return re
     <p class="note">${esc(status)}, since ${esc(fmtDate(ME.accepted_at))}${ok?` · <strong>${Number(P.balance).toLocaleString('en-GB')}</strong> points`:''}</p>
     ${checkDone()?'':`<div class="mprog"><span class="bar"><i style="width:${Math.round(done/CHECK.length*100)}%"></i></span><span>Profile ${done} of ${CHECK.length} done</span><button type="button" class="linky" data-account="1">Finish your profile</button></div>`}
     <div class="acts">${canEdit?'<button type="button" class="btn go" data-dashboard="1">Editor dashboard</button>':''}<button type="button" class="btn" data-account="1">Edit your profile</button>${e?'<button type="button" class="btn" data-seeme="1">See yourself on the map</button>':''}</div></div></div>`;
-  const tiles=RD?[]:[membershipTile(),messagesTile(),offersTile(),eventsTile()].filter(Boolean);
+  /* D, 9 Dec 2026: Your events sits under Coming up, in the first column */
+  const evTile=RD?'':eventsTile(),tiles=RD?[]:[membershipTile(),messagesTile(),offersTile()].filter(Boolean);
   if(notesOn()){const all=notesLive(),wait=notesWaiting();
     const acts=all.filter(n=>n.is_action&&!n.done_at).sort((a,b)=>isOverdue(b)-isOverdue(a)||(a.due_date||'9999').localeCompare(b.due_date||'9999')||(b.updated_at||'').localeCompare(a.updated_at||''));
     const recent=all.filter(n=>!n.is_action).sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||''));
@@ -3138,8 +3139,8 @@ function listMine(){if(!auth||!hasHome()){mode=auth?'account':'signin';return re
      0.5.7 (D, 9 Dec 2026): In the news dropped from the Dashboard (people have many news sources; News is in the main
      nav); Coming up stays. The overview keeps In the news. */
   /* D, 2 Dec 2026: its own nav, since the tiles stack on phones; stays at the top of the panel while scrolling */
-  const nav=tiles.map(t=>/id="([^"]+)" data-nav="([^"]+)"/.exec(t)).filter(Boolean).map(m=>`<button type="button" class="mchip" data-minego="${m[1]}">${esc(m[2])}</button>`).join('');
-  panel.innerHTML=`<div class="mtop">${head}${RD?'':mineOrgPanel()}</div><nav class="mchips minenav" aria-label="Dashboard sections">${nav}</nav>${msg?`<div class="msg">${esc(msg)}</div>`:''}<div class="mlay"><div class="mbook">${comingUp()}</div><div class="dgrid mmine">${tiles.join('')}</div></div>
+  const nav=[...tiles.slice(0,3),evTile,...tiles.slice(3)].filter(Boolean).map(t=>/id="([^"]+)" data-nav="([^"]+)"/.exec(t)).filter(Boolean).map(m=>`<button type="button" class="mchip" data-minego="${m[1]}">${esc(m[2])}</button>`).join('');
+  panel.innerHTML=`<div class="mtop">${head}${RD?'':mineOrgPanel()}</div><nav class="mchips minenav" aria-label="Dashboard sections">${nav}</nav>${msg?`<div class="msg">${esc(msg)}</div>`:''}<div class="mlay"><div class="mbook">${comingUp()}${evTile}</div><div class="dgrid mmine">${tiles.join('')}</div></div>
     <div class="acts">${RD?'<button type="button" class="btn" data-readeracct="1">Your reader account</button>':'<button type="button" class="btn" data-account="1">Your profile</button>'}<button type="button" class="btn" data-signout="1">Sign out</button><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
 
 /* ---------- Account (0.5.4; D, 6 Dec 2026) ----------
