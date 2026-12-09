@@ -2,6 +2,13 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.5.7 (9 December 2026)
+
+News tidy-up and the editor's take (D, 9 Dec 2026). Built on preview.
+- Migration 20261209000001_story_takes.sql (additive): `stories.take` (up to 280 characters) and `stories.take_by` (the signature, e.g. "Dave, Editor"); a 7-argument `save_story` with `p_take` and `p_take_by`. The 5-argument `save_story` stays until the next clean-up, so the app before 0.5.7 keeps working.
+- App: Editor's take and Signed on the story form (signature remembered on the device, else the editor's first name + ", Editor"). The take shows in italics under the headline on All news, In the news and entries' News. All news is grouped by week (Monday to Sunday), the latest 4 weeks with Show earlier weeks; chips for All, Editor's picks (stories with a take) and the five entries tagged most in the last 120 days (at least twice); a search over headline, take, source and tagged names. Editors: Copy this week beside each week copies the stories as plain text for the Monday LinkedIn post. Loads without the take columns if they're missing.
+- Worker: /news shows the latest 4 weeks of stories by week with takes, plus an archive of months; /news/YYYY-MM is one month (404 for a month with none); /news.xml puts the take first in each description; /sitemap.xml is now built by the worker and lists the month pages. `_routes.json` adds /news/* and /sitemap.xml.
+
 ## 0.5.6 (7 December 2026)
 
 - Signed-in visitors no longer see the signed-out view while the account check runs (D, 7 Dec 2026). With a saved copy of the book, the first render happened before `checkAuth()` answered (two network round trips), and `checkAuth()`/`loadMe()` also cleared `canEdit` and `ME` before fetching. Now: after each check the visitor's own member or reader record and editor flag are kept in localStorage (`dbb-me`, only if the token's user matches), restored at the start of `start()` before the first render, refreshed by the check, and removed on sign-out (`saveAuth(null)`) or when the session is invalid. `checkAuth()` and `loadMe()` keep the current values until the answers arrive. No database change.
