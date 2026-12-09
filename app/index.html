@@ -2709,9 +2709,10 @@ yrEl.addEventListener('input',()=>{year=+yrEl.value;allTime=false;syncWhen();bui
 allBtn.addEventListener('click',()=>{allTime=!allTime;syncWhen();needFit=true;build();if(mode==='view')render()});
 syncWhen();
 const q=$('#q'),hits=$('#hits');
-/* anonymous search log (0.3.18): the entry picked, or the text when nothing is found. Editors aren't logged. */
+/* anonymous search log (0.3.18): the entry picked, or the text when nothing is found. Editors aren't logged, nor are
+   community editors (D, 9 Dec 2026): their searches are work, not demand. */
 const loggedMiss=new Set();let missTimer=null;
-function logSearch(term,entity){if(canEdit)return;term=String(term||'').trim().slice(0,80);
+function logSearch(term,entity){if(canEdit||CE)return;term=String(term||'').trim().slice(0,80);
   fetch(`${SB_URL}/rest/v1/rpc/log_search`,{method:'POST',keepalive:true,headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_term:term,p_entity:entity||null})}).catch(()=>{})}
 q.addEventListener('input',()=>{const s=q.value.trim().toLowerCase();clearTimeout(missTimer);if(!s){hits.hidden=true;return}
   /* 0.3.34: name matches first, ranked as in the link-form pickers; then entries whose note mentions it, A to Z */
