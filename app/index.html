@@ -2923,10 +2923,12 @@ function listMine(){if(!auth||!hasHome()){mode=auth?'account':'signin';return re
   /* D, 2 Dec 2026: this is home for signed-in members, so it also carries the overview's In the news and Coming up (same
      functions as the overview; Featured left out, it's for new visitors: D, 2 Dec 2026). Desktop: those on the left, the member's own tiles on the right. Phones: one
      column, Actions due first, then the book's cards, then the rest. The main nav already has News and Calendar, so
-     the section nav leaves them out. */
+     the section nav leaves them out.
+     0.5.7 (D, 9 Dec 2026): In the news dropped from the Dashboard (people have many news sources; News is in the main
+     nav); Coming up stays. The overview keeps In the news. */
   /* D, 2 Dec 2026: its own nav, since the tiles stack on phones; stays at the top of the panel while scrolling */
   const nav=tiles.map(t=>/id="([^"]+)" data-nav="([^"]+)"/.exec(t)).filter(Boolean).map(m=>`<button type="button" class="mchip" data-minego="${m[1]}">${esc(m[2])}</button>`).join('');
-  panel.innerHTML=`<div class="mtop">${head}${RD?'':mineOrgPanel()}</div><nav class="mchips minenav" aria-label="Dashboard sections">${nav}</nav>${msg?`<div class="msg">${esc(msg)}</div>`:''}<div class="mlay"><div class="mbook">${inTheNews()}${comingUp()}</div><div class="dgrid mmine">${tiles.join('')}</div></div>
+  panel.innerHTML=`<div class="mtop">${head}${RD?'':mineOrgPanel()}</div><nav class="mchips minenav" aria-label="Dashboard sections">${nav}</nav>${msg?`<div class="msg">${esc(msg)}</div>`:''}<div class="mlay"><div class="mbook">${comingUp()}</div><div class="dgrid mmine">${tiles.join('')}</div></div>
     <div class="acts">${RD?'<button type="button" class="btn" data-readeracct="1">Your reader account</button>':'<button type="button" class="btn" data-account="1">Your profile</button>'}<button type="button" class="btn" data-signout="1">Sign out</button><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
 
 /* ---------- Account (0.5.4; D, 6 Dec 2026) ----------
@@ -3034,7 +3036,7 @@ const UPDATES=[
  {v:'0.5.7',d:'2026-12-09',t:'News by the week, with the editor’s take',i:['The News page is grouped by week, newest first, showing the latest four weeks with Show earlier weeks underneath.',
    'Some stories now carry the editor’s take: a line on why it’s worth reading.',
    'Search the news by headline, source or name.',
-   'The News page uses the full width, without the map: business news on the left and the latest from the media on the right (stacked on phones).','The plain news page at app.darkbluebook.com/news has a monthly archive.'],
+   'The Dashboard no longer carries In the news (News is in the main menu); Coming up stays.','The News page uses the full width, without the map: business news on the left and the latest from the media on the right (stacked on phones).','The plain news page at app.darkbluebook.com/news has a monthly archive.'],
   e:['Add an editor’s take (up to 280 characters, signed) when adding or editing a story. Copy this week, beside each week on the News page, copies the week’s stories as text for the Monday LinkedIn post.']},
  {v:'0.5.6',d:'2026-12-07',t:'Opens signed in',i:['If you’re signed in, the book now opens as you straight away, instead of showing the signed-out view for a moment while it checks your account.']},
  {v:'0.5.5',d:'2026-12-07',t:'Events you’re going to',i:['Paid members can say they’ll be at an event in the book, or that they were there: as a fan, in one of their roles, or in a new role they can add to their profile.','Choose whether to show it to paid members. Paid members see who’s going on the event and on each member’s profile; everyone else sees how many members are going.','Unshared events stay private, in a log-book on your Dashboard under Your events.','Make an “I’ll be attending” card to download or share on social media.','Signed in, Dashboard is now in the main menu, before Calendar.']},
