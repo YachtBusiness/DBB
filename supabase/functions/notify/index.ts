@@ -8,6 +8,7 @@
 //    0.3.57: an editor can add role ("manager" or "owner"): a member gets the role at once (no Accept step); anyone
 //    else gets it when their application is accepted and they sign in, landing on the organisation.
 //  - kind "claim_approved": after an editor approves a claim, the member is emailed.
+//  - kind "message" (D, 9 Dec 2026): tells a member they have a new message in the book (no content), when due.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
@@ -60,8 +61,27 @@ Deno.serve(async (req) => {
   if (!u.ok) return reply(401, { error: "not_signed_in" });
   const caller = (await u.json()).id as string;
 
-  let b: { kind?: string; entity_id?: string; email?: string; user_id?: string; role?: string };
+  let b: { kind?: string; entity_id?: string; email?: string; user_id?: string; role?: string; thread?: string };
   try { b = await req.json(); } catch { return reply(400, { error: "bad_request" }); }
+
+  // D, 9 Dec 2026: "you have a new message". Never the message itself. public.msg_alert_take checks the caller has just
+  // written in that conversation and decides whether the other side is due an alert (one until they've read it, at most
+  // every 6 hours, none if blocked), and returns their email.
+  if (b.kind === "message") {
+    const th = String(b.thread || "");
+    if (!/^[0-9a-f-]{36}$/i.test(th)) return reply(400, { error: "bad_request" });
+    const r = await svc("/rest/v1/rpc/msg_alert_take", { method: "POST", body: JSON.stringify({ p_thread: th, p_sender: caller }) });
+    const a = r.ok ? await r.json().catch(() => null) : null;
+    if (!a || !a.email) return reply(200, { result: "not_due" });
+    const s = await send(a.email, `New message from ${a.from} in The Dark Blue Book`, [
+      `Hi ${first(a.name || "")},`,
+      `${a.from} has sent you a message in The Dark Blue Book, about something you're offering or looking for.`,
+      `Read it and reply: ${APP}#messages`,
+      `Messages stay in the book; your email address isn't shared.`,
+    ]);
+    return reply(200, { result: s });
+  }
+
   const entity = String(b.entity_id || "");
   if (!/^[a-z0-9-]{1,80}$/.test(entity)) return reply(400, { error: "bad_request" });
 

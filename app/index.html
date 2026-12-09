@@ -135,7 +135,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,45%) mi
 .lk.mem{stroke-dasharray:.5 3.5;stroke-linecap:round;stroke-width:1.8}
 .nd.mem circle{stroke:var(--ink);stroke-dasharray:2 2;stroke-width:1.2}
 .chip.mem{color:var(--t-person);border-color:currentColor}
-.offs{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:13px;flex-basis:100%}.ok{display:inline-block;border:1px solid currentColor;border-radius:3px;padding:0 5px;font-size:11px;font-weight:600;line-height:16px}.ok.offer{color:#1f7a4d}.ok.seek{color:#8a5a00}.offg .rl,#off-list .rl{flex-wrap:wrap;gap:2px 8px}.odet{color:var(--ink)}.offtabs{margin:4px 0 2px}.offf{display:flex;flex-direction:column;gap:8px}.offf p{margin:0}
+.offs{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:13px;flex-basis:100%}.ok{display:inline-block;border:1px solid currentColor;border-radius:3px;padding:0 5px;font-size:11px;font-weight:600;line-height:16px}.ok.offer{color:#1f7a4d}.ok.seek{color:#8a5a00}.offg .rl,#off-list .rl{flex-wrap:wrap;gap:2px 8px}.odet{color:var(--ink)}.offtabs{margin:4px 0 2px}.msgf{display:flex;flex-direction:column;gap:6px;margin-top:6px;flex-basis:100%}.msgf textarea{width:100%}.bubbles{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:8px}.bubbles li{max-width:85%;align-self:flex-start;background:var(--wash);border-radius:10px;padding:8px 12px}.bubbles li.mine{align-self:flex-end;background:var(--navy);color:#fff}.bubbles li p{margin:0 0 4px;white-space:normal;overflow-wrap:anywhere}.bubbles li span{font-size:11px;opacity:.75}.msgl li.unread .ent{font-weight:700}.offf{display:flex;flex-direction:column;gap:8px}.offf p{margin:0}
 .mdot{display:inline-block;width:18px;border-top:2px dotted var(--muted);vertical-align:middle;margin-right:5px}
 #memtog{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 #pf-roles{display:flex;flex-direction:column;gap:10px}#pf-roles h3{margin:0}
@@ -354,7 +354,7 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
   <div class="join"><button type="button" class="apply" data-join="1">Join</button><button type="button" class="acct" data-acct="1" aria-haspopup="true" aria-expanded="false">Sign in</button><span class="offlab" id="offlab" hidden>Offline</span>
     <nav class="menu umenu" id="umenu" hidden aria-label="Your account"><small class="uwho" id="uwho"></small><button type="button" class="acct" data-upoints="1" hidden>Dashboard <span class="n"></span></button><button type="button" class="acct" data-uprofile="1">Your profile</button><button type="button" class="acct" data-umyacct="1">Account</button><button type="button" class="acct" data-usignout="1">Sign out</button></nav></div>
   <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-  <nav class="menu" id="menu" hidden aria-label="Menu"><button type="button" class="acct mo" data-tomine="1" data-navhome="1" hidden>Dashboard</button><button type="button" class="acct mo" data-cal="1">Calendar</button><button type="button" class="acct mo" data-allnews="1">News</button><button type="button" class="acct mo" data-jobs="1">Jobs</button><button type="button" class="acct mo" data-offers="1" data-offnav="1" hidden>Offering and looking for</button><button type="button" class="acct mo" data-media="1">Media</button><button type="button" class="acct mo" data-dashboard="1" hidden>Editor dashboard</button><button type="button" class="acct" id="installBtn" hidden>Install app</button><details class="sub"><summary>Contact us</summary><a href="https://wa.me/61439790410" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.linkedin.com/groups/2023604/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.facebook.com/darkbluebook" target="_blank" rel="noopener">Facebook</a><a href="mailto:editor@darkbluebook.com">Email</a></details><div class="mfoot"><div class="mlinks"><button type="button" data-updates="1">What’s new</button><button type="button" data-fb="1">Send feedback</button><a href="privacy.html">Privacy</a></div><small>© The Dark Blue Book · <a href="#update" data-updates="1" class="mver">v0.5.7</a></small></div></nav>
+  <nav class="menu" id="menu" hidden aria-label="Menu"><button type="button" class="acct mo" data-tomine="1" data-navhome="1" hidden>Dashboard</button><button type="button" class="acct mo" data-cal="1">Calendar</button><button type="button" class="acct mo" data-allnews="1">News</button><button type="button" class="acct mo" data-jobs="1">Jobs</button><button type="button" class="acct mo" data-offers="1" data-offnav="1" hidden>Offering and looking for</button><button type="button" class="acct mo" data-msgs="1" data-msgnav="1" hidden>Messages</button><button type="button" class="acct mo" data-media="1">Media</button><button type="button" class="acct mo" data-dashboard="1" hidden>Editor dashboard</button><button type="button" class="acct" id="installBtn" hidden>Install app</button><details class="sub"><summary>Contact us</summary><a href="https://wa.me/61439790410" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.linkedin.com/groups/2023604/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.facebook.com/darkbluebook" target="_blank" rel="noopener">Facebook</a><a href="mailto:editor@darkbluebook.com">Email</a></details><div class="mfoot"><div class="mlinks"><button type="button" data-updates="1">What’s new</button><button type="button" data-fb="1">Send feedback</button><a href="privacy.html">Privacy</a></div><small>© The Dark Blue Book · <a href="#update" data-updates="1" class="mver">v0.5.7</a></small></div></nav>
   <button type="button" class="filters-btn" id="filtersBtn" aria-expanded="false" aria-controls="filters">Filters</button>
   <div class="filters" id="filters">
   <div class="lens" role="group" aria-label="What to show">
@@ -546,9 +546,9 @@ function inTheNews(){
 /* ---------- deep links ---------- */
 let booted=false;
 const CAL_HASH='yacht-racing-calendar',NEWS_HASH='yacht-racing-news',UPD_HASH_='update';
-function navMark(){document.querySelectorAll('[data-offnav]').forEach(b=>b.hidden=!offersSee());/* D, 7 Dec 2026: Dashboard in the main nav, before Calendar, for signed-in members and readers (the logo also goes there) */
+function navMark(){try{document.querySelectorAll('[data-offnav]').forEach(b=>b.hidden=!(offersSee()||(auth&&isReaderOnly())));msgNav();loadUnread()}catch(e){/* before the offers and messages code has loaded */}/* D, 7 Dec 2026: Dashboard in the main nav, before Calendar, for signed-in members and readers (the logo also goes there) */
   document.querySelectorAll('[data-navhome]').forEach(b=>{b.hidden=!(auth&&hasHome());mode==='mine'&&b.closest('.topnav')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});document.querySelectorAll('.topnav [data-media]').forEach(b=>sel==='media'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('[data-dashboard]').forEach(b=>{if(b.closest('.topnav')||b.closest('.menu')){b.hidden=!canEdit;mode==='dashboard'&&b.closest('.topnav')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}});document.querySelectorAll('.topnav [data-cal]').forEach(b=>mode==='calendar'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('.topnav [data-allnews]').forEach(b=>mode==='allnews'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('.topnav [data-jobs]').forEach(b=>mode==='jobs'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
-function syncHash(){const want=sel?'#'+encodeURIComponent(sel):mode==='calendar'?'#'+CAL_HASH:mode==='allnews'?'#'+NEWS_HASH:mode==='updates'?'#'+UPD_HASH_:mode==='dashboard'?'#dashboard':mode==='invite'?'#invite':mode==='jobs'?'#'+JOBS_HASH:mode==='offers'?'#'+OFFER_HASH:mode==='mynotes'?'#my-notes':mode==='mine'?'#account':mode==='myacct'?'#my-account':'';if(location.hash===want)return;try{history.pushState(null,'',want||location.pathname+location.search)}catch(e){}}
+function syncHash(){const want=sel?'#'+encodeURIComponent(sel):mode==='calendar'?'#'+CAL_HASH:mode==='allnews'?'#'+NEWS_HASH:mode==='updates'?'#'+UPD_HASH_:mode==='dashboard'?'#dashboard':mode==='invite'?'#invite':mode==='jobs'?'#'+JOBS_HASH:mode==='offers'?'#'+OFFER_HASH:mode==='messages'||mode==='thread'?'#'+MSG_HASH:mode==='mynotes'?'#my-notes':mode==='mine'?'#account':mode==='myacct'?'#my-account':'';if(location.hash===want)return;try{history.pushState(null,'',want||location.pathname+location.search)}catch(e){}}
 function reveal(id){if(!E.has(id))return false;if(nodes.some(n=>n.id===id))return true;
   if(lens!=='all'){lens='all';document.querySelectorAll('.lens button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.lens==='all'))}
   if(scope){scope='';scEl.value=''}needFit=true;build();
@@ -565,6 +565,7 @@ function fromHash(){let id='';try{id=decodeURIComponent(location.hash.slice(1))}
   if(id==='join'){sel=null;editing=null;msg='';mode=auth?(hasHome()?'mine':'account'):'join';paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id.startsWith('confirm=')){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}sel=null;editing=null;msg='';mode='confirmed';CONFIRM={state:'working'};paint();render();if(typeof showPanel==='function')showPanel();confirmToken(id.slice(8));return}
   if(/^job-[0-9a-f]{8}$/.test(id)){sel=null;editing=null;msg='';jobsFor=null;jobType='';JOB_SHORT=id.slice(4);mode='jobs';paint();render();if(typeof showPanel==='function')showPanel();return}
+  if(id===MSG_HASH){sel=null;editing=null;msg='';THREAD=null;MSGS=null;mode=auth?'messages':'signin';if(!auth)saveReturn();paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id===OFFER_HASH){sel=null;editing=null;msg='';OFFER_FORM=null;mode='offers';paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id===JOBS_HASH){sel=null;editing=null;msg='';jobsFor=null;mode='jobs';paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id.startsWith('job-extend=')){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}sel=null;editing=null;msg='';mode='jobext';JOBEXT={state:'working'};paint();render();if(typeof showPanel==='function')showPanel();jobExtendToken(id.slice(11));return}
@@ -573,7 +574,7 @@ function fromHash(){let id='';try{id=decodeURIComponent(location.hash.slice(1))}
   if(id==='my-account'){sel=null;editing=null;msg='';mode=auth?'myacct':'signin';if(!auth)saveReturn();paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id===UPD_HASH_){sel=null;editing=null;msg='';mode='updates';paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id===CAL_HASH||id===NEWS_HASH){sel=null;editing=null;msg='';mode=id===CAL_HASH?'calendar':'allnews';if(id===NEWS_HASH)newsFor=null;paint();render();if(typeof showPanel==='function')showPanel();return}
-  if(id&&reveal(id))pick(id,true);else if(!id&&(sel||mode==='calendar'||mode==='allnews'||mode==='updates'||mode==='dashboard'||mode==='invite'||mode==='jobs'||mode==='offers'||mode==='mynotes'||mode==='mine'))pick(null,true)}
+  if(id&&reveal(id))pick(id,true);else if(!id&&(sel||mode==='calendar'||mode==='allnews'||mode==='updates'||mode==='dashboard'||mode==='invite'||mode==='jobs'||mode==='offers'||mode==='messages'||mode==='thread'||mode==='mynotes'||mode==='mine'))pick(null,true)}
 function boot(){if(booted||!loaded.e||!loaded.l||!E.size)return;booted=true;fromHash()}
 window.addEventListener('popstate',fromHash);window.addEventListener('hashchange',fromHash);
 
@@ -630,6 +631,8 @@ function render(){navMark();
   if(mode==='confirmed')return confirmPage();
   if(mode==='jobs')return listJobs();
   if(mode==='offers')return listOffers();
+  if(mode==='messages')return listMessages();
+  if(mode==='thread')return threadPage();
   if(mode==='job')return formJob();
   if(mode==='jobext')return jobExtPage();
   if(mode==='dashboard')return listDashboard();
@@ -810,7 +813,7 @@ async function sendLink(){const email=val('fs-email');if(!email)return;
   const r=await fetch(`${SB_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(location.origin+location.pathname)}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,create_user:false})}).catch(()=>null);
   if(r&&r.ok){panel.innerHTML=`<div><h2>Check your email</h2><p class="note">If ${esc(email)} has an account, a sign-in link is on its way. It works once and expires after an hour.</p><div class="acts"><button type="button" class="btn" data-cancel="1">Back</button></div></div>`;return}
   let t='';try{const j=await r.json();t=j.msg||j.error_description||j.message||''}catch(e){}msg=r&&r.status===429?'Too many sign-in emails. Wait a few minutes and try again.':/signups? not allowed|not found|not authori[sz]ed/i.test(t)?'There’s no account for '+email+'. To join, apply below; you’ll confirm your email as part of it.':'The link could not be sent. Please try again in a moment.'+(t?' ('+t+')':'');render()}
-async function signOut(){if(!(await notesBeforeSignOut()))return;const t=auth&&auth.access_token;saveAuth(null);canEdit=false;who='';uid='';ME=null;READER=null;MYATT=null;ATT_WHO=new Map();ATT_OF=new Map();ATT_FORM=null;OFFERS=null;OFFER_FORM=null;msg='Signed out.';
+async function signOut(){if(!(await notesBeforeSignOut()))return;const t=auth&&auth.access_token;saveAuth(null);canEdit=false;who='';uid='';ME=null;READER=null;MYATT=null;ATT_WHO=new Map();ATT_OF=new Map();ATT_FORM=null;OFFERS=null;OFFER_FORM=null;MSGS=null;MSG_NEW=null;THREAD=null;MSG_UNREAD=0;MSG_UNREAD_AT=0;OFFER_COUNTS=null;msg='Signed out.';
   if(t)fetch(`${SB_URL}/auth/v1/logout`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(()=>{});
   await checkAuth();mode='view';editing=null;paint();render()}
 const umenu=()=>document.getElementById('umenu');
@@ -2399,6 +2402,7 @@ const OFFER_CATS={jobs:'Jobs and careers',crew:'Crew and sailing places',consult
 const OFFER_KIND={offer:'Offering',seek:'Looking for'};
 let OFFERS=null,OFFER_FORM=null,OFFER_BUSY=false,offCountry='',offKind='offer',offCat='',offQ='';
 const offersSee=()=>!!auth&&(canEdit||!!(ME&&ME.status==='member'));
+const offersPaid=()=>canEdit||!!(ME&&ME.status==='member'&&ME.tier==='paid');
 const offersMine=()=>!!(ME&&ME.status==='member'&&ME.entity_id&&E.has(ME.entity_id));
 async function loadOffers(force){if(!offersSee()||OFFERS==='loading'||(Array.isArray(OFFERS)&&!force))return;if(!Array.isArray(OFFERS))OFFERS='loading';
   try{OFFERS=await apiGet('role_offers?select=*&order=updated_at.desc')}catch(e){OFFERS='failed'}if(mode!=='mine'||!OFFER_FORM)render()}
@@ -2412,7 +2416,7 @@ const offerText=o=>`<span class="ok ${o.kind==='seek'?'seek':'offer'}">${OFFER_K
    and editors. A person's statements (on their roles) show on their own entry only, not on the entity the role is with
    (D, 9 Dec 2026). Organisations, teams, clubs and events have their own, written by the entry's owners and managers or
    by editors, who add and change them right here. */
-const offersCanManage=e=>!!e&&e.type!=='person'&&(canEdit||['owner','manager'].includes(myOrgRole(e.id)));
+const offersCanManage=e=>!!e&&e.type!=='person'&&(canEdit||(offersPaid()&&['owner','manager'].includes(myOrgRole(e.id))));
 function offersGroups(e){if(!offersSee())return'';loadOffers();if(!Array.isArray(OFFERS))return'';const person=e.type==='person',mng=offersCanManage(e);
   let rows;if(person){const byId=new Map(L.map(l=>[l.id,l]));
     rows=OFFERS.filter(o=>o.link_id).map(o=>({o,l:byId.get(o.link_id)})).filter(x=>x.l&&!ended(x.l)&&(x.l.from===e.id||x.l.to===e.id)&&E.has(x.l.from)&&E.has(x.l.to))}
@@ -2422,7 +2426,7 @@ function offersGroups(e){if(!offersSee())return'';loadOffers();if(!Array.isArray
   const item=({o,l})=>{if(form&&OFFER_FORM.id===o.id)return`<li class="editing">${offerFormHtml()}</li>`;
     let where='';if(l){const ot=E.get(l.from===e.id?l.to:l.from);where=`<span>as ${esc(l.role)}, <button type="button" class="ent" data-go="${esc(ot.id)}">${esc(ot.name)}</button></span>`}
     return`<li><div class="rl"><strong>${esc(offerCat(o))}</strong>${o.detail?`<span class="odet">${esc(o.detail)}</span>`:''}</div>${mng?`<button type="button" class="mini" data-offedit="${esc(o.id)}">Edit</button>`:''}
-      <div class="meta">${where}${offerWhere(o)}<span>as of ${esc(fmtMonth(o.updated_at))}</span></div></li>`};
+      <div class="meta">${where}${offerWhere(o)}<span>as of ${esc(fmtMonth(o.updated_at))}</span></div>${msgButton(o)}</li>`};
   const grp=(k,t,c)=>{const r=rows.filter(x=>x.o.kind===k);return r.length?`<details class="grp offg" open><summary><b style="border-color:${c}"></b>${t} <span class="cnt">${r.length}</span></summary><ul class="rel">${r.map(item).join('')}</ul></details>`:''};
   const add=mng?(form&&!OFFER_FORM.id?offerFormHtml():`<div class="acts"><button type="button" class="btn" data-offadd="${esc(e.id)}">Add what ${esc(e.name)} is offering or looking for</button></div>`):'';
   return grp('offer','Offering','#1f7a4d')+grp('seek','Looking for','#8a5a00')+add}
@@ -2444,6 +2448,9 @@ function offersTile(){if(!offersMine())return'';loadOffers();
   const top=n=>`<section class="dt${n?' has':''}" id="mine-offers" data-nav="Offering"><h3>Offering and looking for <span class="cnt">${n||''}</span></h3>`;
   if(!Array.isArray(OFFERS))return top(0)+`<p class="note">${OFFERS==='failed'?'These could not be loaded just now.':navigator.onLine?'Loading…':'Available when you’re back online.'}</p></section>`;
   const roles=offerRoles(),ids=new Set(roles.map(l=>l.id)),mine=OFFERS.filter(o=>o.user_id===uid&&ids.has(o.link_id));
+  if(!offersPaid())return top(mine.length)+`<p class="note">Paid members say what they’re offering and what they’re looking for on each of their roles, and contact others about theirs. You can see everyone’s.</p>
+    ${mine.length?`<ul class="rel">${mine.map(o=>`<li><div class="rl"><span class="role">${esc(offerRoleText(roles.find(x=>x.id===o.link_id)))}</span></div><div class="meta"><span>${offerText(o)}</span>${offerWhere(o)}</div></li>`).join('')}</ul>`:''}
+    <div class="acts"><button type="button" class="btn go" data-tomine="1">Become a paid member</button><button type="button" class="btn" data-offers="1">See everyone’s</button></div></section>`;
   const item=o=>{if(OFFER_FORM&&OFFER_FORM.id===o.id)return`<li class="editing">${offerFormHtml()}</li>`;const l=roles.find(x=>x.id===o.link_id);
     return`<li><div class="rl"><span class="role">${esc(offerRoleText(l))}</span></div><button type="button" class="mini" data-offedit="${esc(o.id)}">Edit</button><div class="meta"><span>${offerText(o)}</span>${offerWhere(o)}</div></li>`};
   return top(mine.length)+`${!roles.length?'<p class="note">Say what you offer and what you’re looking for on each of your current roles. Add a role to your profile first.</p>'
@@ -2480,9 +2487,17 @@ function offersTabsHtml(){const m=offersMatch(),n=k=>m.filter(x=>x.o.kind===k).l
 function offersListHtml(){const rows=offersMatch().filter(x=>x.o.kind===offKind);
   if(!rows.length)return`<p class="note">${OFFERS.length?(offKind==='seek'?'No one is looking for this yet.':'No one is offering this yet.'):'Nothing yet. Members add these on their Dashboard.'}</p>`;
   return`<ul class="rel">${rows.map(({o,l,pe,other})=>`<li><div class="rl"><strong>${esc(offerCat(o))}</strong>${o.detail?`<span class="odet">${esc(o.detail)}</span>`:''}</div>${canEdit?`<button type="button" class="mini" data-offrm="${esc(o.id)}">Remove</button>`:''}
-    <div class="meta"><span><button type="button" class="ent" data-go="${esc(pe.id)}">${esc(pe.name)}</button>${l?`, ${esc(l.role)}, <button type="button" class="ent" data-go="${esc(other.id)}">${esc(other.name)}</button>`:` <span class="role">${esc(kindLabel(pe))}</span>`}</span>${offerWhere(o)}<span>as of ${esc(fmtMonth(o.updated_at))}</span></div></li>`).join('')}</ul>`}
+    <div class="meta"><span><button type="button" class="ent" data-go="${esc(pe.id)}">${esc(pe.name)}</button>${l?`, ${esc(l.role)}, <button type="button" class="ent" data-go="${esc(other.id)}">${esc(other.name)}</button>`:` <span class="role">${esc(kindLabel(pe))}</span>`}</span>${offerWhere(o)}<span>as of ${esc(fmtMonth(o.updated_at))}</span></div>${msgButton(o)}</li>`).join('')}</ul>`}
 const fmtMonth=d=>{try{return new Date(d).toLocaleDateString('en-GB',{month:'short',year:'numeric'})}catch(e){return''}};
-function listOffers(){const T='<h2>Offering and looking for</h2>';
+let OFFER_COUNTS=null;
+async function loadOfferCounts(){if(OFFER_COUNTS)return;OFFER_COUNTS='loading';try{OFFER_COUNTS=await rpc('offers_counts',{})}catch(e){OFFER_COUNTS='failed'}if(mode==='offers')render()}
+function offersTeaser(T){loadOfferCounts();const c=Array.isArray(OFFER_COUNTS)?OFFER_COUNTS:[],n=k=>c.filter(x=>x.kind===k).reduce((a,x)=>a+x.n,0);
+  const list=k=>c.filter(x=>x.kind===k).sort((a,b)=>b.n-a.n).map(x=>`<li><div class="rl"><strong>${esc(OFFER_CATS[x.category]||'Other')}</strong></div><div class="meta"><span>${x.n}</span></div></li>`).join('');
+  panel.innerHTML=`<div>${T}<p class="note">What members are offering and looking for, on their roles in yacht racing. Who, and the detail, are for members listed in the book.</p></div>
+    ${OFFER_COUNTS==='loading'||OFFER_COUNTS===null?'<p class="note">Loading…</p>':`<details class="grp offg" open><summary><b style="border-color:#1f7a4d"></b>Offering <span class="cnt">${n('offer')}</span></summary><ul class="rel">${list('offer')}</ul></details>
+    <details class="grp offg" open><summary><b style="border-color:#8a5a00"></b>Looking for <span class="cnt">${n('seek')}</span></summary><ul class="rel">${list('seek')}</ul></details>`}
+    <div class="acts"><button type="button" class="btn go" data-apply="1">Apply to be listed</button><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
+function listOffers(){const T='<h2>Offering and looking for</h2>';if(!offersSee()&&auth&&isReaderOnly())return offersTeaser(T);
   if(!offersSee()){panel.innerHTML=`<div>${T}<p class="note">Members say what they offer and what they’re looking for on each of their roles: crew, coaching, sponsorship, suppliers and more. Sign in as a member to see them.</p></div>
     <div class="acts">${auth?'':'<button type="button" class="btn go" data-acct="1">Sign in</button><button type="button" class="btn" data-join="1">Join</button>'}<button type="button" class="btn" data-cancel="1">Back to the map</button></div>`;return}
   loadOffers();
@@ -2498,6 +2513,81 @@ panel.addEventListener('change',e=>{if(mode!=='offers')return;if(e.target.id==='
 panel.addEventListener('click',e=>{const b=e.target.closest('[data-offtab]');if(!b||mode!=='offers')return;e.preventDefault();offKind=b.dataset.offtab;
   const t=document.getElementById('off-tabs'),x=document.getElementById('off-list');if(t)t.innerHTML=offersTabsHtml();if(x)x.innerHTML=offersListHtml()});
 panel.addEventListener('input',e=>{if(mode!=='offers'||e.target.id!=='off-q')return;offQ=e.target.value;const t=document.getElementById('off-tabs'),x=document.getElementById('off-list');if(t)t.innerHTML=offersTabsHtml();if(x)x.innerHTML=offersListHtml()});
+
+/* ---------- Messages (D, 9 Dec 2026) ----------
+   "Contact about this" on an Offering / Looking for statement: paid members (and editors) start a conversation with the
+   member who posted it (for an organisation's statement, whoever posted it). Either side replies, paid or not. In the
+   book, not by email: nobody's email is shared. The email alert only says there's a new message (notify, kind message;
+   at most one per conversation until it's read, and not more than every 6 hours). Block stops it both ways; Report sends
+   the other person's latest messages to the editors. #messages. */
+const MSG_HASH='messages';
+let MSGS=null,MSG_NEW=null,MSG_BUSY=false,THREAD=null,MSG_UNREAD=0,MSG_UNREAD_AT=0,MSG_REPORT=false;
+const msgsOn=()=>!!auth&&!!(ME&&ME.status==='member');
+async function loadMsgs(force){if(!msgsOn()||MSGS==='loading'||(Array.isArray(MSGS)&&!force))return;if(!Array.isArray(MSGS))MSGS='loading';
+  try{MSGS=await rpc('msg_list',{});MSG_UNREAD=MSGS.filter(t=>t.unread).length;MSG_UNREAD_AT=Date.now()}catch(e){MSGS='failed'}msgNav();if(mode==='messages'||mode==='mine')render()}
+async function loadUnread(){if(!msgsOn()||Date.now()-MSG_UNREAD_AT<60000)return;MSG_UNREAD_AT=Date.now();try{MSG_UNREAD=await rpc('msg_unread',{});msgNav()}catch(e){}}
+function msgNav(){document.querySelectorAll('[data-msgnav]').forEach(b=>{b.hidden=!msgsOn();b.textContent=MSG_UNREAD?`Messages (${MSG_UNREAD})`:'Messages'})}
+const msgAbout=a=>a&&a.kind?`${OFFER_KIND[a.kind]||''} ${OFFER_CATS[a.category]||''}${a.detail?': '+a.detail:''}`:'';
+const msgWhen=d=>{const t=new Date(d),n=new Date();return t.toDateString()===n.toDateString()?t.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):fmtDate(d)};
+/* the button on a statement, and its compose box */
+function msgButton(o){if(!msgsOn()||o.user_id===uid)return'';
+  if(MSG_NEW&&MSG_NEW.offer===o.id)return`<form class="msgf" data-msgnewform="${esc(o.id)}"><label>Your message<textarea id="msg-new" rows="3" maxlength="2000" placeholder="Say who you are and why you’re getting in touch">${esc(MSG_NEW.body||'')}</textarea></label>
+    <p class="who">Sent in the book: your email isn’t shared. Any deal is between you, off the platform.</p>
+    <div class="acts"><button class="btn go"${MSG_BUSY?' disabled':''}>Send</button><button type="button" class="btn" data-msgcancel="1">Cancel</button></div></form>`;
+  return`<button type="button" class="mini" data-msgnew="${esc(o.id)}">Contact about this</button>`}
+function messagesTile(){if(!msgsOn())return'';loadMsgs();const top=n=>`<section class="dt${n?' has':''}" id="mine-msgs" data-nav="Messages"><h3>Messages <span class="cnt">${n||''}</span></h3>`;
+  if(!Array.isArray(MSGS))return top(0)+`<p class="note">${MSGS==='failed'?'Messages could not be loaded just now.':navigator.onLine?'Loading…':'Available when you’re back online.'}</p></section>`;
+  const un=MSGS.filter(t=>t.unread).length;
+  return top(un)+(MSGS.length?`<ul class="rel">${MSGS.slice(0,3).map(msgItem).join('')}</ul>`:`<p class="note">${offersPaid()?'Contact members about what they’re offering or looking for, with “Contact about this”. Conversations show here.':'Replies to you show here. Paid members can contact anyone about what they’re offering or looking for.'}</p>`)
+    +`<div class="acts">${MSGS.length?`<button type="button" class="btn" data-msgs="1">All messages${MSGS.length>3?' ('+MSGS.length+')':''}</button>`:''}<button type="button" class="btn" data-offers="1">Offering and looking for</button></div></section>`}
+function msgItem(t){const w=t.with||{},l=t.last||{};
+  return`<li class="${t.unread?'unread':''}"><div class="rl"><button type="button" class="ent" data-msgopen="${esc(t.id)}">${esc(w.name||'')}</button>${t.unread?'<span class="chip">new</span>':''}</div>
+    <div class="meta"><span>${esc(msgAbout(t.about))}</span>${l.body?`<span>${l.mine?'You: ':''}${esc(l.body)}</span>`:''}<span>${esc(msgWhen(t.last_at))}</span>${t.blocked?'<span>Blocked</span>':''}</div></li>`}
+function listMessages(){if(!msgsOn()){mode=auth?'mine':'signin';return render()}loadMsgs();const T='<h2>Messages</h2>';
+  if(!Array.isArray(MSGS)){panel.innerHTML=`<div>${T}<p class="note">${MSGS==='failed'?'Messages could not be loaded just now.':navigator.onLine?'Loading…':'Available when you’re back online.'}</p></div><div class="acts"><button type="button" class="btn" data-tomine="1">Dashboard</button></div>`;return}
+  panel.innerHTML=`<div>${T}<p class="note">Conversations about what members are offering and looking for. Only the two of you can read them.</p></div>${msg?`<div class="msg">${esc(msg)}</div>`:''}
+    ${MSGS.length?`<ul class="rel msgl">${MSGS.map(msgItem).join('')}</ul>`:'<p class="note">No messages yet.</p>'}
+    <div class="acts"><button type="button" class="btn" data-offers="1">Offering and looking for</button><button type="button" class="btn" data-tomine="1">Dashboard</button></div>`}
+function threadPage(){if(!msgsOn()||!THREAD){mode='messages';return render()}
+  if(THREAD.state==='loading'){panel.innerHTML='<div><h2>Messages</h2><p class="note">Loading…</p></div>';return}
+  if(THREAD.state==='failed'){panel.innerHTML='<div><h2>Messages</h2><p class="note">This conversation could not be loaded.</p></div><div class="acts"><button type="button" class="btn" data-msgs="1">All messages</button></div>';return}
+  const t=THREAD.data,w=t.with||{},a=t.about||{},who=w.entity_id&&E.has(w.entity_id)?`<button type="button" class="ent" data-go="${esc(w.entity_id)}">${esc(w.name)}</button>`:esc(w.name||'');
+  const on=a.entity_id&&E.get(a.entity_id),lk=a.link_id&&L.find(l=>l.id===a.link_id),ev=a.event_id&&E.get(a.event_id);
+  const ctx=on?` (${esc(on.name)})`:lk&&E.get(lk.to)&&E.get(lk.from)?` (${esc(lk.role)}, ${esc(E.get(lk.from===w.entity_id?lk.to:lk.from)?.name||'')})`:'';
+  panel.innerHTML=`<div><h2>${who}</h2><p class="note">About: <strong>${esc(msgAbout(a))}</strong>${ctx}${ev?` · for ${esc(ev.name)}`:''}${t.offer_id?'':' · no longer listed'}</p></div>${msg?`<div class="msg">${esc(msg)}</div>`:''}
+    <ol class="bubbles">${t.messages.map(m=>`<li class="${m.mine?'mine':''}"><p>${esc(m.body).replace(/\n/g,'<br>')}</p><span>${m.mine?'You':esc(w.name||'')} · ${esc(msgWhen(m.at))}</span></li>`).join('')}</ol>
+    ${t.blocked?`<p class="note">${t.i_blocked?'You blocked this member: neither of you can send messages here.':'Messages can’t be sent in this conversation.'}</p>`
+      :`<form class="msgf" data-msgreply="1"><label>Reply<textarea id="msg-reply" rows="3" maxlength="2000">${esc(THREAD.draft||'')}</textarea></label><div class="acts"><button class="btn go"${MSG_BUSY?' disabled':''}>Send</button></div></form>`}
+    ${MSG_REPORT?`<form class="msgf" data-msgreport="1"><label>Tell the editors what’s wrong (optional)<textarea id="msg-rnote" rows="2" maxlength="500"></textarea></label><p class="who">Their latest messages here go to the editors with your report.</p>
+      <div class="acts"><button class="btn bad">Send report</button><button type="button" class="btn" data-msgrcancel="1">Cancel</button></div></form>`:''}
+    <div class="acts"><button type="button" class="btn" data-msgs="1">All messages</button>${t.i_blocked?'<button type="button" class="btn" data-msgblock="0">Unblock</button>':'<button type="button" class="btn" data-msgblock="1">Block</button>'}${MSG_REPORT?'':'<button type="button" class="btn" data-msgrep="1">Report</button>'}</div>`;
+  const ol=panel.querySelector('.bubbles');if(ol&&ol.lastElementChild)ol.lastElementChild.scrollIntoView({block:'nearest'})}
+async function openThread(id){sel=null;editing=null;msg='';MSG_REPORT=false;mode='thread';THREAD={id,state:'loading'};render();showPanel();syncHash();
+  try{THREAD={id,state:'ready',data:await rpc('msg_thread',{p_thread:id})};MSGS=null;MSG_UNREAD_AT=0;loadUnread()}catch(e){THREAD={id,state:'failed'}}render()}
+const MSG_ERR={msg_not_paid:'Contacting members is for paid members.',msg_offer_gone:'That’s no longer listed.',msg_self:'That’s yours.',msg_blocked:'Messages can’t be sent here.',msg_body:'Write a message (up to 2,000 characters).',msg_rate:'That’s a lot of messages for one day. Please try again tomorrow.',msg_not_yours:'That conversation isn’t yours.'};
+const msgErr=t=>{const k=Object.keys(MSG_ERR).find(k=>String(t).includes(k));return k?MSG_ERR[k]:'That didn’t go through. '+String(t).slice(0,120)};
+async function msgAlert(id){try{await notify({kind:'message',thread:id})}catch(e){}}
+panel.addEventListener('submit',async e=>{let f;
+  if(f=e.target.closest('[data-msgnewform]')){e.preventDefault();e.stopImmediatePropagation();if(MSG_BUSY)return;const body=(document.getElementById('msg-new')||{}).value||'';MSG_NEW.body=body;
+    if(!body.trim()){msg=MSG_ERR.msg_body;return render()}MSG_BUSY=true;render();
+    try{const id=await rpc('msg_start',{p_offer:f.dataset.msgnewform,p_body:body});MSG_BUSY=false;MSG_NEW=null;msgAlert(id);await openThread(id);msg='Sent.';render()}catch(x){MSG_BUSY=false;msg=msgErr(x.message);render()}return}
+  if(f=e.target.closest('[data-msgreply]')){e.preventDefault();e.stopImmediatePropagation();if(MSG_BUSY||!THREAD)return;const body=(document.getElementById('msg-reply')||{}).value||'';THREAD.draft=body;
+    if(!body.trim())return;MSG_BUSY=true;render();
+    try{await rpc('msg_send',{p_thread:THREAD.id,p_body:body});MSG_BUSY=false;msgAlert(THREAD.id);await openThread(THREAD.id)}catch(x){MSG_BUSY=false;msg=msgErr(x.message);render()}return}
+  if(f=e.target.closest('[data-msgreport]')){e.preventDefault();e.stopImmediatePropagation();if(!THREAD)return;const note=(document.getElementById('msg-rnote')||{}).value||'';
+    try{await rpc('msg_report',{p_thread:THREAD.id,p_note:note});MSG_REPORT=false;msg='Reported to the editors. You can also block this member.'}catch(x){msg=msgErr(x.message)}render()}},true);
+panel.addEventListener('click',async e=>{const t=e.target;let b;
+  if(b=t.closest('[data-msgnew]')){e.preventDefault();
+    if(!offersPaid()){msg='Contacting members about what they’re offering or looking for is for paid members.';sel=null;mode='mine';render();showPanel();syncHash();return}
+    const id=b.dataset.msgnew,ex=Array.isArray(MSGS)&&MSGS.find(x=>x.offer_id===id&&x.i_started);if(ex)return openThread(ex.id);
+    MSG_NEW={offer:id,body:''};msg='';render();const ta=document.getElementById('msg-new');if(ta)ta.focus();return}
+  if(t.closest('[data-msgcancel]')){e.preventDefault();MSG_NEW=null;render();return}
+  if(b=t.closest('[data-msgopen]')){e.preventDefault();openThread(b.dataset.msgopen);return}
+  if(b=t.closest('[data-msgblock]')){e.preventDefault();if(!THREAD)return;try{await rpc('msg_block',{p_thread:THREAD.id,p_on:b.dataset.msgblock==='1'});await openThread(THREAD.id);msg=b.dataset.msgblock==='1'?'Blocked: neither of you can send messages here.':'Unblocked.';render()}catch(x){msg=msgErr(x.message);render()}return}
+  if(t.closest('[data-msgrep]')){e.preventDefault();MSG_REPORT=true;render();return}
+  if(t.closest('[data-msgrcancel]')){e.preventDefault();MSG_REPORT=false;render();return}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-msgs]');if(!b)return;e.preventDefault();const m=document.getElementById('menu');if(m)m.hidden=true;
+  sel=null;editing=null;msg='';THREAD=null;mode='messages';MSGS=null;paint();render();showPanel();syncHash()});
 
 panel.addEventListener('click',e=>{const b=e.target.closest('[data-calcopy]');if(!b)return;const u=location.href.split('#')[0].split('?')[0]+'#'+CAL_HASH;
   try{navigator.clipboard.writeText(u).then(()=>{b.textContent='Link copied'},()=>{b.textContent=u})}catch(x){b.textContent=u}});
@@ -3013,7 +3103,7 @@ function listMine(){if(!auth||!hasHome()){mode=auth?'account':'signin';return re
     <p class="note">${esc(status)}, since ${esc(fmtDate(ME.accepted_at))}${ok?` · <strong>${Number(P.balance).toLocaleString('en-GB')}</strong> points`:''}</p>
     ${checkDone()?'':`<div class="mprog"><span class="bar"><i style="width:${Math.round(done/CHECK.length*100)}%"></i></span><span>Profile ${done} of ${CHECK.length} done</span><button type="button" class="linky" data-account="1">Finish your profile</button></div>`}
     <div class="acts">${canEdit?'<button type="button" class="btn go" data-dashboard="1">Editor dashboard</button>':''}<button type="button" class="btn" data-account="1">Edit your profile</button>${e?'<button type="button" class="btn" data-seeme="1">See yourself on the map</button>':''}</div></div></div>`;
-  const tiles=RD?[]:[membershipTile(),offersTile(),eventsTile()].filter(Boolean);
+  const tiles=RD?[]:[membershipTile(),messagesTile(),offersTile(),eventsTile()].filter(Boolean);
   if(notesOn()){const all=notesLive(),wait=notesWaiting();
     const acts=all.filter(n=>n.is_action&&!n.done_at).sort((a,b)=>isOverdue(b)-isOverdue(a)||(a.due_date||'9999').localeCompare(b.due_date||'9999')||(b.updated_at||'').localeCompare(a.updated_at||''));
     const recent=all.filter(n=>!n.is_action).sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||''));
