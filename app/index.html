@@ -14,7 +14,7 @@
 /* Layout: one working screen. A chart table (the graph) with a reference page beside it, like a pilot book open next to the chart. */
 :root{
   --bg:#eef1f7; --surface:#ffffff; --ink:#0e1d3a; --muted:#566381; --line:#d3dae8; --wash:#e3e8f2;
-  --navy:#12264d; --on-navy:#f2f5fb; --head:#1a4a9e;
+  --navy:#12264d; --on-navy:#f2f5fb; --head:#1a4a9e; --k-offer:#1f7a4d; --k-seek:#9a5b00;
   --t-person:#12806c; --t-team:#1d5fc4; --t-club:#8a6a3b; --t-event:#3a4f80; --t-venue:#2f8a3d; --t-class:#7a52a8; --t-record:#c2379a; --t-entry:#6b7896; --t-org:#56627c; --t-sponsor:#b07a08; --t-supplier:#3f7f97; --t-media:#b4532a; --t-owner:#a63a55;
   --c-own:#a63a55; --c-spon:#b07a08; --c-ppl:#12806c; --c-str:#9aa6bf;
   --warn:#9a5b00; --warn-bg:#fbefd6; --danger:#a3243b;
@@ -24,13 +24,13 @@
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#091228; --surface:#0f1c3b; --ink:#e8edf9; --muted:#93a2c2; --line:#22335c; --wash:#16264b;
-  --navy:#050c1d; --on-navy:#e8edf9; --head:#8fb6ff;
+  --navy:#050c1d; --on-navy:#e8edf9; --head:#8fb6ff; --k-offer:#5fd39a; --k-seek:#f0b45a;
   --t-person:#45c2a9; --t-team:#6ea4ff; --t-club:#d9b98a; --t-event:#b9c6e6; --t-venue:#7fd08a; --t-class:#b592e6; --t-record:#f08ad0; --t-entry:#8e9bbb; --t-org:#a9b4cc; --t-sponsor:#e3b040; --t-supplier:#6fb8d2; --t-media:#f0986b; --t-owner:#e87a95;
   --c-own:#e87a95; --c-spon:#e3b040; --c-ppl:#45c2a9; --c-str:#44557f;
   --warn:#f0c26a; --warn-bg:#3a2c0c; --danger:#ff8fa3; color-scheme:dark } }
 :root[data-theme="dark"]{
   --bg:#091228; --surface:#0f1c3b; --ink:#e8edf9; --muted:#93a2c2; --line:#22335c; --wash:#16264b;
-  --navy:#050c1d; --on-navy:#e8edf9; --head:#8fb6ff;
+  --navy:#050c1d; --on-navy:#e8edf9; --head:#8fb6ff; --k-offer:#5fd39a; --k-seek:#f0b45a;
   --t-person:#45c2a9; --t-team:#6ea4ff; --t-club:#d9b98a; --t-event:#b9c6e6; --t-venue:#7fd08a; --t-class:#b592e6; --t-record:#f08ad0; --t-entry:#8e9bbb; --t-org:#a9b4cc; --t-sponsor:#e3b040; --t-supplier:#6fb8d2; --t-media:#f0986b; --t-owner:#e87a95;
   --c-own:#e87a95; --c-spon:#e3b040; --c-ppl:#45c2a9; --c-str:#44557f;
   --warn:#f0c26a; --warn-bg:#3a2c0c; --danger:#ff8fa3; color-scheme:dark }
@@ -135,7 +135,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,45%) mi
 .lk.mem{stroke-dasharray:.5 3.5;stroke-linecap:round;stroke-width:1.8}
 .nd.mem circle{stroke:var(--ink);stroke-dasharray:2 2;stroke-width:1.2}
 .chip.mem{color:var(--t-person);border-color:currentColor}
-.offs{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:13px;flex-basis:100%}.ok{display:inline-block;border:1px solid currentColor;border-radius:3px;padding:0 5px;font-size:11px;font-weight:600;line-height:16px}.ok.offer{color:#1f7a4d}.ok.seek{color:#8a5a00}.offg .rl,#off-list .rl{flex-wrap:wrap;gap:2px 8px}.odet{color:var(--ink)}.offtabs{margin:4px 0 2px}.rel li>.msgf{grid-column:1/-1}/* D, 10 Dec 2026: Marketplace headlines in dark blue (lighter blue in dark mode) */.ohead strong{font-size:15px;color:var(--head)}#off-list .owho{grid-column:1;font-size:14px}#off-list .owho .ent{font-weight:600}#off-list .odesc,#off-list .ocat,.offg .odesc,.offg .ocat{grid-column:1;font-size:14px;white-space:pre-line}.offg .ocat{font-size:12px;color:var(--muted)}#off-list .ocat{color:var(--muted)}#off-list .ocat strong{color:var(--ink)}#off-list .rel li>[data-msgnew],.offg .rel li>[data-msgnew]{grid-column:1/-1;grid-row:auto;justify-self:start;margin-top:6px}#off-list .rel li:nth-child(n+16),.msgl li:nth-child(n+16),.offg .rel li:nth-child(n+16){display:grid}.msgf{display:flex;flex-direction:column;gap:6px;margin-top:6px;flex-basis:100%}.msgf textarea{width:100%}.bubbles{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:8px}.bubbles li{max-width:85%;align-self:flex-start;background:var(--wash);border-radius:10px;padding:8px 12px}.bubbles li.mine{align-self:flex-end;background:var(--navy);color:#fff}.bubbles li p{margin:0 0 4px;white-space:normal;overflow-wrap:anywhere}.bubbles li span{font-size:11px;opacity:.75}.msgl li.unread .ent{font-weight:700}.offf{display:flex;flex-direction:column;gap:8px}.offf p{margin:0}
+.offs{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:13px;flex-basis:100%}.ok{display:inline-block;border:1px solid currentColor;border-radius:3px;padding:0 5px;font-size:11px;font-weight:600;line-height:16px}.ok.offer{color:var(--k-offer)}.ok.seek{color:var(--k-seek)}.offg .rl,#off-list .rl{flex-wrap:wrap;gap:2px 8px}.odet{color:var(--ink)}.offtabs{margin:4px 0 2px}.rel li>.msgf{grid-column:1/-1}/* D, 10 Dec 2026: Marketplace headlines in dark blue (lighter blue in dark mode) */.ohead strong{font-size:15px;color:var(--head)}.ohead .ok{margin-right:4px;vertical-align:2px}#off-list li.ok-offer,#off-list li.ok-seek{border-left:3px solid var(--k-offer);padding-left:10px}#off-list li.ok-seek{border-left-color:var(--k-seek)}#off-list .owho{grid-column:1;font-size:14px}#off-list .owho .ent{font-weight:600}#off-list .odesc,#off-list .ocat,.offg .odesc,.offg .ocat{grid-column:1;font-size:14px;white-space:pre-line}.offg .ocat{font-size:12px;color:var(--muted)}#off-list .ocat{color:var(--muted)}#off-list .ocat strong{color:var(--ink)}#off-list .rel li>[data-msgnew],.offg .rel li>[data-msgnew]{grid-column:1/-1;grid-row:auto;justify-self:start;margin-top:6px}#off-list .rel li:nth-child(n+16),.msgl li:nth-child(n+16),.offg .rel li:nth-child(n+16){display:grid}.msgf{display:flex;flex-direction:column;gap:6px;margin-top:6px;flex-basis:100%}.msgf textarea{width:100%}.bubbles{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:8px}.bubbles li{max-width:85%;align-self:flex-start;background:var(--wash);border-radius:10px;padding:8px 12px}.bubbles li.mine{align-self:flex-end;background:var(--navy);color:#fff}.bubbles li p{margin:0 0 4px;white-space:normal;overflow-wrap:anywhere}.bubbles li span{font-size:11px;opacity:.75}.msgl li.unread .ent{font-weight:700}.offf{display:flex;flex-direction:column;gap:8px}.offf p{margin:0}
 .mdot{display:inline-block;width:18px;border-top:2px dotted var(--muted);vertical-align:middle;margin-right:5px}
 #memtog{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 #pf-roles{display:flex;flex-direction:column;gap:10px}#pf-roles h3{margin:0}
@@ -2527,9 +2527,9 @@ function offersTabsHtml(){const m=offersMatch(),n=k=>k==='all'?m.length:m.filter
 function offersListHtml(){const all=offKind==='all',rows=offersMatch().filter(x=>all||x.o.kind===offKind);
   if(!rows.length)return`<p class="note">${OFFERS.length?(all?'Nothing matches yet.':offKind==='seek'?'No one is looking for this yet.':'No one is offering this yet.'):'Nothing yet. Members add these on their Dashboard.'}</p>`;
   /* D, 10 Dec 2026: headline first, in bold; then who and the role; the description; where, event, date; the category at the foot; Contact under it */
-  return`<ul class="rel">${rows.map(({o,l,pe,other})=>`<li><div class="rl ohead"><strong>${esc(offerHead(o))}</strong></div>${canEdit?`<button type="button" class="mini" data-offrm="${esc(o.id)}">Remove</button>`:''}<div class="owho"><button type="button" class="ent" data-go="${esc(pe.id)}">${esc(pe.name)}</button>${l?`<span>, ${esc(l.role)}, </span><button type="button" class="ent" data-go="${esc(other.id)}">${esc(other.name)}</button>`:` <span class="role">${esc(kindLabel(pe))}</span>`}</div>
+  return`<ul class="rel">${rows.map(({o,l,pe,other})=>`<li${all?` class="ok-${o.kind==='seek'?'seek':'offer'}"`:''}><div class="rl ohead">${all?`<span class="ok ${o.kind==='seek'?'seek':'offer'}">${esc(OFFER_KIND[o.kind]||'')}</span> `:''}<strong>${esc(offerHead(o))}</strong></div>${canEdit?`<button type="button" class="mini" data-offrm="${esc(o.id)}">Remove</button>`:''}<div class="owho"><button type="button" class="ent" data-go="${esc(pe.id)}">${esc(pe.name)}</button>${l?`<span>, ${esc(l.role)}, </span><button type="button" class="ent" data-go="${esc(other.id)}">${esc(other.name)}</button>`:` <span class="role">${esc(kindLabel(pe))}</span>`}</div>
     ${o.detail?`<div class="odesc">${esc(o.detail)}</div>`:''}<div class="meta">${offerWhere(o)}<span>as of ${esc(fmtMonth(o.updated_at))}</span></div>
-    <div class="ocat">${all?`${esc(OFFER_KIND[o.kind]||'')}: `:''}<strong>${esc(offerCat(o))}</strong></div>${msgButton(o)}</li>`).join('')}</ul>`}
+    <div class="ocat"><strong>${esc(offerCat(o))}</strong></div>${msgButton(o)}</li>`).join('')}</ul>`}
 const fmtMonth=d=>{try{return new Date(d).toLocaleDateString('en-GB',{month:'short',year:'numeric'})}catch(e){return''}};
 let OFFER_COUNTS=null;
 async function loadOfferCounts(){if(OFFER_COUNTS)return;OFFER_COUNTS='loading';try{OFFER_COUNTS=await rpc('offers_counts',{})}catch(e){OFFER_COUNTS='failed'}if(mode==='offers')render()}
