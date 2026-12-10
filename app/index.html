@@ -1387,7 +1387,7 @@ function publicEntry(e,tools,m){const mine=L.filter(l=>l.from===e.id||l.to===e.i
   if(p)bio=`<section class="prof">${avatar(p.photo_path,p.name)}<div class="pbody">${memberBadge(p)}${p.bio?`<p class="pbio">${esc(p.bio)}</p>`:''}</div></section>`;
   else if(e.type==='org'&&(e.logo||e.about))bio=`<section class="prof org">${e.logo?`<img class="logo" crossorigin="anonymous" src="${esc(logoUrl(e.logo))}" alt="${esc(e.name)} logo" loading="lazy">`:''}<div class="pbody">${e.about?`<p class="pbio">${esc(e.about)}</p>`:''}</div></section>`;
   panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' · '))}</span>`:''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>
-    <h2>${esc(e.name)}</h2>${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${bio}${m}
+    <h2>${esc(e.name)}</h2>${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${offersCountBlock(e)}${bio}${m}
     ${mine.length?`<ul class="pcnts">${cnts}</ul><div class="owner"><span>Join free to see who ${mine.length===1?'this link is':'these '+mine.length+' links are'} with, the roles, notes and sources. As a reader you’re in straight away, with no review.</span><button type="button" class="btn go" data-join="1">Join free</button><button type="button" class="btn" data-acct="1">Sign in</button></div>`:'<p class="note">No links recorded yet.</p>'}
     ${tools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>`}
 /* ---------- Join: Reader, Member, Paid member (0.3.59) ---------- */
@@ -2462,7 +2462,17 @@ const offerText=o=>`<span class="ok ${o.kind==='seek'?'seek':'offer'}">${OFFER_K
    (D, 9 Dec 2026). Organisations, teams, clubs and events have their own, written by the entry's owners and managers or
    by editors, who add and change them right here. */
 const offersCanManage=e=>!!e&&e.type!=='person'&&(canEdit||(offersPaid()&&['owner','manager'].includes(myOrgRole(e.id))));
-function offersGroups(e){if(!offersSee())return'';loadOffers();if(!Array.isArray(OFFERS))return'';const person=e.type==='person',mng=offersCanManage(e);
+/* D, 10 Dec 2026: like event attendance, people who don't pay see how many posts an entry has, not the posts.
+   offers_entry_counts is open to everyone; the posts themselves are read by paid members, editors and the poster only */
+let OFFER_ECOUNTS=new Map();
+async function loadOfferECounts(){try{const r=await fetch(`${SB_URL}/rest/v1/rpc/offers_entry_counts`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}'});
+  const m=new Map();for(const x of(r.ok?await r.json():[])){const c=m.get(x.entity_id)||{offer:0,seek:0};c[x.kind==='seek'?'seek':'offer']+=x.n;m.set(x.entity_id,c)}OFFER_ECOUNTS=m}catch(e){}}
+function offersCountBlock(e){const c=e&&OFFER_ECOUNTS.get(e.id);if(!c||!(c.offer+c.seek))return'';
+  const t=[c.offer?`${c.offer} offering`:'',c.seek?`${c.seek} looking for`:''].filter(Boolean).join(' · ');
+  const more=!auth?' · Paid feature: <button type="button" class="linky" data-join="1">join to see more</button>'
+    :offersSee()?' · <button type="button" class="linky" data-tomine="1">Become a paid member to see them</button>':' · Paid feature';
+  return`<section class="att"><p class="attn"><strong>Marketplace: ${t}</strong>${more}</p></section>`}
+function offersGroups(e){if(!offersPaid())return offersCountBlock(e);loadOffers();if(!Array.isArray(OFFERS))return'';const person=e.type==='person',mng=offersCanManage(e);
   let rows;if(person){const byId=new Map(L.map(l=>[l.id,l]));
     rows=OFFERS.filter(o=>o.link_id).map(o=>({o,l:byId.get(o.link_id)})).filter(x=>x.l&&!ended(x.l)&&(x.l.from===e.id||x.l.to===e.id)&&E.has(x.l.from)&&E.has(x.l.to))}
   else rows=OFFERS.filter(o=>o.entity_id===e.id).map(o=>({o}));
@@ -2512,14 +2522,14 @@ panel.addEventListener('submit',async e=>{const f=e.target.closest('[data-offfor
   if(MEMBER_TEXT_BAD.test(p.p_headline)||MEMBER_TEXT_BAD.test(p.p_detail)||MEMBER_TEXT_BAD.test(p.p_place)){msg=OFFER_ERR.member_text_link;return render()}
   if(p.p_headline.length<3){msg=OFFER_ERR.offer_headline_needed;return render()}
   OFFER_BUSY=true;render();
-  const ent=OFFER_FORM.entity;try{if(ent)await rpc('entity_offer_save',{p_id:p.p_id,p_entity:ent,p_kind:p.p_kind,p_category:p.p_category,p_headline:p.p_headline,p_detail:p.p_detail,p_country:p.p_country,p_place:p.p_place,p_event:p.p_event});else await rpc('offer_save',p);OFFER_FORM=null;OFFER_BUSY=false;msg=ent?'Saved.':'Saved. Members see it on your entry.';await loadOffers(true)}catch(x){OFFER_BUSY=false;msg=offerErr(x.message)}render()},true);
+  const ent=OFFER_FORM.entity;try{if(ent)await rpc('entity_offer_save',{p_id:p.p_id,p_entity:ent,p_kind:p.p_kind,p_category:p.p_category,p_headline:p.p_headline,p_detail:p.p_detail,p_country:p.p_country,p_place:p.p_place,p_event:p.p_event});else await rpc('offer_save',p);OFFER_FORM=null;OFFER_BUSY=false;msg=ent?'Saved.':'Saved. Members see it on your entry.';await Promise.all([loadOffers(true),loadOfferECounts()])}catch(x){OFFER_BUSY=false;msg=offerErr(x.message)}render()},true);
 panel.addEventListener('click',async e=>{const t=e.target;let b;
   if(b=t.closest('[data-offadd]')){e.preventDefault();const ent=b.dataset.offadd!=='1'?b.dataset.offadd:null,r=ent?[]:offerRoles();OFFER_FORM={id:null,entity:ent,link:r[0]?r[0].id:'',kind:'offer',category:ent?'sponsorship':'crew',headline:'',detail:'',country:ent&&E.get(ent)?E.get(ent).country||'':'',place:'',event:''};msg='';render();return}
   if(b=t.closest('[data-offedit]')){e.preventDefault();const o=Array.isArray(OFFERS)&&OFFERS.find(x=>x.id===b.dataset.offedit);if(!o)return;
     OFFER_FORM={id:o.id,entity:o.entity_id||null,link:o.link_id,kind:o.kind,category:o.category,headline:o.headline||'',detail:o.detail||'',country:o.country||'',place:o.place||'',event:o.event_id||''};msg='';render();return}
   if(t.closest('[data-offcancel]')){e.preventDefault();OFFER_FORM=null;msg='';render();return}
   if(b=t.closest('[data-offrm]')){e.preventDefault();b.disabled=true;
-    try{await rpc('offer_remove',{p_id:b.dataset.offrm});OFFER_FORM=null;msg='Removed.';await loadOffers(true)}catch(x){msg=offerErr(x.message)}render()}});
+    try{await rpc('offer_remove',{p_id:b.dataset.offrm});OFFER_FORM=null;msg='Removed.';await Promise.all([loadOffers(true),loadOfferECounts()])}catch(x){msg=offerErr(x.message)}render()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-offers]');if(!b)return;e.preventDefault();const m=document.getElementById('menu');if(m)m.hidden=true;
   sel=null;editing=null;msg='';OFFER_FORM=null;mode='offers';paint();render();showPanel();syncHash()});
 /* everyone's, newest first; filters: offering or looking for, category, words */
@@ -2786,7 +2796,7 @@ async function start(){restoreMeCache();paintAcctEarly();
   if(!SHOWN_SIG){const sn=await readSnap();if(sn){STORIES=sn.stories||[];PROFILES=new Map(sn.profiles||[]);useData(sn.es,sn.ls,sn.fs);OFFLINE_AT=sn.at;SHOWN_SIG=sigOf(sn.es,sn.ls,sn.fs);offBar(true);build();render()}}
   try{if(!navigator.onLine)throw new Error('offline');
     const [es,ls,fs]=await within(Promise.all([fetchAll('entities','id,name,type,sectors,level,country,note,origin,sector_note,logo_path,about,website,linkedin,instagram,other_social,contact_email,start_date,end_date,dates_provisional,media_tags,latest_url,latest_title,latest_date,latest_kind'),fetchLinks(),fetchAll('features','slot,position,entity_id,headline,link','slot,position').catch(()=>[])]),20000);
-    await Promise.all([loadProfiles(),loadStories(),loadAttCounts()]);OFFLINE_AT=null;
+    await Promise.all([loadProfiles(),loadStories(),loadAttCounts(),loadOfferECounts()]);OFFLINE_AT=null;
     const sig=sigOf(es,ls,fs),changed=sig!==SHOWN_SIG;if(changed)useData(es,ls,fs);LASTDATA={es,fs};
     bookDone=true;await authP;offBar();if(justConfirmed&&mode==='view'&&!sel)mode='account';else if(LAND_ORG&&E.has(LAND_ORG)){/* 0.3.57: an editor's invitation was just turned into a role: open the organisation */const o=LAND_ORG;LAND_ORG=null;reveal(o);sel=o;mode='view';msg='Welcome: you now manage '+E.get(o).name+'. You can edit its profile below.'}else if(freshSignin&&takeReturn()){}else if(freshSignin&&mode==='view'&&!sel&&!location.hash)mode=hasHome()?'mine':!checkDone()?'account':mode;freshSignin=false;
     const toApply=REF_LANDED&&!auth&&!ME;REF_LANDED=false;if(toApply){sel=null;editing=null;draft=null;msg='';mode='apply'}
