@@ -2,6 +2,12 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.6.3 (10 December 2026)
+
+Marketplace layout and headlines (D, 10 Dec 2026). Built on preview.
+- Migration 20261210000001_offer_headline.sql (additive; applied to live before preview): `role_offers.headline` (up to 80); `detail` (now the description) up to 500. New 9-argument `offer_save` and `entity_offer_save` with a required `p_headline` (placed before the defaulted arguments, so calls are never ambiguous with the 8-argument versions, which stay for the app before 0.6.3). `offer_headline_ok` (3 to 80 characters, no links). `offer_check`: description up to 500; the "Other needs a line" rule dropped (the headline covers it). `msg_start` stores the headline in the conversation's `about`.
+- App: Headline (required) and Description (optional, textarea) on the form. Posts lead with the headline in dark blue (`--head`; lighter in dark mode), then who and the role, the description, place, event and date, and the category at the foot; posts without a headline show their category instead. Same order in the Offering and Looking for sections on entries; the Dashboard shows side, headline and category; conversations show "About: side: headline". Search covers headlines. All view: a green Offering or amber Looking for label before the headline and a matching left stripe (`--k-offer`, `--k-seek`, with dark-mode shades). Contact about this sits under the post on all widths (it squeezed the post on phones).
+
 ## 0.6.2 (9 December 2026)
 
 - Marketplace categories (D, 9 Dec 2026): "Sponsorship" renamed "Sponsors and partners" (key `sponsorship` unchanged); "Sponsor introductions" (`sponsor_intros`) removed from the list. No statements used it; the database still accepts the key. App only.
