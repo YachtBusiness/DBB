@@ -135,7 +135,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,45%) mi
 .lk.mem{stroke-dasharray:.5 3.5;stroke-linecap:round;stroke-width:1.8}
 .nd.mem circle{stroke:var(--ink);stroke-dasharray:2 2;stroke-width:1.2}
 .chip.mem{color:var(--t-person);border-color:currentColor}
-.offs{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:13px;flex-basis:100%}.ok{display:inline-block;border:1px solid currentColor;border-radius:3px;padding:0 5px;font-size:11px;font-weight:600;line-height:16px}.ok.offer{color:#1f7a4d}.ok.seek{color:#8a5a00}.offg .rl,#off-list .rl{flex-wrap:wrap;gap:2px 8px}.odet{color:var(--ink)}.offtabs{margin:4px 0 2px}.rel li>.msgf{grid-column:1/-1}#off-list .owho,#off-list .owho .ent{font-weight:700}#off-list .owho{display:block}#off-list .odesc,#off-list .ocat{grid-column:1;font-size:14px}#off-list .ocat{color:var(--muted)}#off-list .ocat strong{color:var(--ink)}#off-list .rel li>[data-msgnew],.offg .rel li>[data-msgnew]{grid-column:1/-1;grid-row:auto;justify-self:start;margin-top:6px}#off-list .rel li:nth-child(n+16),.msgl li:nth-child(n+16),.offg .rel li:nth-child(n+16){display:grid}.msgf{display:flex;flex-direction:column;gap:6px;margin-top:6px;flex-basis:100%}.msgf textarea{width:100%}.bubbles{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:8px}.bubbles li{max-width:85%;align-self:flex-start;background:var(--wash);border-radius:10px;padding:8px 12px}.bubbles li.mine{align-self:flex-end;background:var(--navy);color:#fff}.bubbles li p{margin:0 0 4px;white-space:normal;overflow-wrap:anywhere}.bubbles li span{font-size:11px;opacity:.75}.msgl li.unread .ent{font-weight:700}.offf{display:flex;flex-direction:column;gap:8px}.offf p{margin:0}
+.offs{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:13px;flex-basis:100%}.ok{display:inline-block;border:1px solid currentColor;border-radius:3px;padding:0 5px;font-size:11px;font-weight:600;line-height:16px}.ok.offer{color:#1f7a4d}.ok.seek{color:#8a5a00}.offg .rl,#off-list .rl{flex-wrap:wrap;gap:2px 8px}.odet{color:var(--ink)}.offtabs{margin:4px 0 2px}.rel li>.msgf{grid-column:1/-1}.ohead strong{font-size:15px}#off-list .owho{grid-column:1;font-size:14px}#off-list .owho .ent{font-weight:600}#off-list .odesc,#off-list .ocat,.offg .odesc,.offg .ocat{grid-column:1;font-size:14px;white-space:pre-line}.offg .ocat{font-size:12px;color:var(--muted)}#off-list .ocat{color:var(--muted)}#off-list .ocat strong{color:var(--ink)}#off-list .rel li>[data-msgnew],.offg .rel li>[data-msgnew]{grid-column:1/-1;grid-row:auto;justify-self:start;margin-top:6px}#off-list .rel li:nth-child(n+16),.msgl li:nth-child(n+16),.offg .rel li:nth-child(n+16){display:grid}.msgf{display:flex;flex-direction:column;gap:6px;margin-top:6px;flex-basis:100%}.msgf textarea{width:100%}.bubbles{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:8px}.bubbles li{max-width:85%;align-self:flex-start;background:var(--wash);border-radius:10px;padding:8px 12px}.bubbles li.mine{align-self:flex-end;background:var(--navy);color:#fff}.bubbles li p{margin:0 0 4px;white-space:normal;overflow-wrap:anywhere}.bubbles li span{font-size:11px;opacity:.75}.msgl li.unread .ent{font-weight:700}.offf{display:flex;flex-direction:column;gap:8px}.offf p{margin:0}
 .mdot{display:inline-block;width:18px;border-top:2px dotted var(--muted);vertical-align:middle;margin-right:5px}
 #memtog{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 #pf-roles{display:flex;flex-direction:column;gap:10px}#pf-roles h3{margin:0}
@@ -2446,7 +2446,9 @@ const offerCat=o=>OFFER_CATS[o.category]||'Other';
 /* D, 9 Dec 2026: optional country, place in a few words, and an event in the book it applies to */
 function offerWhere(o){const w=[o.place,o.country?nationName(o.country):''].filter(Boolean).join(', '),ev=o.event_id&&E.get(o.event_id);
   return(w?`<span>${esc(w)}</span>`:'')+(ev?`<span>for <button type="button" class="ent" data-go="${esc(ev.id)}">${esc(ev.name)}</button></span>`:'')}
-const offerText=o=>`<span class="ok ${o.kind==='seek'?'seek':'offer'}">${OFFER_KIND[o.kind]||''}</span> <strong>${esc(offerCat(o))}</strong>${o.detail?` · ${esc(o.detail)}`:''}`;
+/* D, 10 Dec 2026: a short headline leads (older ones without one show their category); the line is now the description */
+const offerHead=o=>o.headline||offerCat(o);
+const offerText=o=>`<span class="ok ${o.kind==='seek'?'seek':'offer'}">${OFFER_KIND[o.kind]||''}</span> <strong>${esc(offerHead(o))}</strong>${o.headline?` · ${esc(offerCat(o))}`:''}`;
 /* on an entry, above its roles (D, 9 Dec 2026: sections of their own, Offering then Looking for), for signed-in members
    and editors. A person's statements (on their roles) show on their own entry only, not on the entity the role is with
    (D, 9 Dec 2026). Organisations, teams, clubs and events have their own, written by the entry's owners and managers or
@@ -2460,8 +2462,9 @@ function offersGroups(e){if(!offersSee())return'';loadOffers();if(!Array.isArray
   if(!rows.length&&!mng)return'';
   const item=({o,l})=>{if(form&&OFFER_FORM.id===o.id)return`<li class="editing">${offerFormHtml()}</li>`;
     let where='';if(l){const ot=E.get(l.from===e.id?l.to:l.from);where=`<span>as ${esc(l.role)}, <button type="button" class="ent" data-go="${esc(ot.id)}">${esc(ot.name)}</button></span>`}
-    return`<li><div class="rl"><strong>${esc(offerCat(o))}</strong>${o.detail?`<span class="odet">${esc(o.detail)}</span>`:''}</div>${mng?`<button type="button" class="mini" data-offedit="${esc(o.id)}">Edit</button>`:''}
-      <div class="meta">${where}${offerWhere(o)}<span>as of ${esc(fmtMonth(o.updated_at))}</span></div>${msgButton(o)}</li>`};
+    return`<li><div class="rl ohead"><strong>${esc(offerHead(o))}</strong></div>${mng?`<button type="button" class="mini" data-offedit="${esc(o.id)}">Edit</button>`:''}
+      ${o.detail?`<div class="odesc">${esc(o.detail)}</div>`:''}<div class="meta">${where}${offerWhere(o)}<span>as of ${esc(fmtMonth(o.updated_at))}</span></div>
+      ${o.headline?`<div class="ocat">${esc(offerCat(o))}</div>`:''}${msgButton(o)}</li>`};
   const grp=(k,t,c)=>{const r=rows.filter(x=>x.o.kind===k);return r.length?`<details class="grp offg" open><summary><b style="border-color:${c}"></b>${t} <span class="cnt">${r.length}</span></summary><ul class="rel">${r.map(item).join('')}</ul></details>`:''};
   const add=mng?(form&&!OFFER_FORM.id?offerFormHtml():`<div class="acts"><button type="button" class="btn" data-offadd="${esc(e.id)}">Add what ${esc(e.name)} is offering or looking for</button></div>`):'';
   return grp('offer','Offering','#1f7a4d')+grp('seek','Looking for','#8a5a00')+add}
@@ -2473,10 +2476,11 @@ function offerFormHtml(){const f=OFFER_FORM,roles=f.entity?[]:offerRoles();
     ${f.entity?'':`<label>On which role<select id="of-link">${roles.map(l=>opt(l.id,offerRoleText(l),f.link)).join('')}</select></label>`}
     <div class="two"><label>Offering or looking for<select id="of-kind">${opt('offer','Offering',f.kind)}${opt('seek','Looking for',f.kind)}</select></label>
     <label>What<select id="of-cat">${Object.entries(OFFER_CATS).map(([k,v])=>opt(k,v,f.category)).join('')}</select></label></div>
+    <label>Headline<input id="of-headline" maxlength="80" required value="${esc(f.headline||'')}" placeholder="${f.entity?'e.g. Sailmaker wanted for the 2027 season':'e.g. Bowman free for the 2027 Med season'}"></label>
+    <label>Description (optional)<textarea id="of-detail" rows="3" maxlength="500" placeholder="More detail, up to 500 characters">${esc(f.detail||'')}</textarea></label>
     <div class="two"><label>Country (optional)<select id="of-country">${opt('','Not tied to one',f.country||'')}${COUNTRIES.map(([c,n])=>opt(c,n,f.country||'')).join('')}</select></label>
     <label>Place (optional)<input id="of-place" maxlength="60" value="${esc(f.place||'')}" placeholder="e.g. Mediterranean, Sydney"></label></div>
     <label>Applies to an event (optional)${combo('of-event',f.event||'',['event'],'Type an event, or leave blank')}</label>
-    <label>In a line (optional; needed for Other)<input id="of-detail" maxlength="160" value="${esc(f.detail)}" placeholder="${f.entity?'e.g. a sailmaker for the 2027 season':'e.g. bowman, free for the Med season'}"></label>
     <p class="who">No web addresses here. The book connects people; any deal is between you, off the platform.</p>
     <div class="acts"><button class="btn go"${OFFER_BUSY?' disabled':''}>Save</button>${f.id?`<button type="button" class="btn bad" data-offrm="${esc(f.id)}">Remove</button>`:''}<button type="button" class="btn" data-offcancel="1">Cancel</button></div></form>`}
 function offersTile(){if(!offersMine())return'';loadOffers();
@@ -2492,19 +2496,19 @@ function offersTile(){if(!offersMine())return'';loadOffers();
       :!mine.length&&!(OFFER_FORM&&!OFFER_FORM.id&&!OFFER_FORM.entity)?'<p class="note">Say what you offer and what you’re looking for, on each of your current roles: crew, coaching, sponsorship, suppliers and more. Members see it under your roles.</p>':''}
     ${OFFER_FORM&&!OFFER_FORM.id&&!OFFER_FORM.entity?offerFormHtml():''}${mine.length?`<ul class="rel">${mine.map(item).join('')}</ul>`:''}
     <div class="acts">${roles.length&&!OFFER_FORM?'<button type="button" class="btn go" data-offadd="1">Add</button>':''}${roles.length?'':'<button type="button" class="btn" data-account="1">Add a role</button>'}<button type="button" class="btn" data-offers="1">See everyone’s</button></div></section>`}
-const OFFER_ERR={offer_event:'Pick an event from the list, or leave it blank.',offer_country:'Pick a country from the list.',offer_place_long:'Keep the place to 60 characters.',offer_not_your_role:'That role isn’t on your entry.',offer_role_ended:'That role has ended. Pick a current one.',offer_detail_needed:'For Other, say what in a line.',offer_detail_long:'Keep the line to 160 characters.',offer_limit:'That’s the most you can add (30). Remove one first.',offer_exists:'You already have that on this role. Edit it instead.',offer_not_yours:'That isn’t yours to change.',member_text_link:'No web addresses, emails or handles here.',not_member:'This is for accepted members.'};
+const OFFER_ERR={offer_headline_needed:'Give it a headline (at least 3 characters).',offer_headline_long:'Keep the headline to 80 characters.',offer_event:'Pick an event from the list, or leave it blank.',offer_country:'Pick a country from the list.',offer_place_long:'Keep the place to 60 characters.',offer_not_your_role:'That role isn’t on your entry.',offer_role_ended:'That role has ended. Pick a current one.',offer_detail_needed:'For Other, say what in a line.',offer_detail_long:'Keep the description to 500 characters.',offer_limit:'That’s the most you can add (30). Remove one first.',offer_exists:'You already have that on this role. Edit it instead.',offer_not_yours:'That isn’t yours to change.',member_text_link:'No web addresses, emails or handles here.',not_member:'This is for accepted members.'};
 const offerErr=t=>{const k=Object.keys(OFFER_ERR).find(k=>String(t).includes(k));return k?OFFER_ERR[k]:'That didn’t go through. '+String(t).slice(0,120)};
 panel.addEventListener('submit',async e=>{const f=e.target.closest('[data-offform]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();if(OFFER_BUSY)return;if(!comboCheck('of-event',true))return;
-  const g=id=>(document.getElementById(id)||{}).value||'',p={p_id:OFFER_FORM.id||null,p_link:g('of-link'),p_kind:g('of-kind'),p_category:g('of-cat'),p_detail:g('of-detail').trim(),p_country:g('of-country'),p_place:g('of-place').trim(),p_event:g('of-event')||null};
-  Object.assign(OFFER_FORM,{link:p.p_link,kind:p.p_kind,category:p.p_category,detail:p.p_detail,country:p.p_country,place:p.p_place,event:p.p_event});
-  if(MEMBER_TEXT_BAD.test(p.p_detail)||MEMBER_TEXT_BAD.test(p.p_place)){msg=OFFER_ERR.member_text_link;return render()}
-  if(p.p_category==='other'&&p.p_detail.length<3){msg=OFFER_ERR.offer_detail_needed;return render()}
+  const g=id=>(document.getElementById(id)||{}).value||'',p={p_id:OFFER_FORM.id||null,p_link:g('of-link'),p_kind:g('of-kind'),p_category:g('of-cat'),p_headline:g('of-headline').trim(),p_detail:g('of-detail').trim(),p_country:g('of-country'),p_place:g('of-place').trim(),p_event:g('of-event')||null};
+  Object.assign(OFFER_FORM,{link:p.p_link,kind:p.p_kind,category:p.p_category,headline:p.p_headline,detail:p.p_detail,country:p.p_country,place:p.p_place,event:p.p_event});
+  if(MEMBER_TEXT_BAD.test(p.p_headline)||MEMBER_TEXT_BAD.test(p.p_detail)||MEMBER_TEXT_BAD.test(p.p_place)){msg=OFFER_ERR.member_text_link;return render()}
+  if(p.p_headline.length<3){msg=OFFER_ERR.offer_headline_needed;return render()}
   OFFER_BUSY=true;render();
-  const ent=OFFER_FORM.entity;try{if(ent)await rpc('entity_offer_save',{p_id:p.p_id,p_entity:ent,p_kind:p.p_kind,p_category:p.p_category,p_detail:p.p_detail,p_country:p.p_country,p_place:p.p_place,p_event:p.p_event});else await rpc('offer_save',p);OFFER_FORM=null;OFFER_BUSY=false;msg=ent?'Saved.':'Saved. Members see it on your entry.';await loadOffers(true)}catch(x){OFFER_BUSY=false;msg=offerErr(x.message)}render()},true);
+  const ent=OFFER_FORM.entity;try{if(ent)await rpc('entity_offer_save',{p_id:p.p_id,p_entity:ent,p_kind:p.p_kind,p_category:p.p_category,p_headline:p.p_headline,p_detail:p.p_detail,p_country:p.p_country,p_place:p.p_place,p_event:p.p_event});else await rpc('offer_save',p);OFFER_FORM=null;OFFER_BUSY=false;msg=ent?'Saved.':'Saved. Members see it on your entry.';await loadOffers(true)}catch(x){OFFER_BUSY=false;msg=offerErr(x.message)}render()},true);
 panel.addEventListener('click',async e=>{const t=e.target;let b;
-  if(b=t.closest('[data-offadd]')){e.preventDefault();const ent=b.dataset.offadd!=='1'?b.dataset.offadd:null,r=ent?[]:offerRoles();OFFER_FORM={id:null,entity:ent,link:r[0]?r[0].id:'',kind:'offer',category:ent?'sponsorship':'crew',detail:'',country:ent&&E.get(ent)?E.get(ent).country||'':'',place:'',event:''};msg='';render();return}
+  if(b=t.closest('[data-offadd]')){e.preventDefault();const ent=b.dataset.offadd!=='1'?b.dataset.offadd:null,r=ent?[]:offerRoles();OFFER_FORM={id:null,entity:ent,link:r[0]?r[0].id:'',kind:'offer',category:ent?'sponsorship':'crew',headline:'',detail:'',country:ent&&E.get(ent)?E.get(ent).country||'':'',place:'',event:''};msg='';render();return}
   if(b=t.closest('[data-offedit]')){e.preventDefault();const o=Array.isArray(OFFERS)&&OFFERS.find(x=>x.id===b.dataset.offedit);if(!o)return;
-    OFFER_FORM={id:o.id,entity:o.entity_id||null,link:o.link_id,kind:o.kind,category:o.category,detail:o.detail||'',country:o.country||'',place:o.place||'',event:o.event_id||''};msg='';render();return}
+    OFFER_FORM={id:o.id,entity:o.entity_id||null,link:o.link_id,kind:o.kind,category:o.category,headline:o.headline||'',detail:o.detail||'',country:o.country||'',place:o.place||'',event:o.event_id||''};msg='';render();return}
   if(t.closest('[data-offcancel]')){e.preventDefault();OFFER_FORM=null;msg='';render();return}
   if(b=t.closest('[data-offrm]')){e.preventDefault();b.disabled=true;
     try{await rpc('offer_remove',{p_id:b.dataset.offrm});OFFER_FORM=null;msg='Removed.';await loadOffers(true)}catch(x){msg=offerErr(x.message)}render()}});
@@ -2516,14 +2520,14 @@ function offerRows(){if(!Array.isArray(OFFERS))return[];const byId=new Map(L.map
     const l=byId.get(o.link_id);if(!l||ended(l))return null;const a=E.get(l.from),b=E.get(l.to);if(!a||!b)return null;
     const pe=a.type==='person'?a:b.type==='person'?b:a,other=pe===a?b:a;return{o,l,pe,other}}).filter(Boolean)}
 function offersMatch(){const q=offQ.trim().toLowerCase();return offerRows().filter(({o,l,pe,other})=>(!offCat||o.category===offCat)&&(!offCountry||o.country===offCountry)&&
-    (!q||[pe.name,other?other.name:'',l?l.role:'',o.detail||'',offerCat(o),o.place||'',o.country?nationName(o.country):'',o.event_id&&E.get(o.event_id)?E.get(o.event_id).name:''].join(' ').toLowerCase().includes(q)))}
+    (!q||[pe.name,other?other.name:'',l?l.role:'',o.headline||'',o.detail||'',offerCat(o),o.place||'',o.country?nationName(o.country):'',o.event_id&&E.get(o.event_id)?E.get(o.event_id).name:''].join(' ').toLowerCase().includes(q)))}
 /* 0.6.2 (D, 9 Dec 2026): an All tab shows offering and looking for together, each marked */
 function offersTabsHtml(){const m=offersMatch(),n=k=>k==='all'?m.length:m.filter(x=>x.o.kind===k).length;
   return['all','offer','seek'].map(k=>`<button type="button" class="mchip" data-offtab="${k}"${offKind===k?' aria-pressed="true"':''}>${k==='all'?'All':OFFER_KIND[k]} <span>${n(k)}</span></button>`).join('')}
 function offersListHtml(){const all=offKind==='all',rows=offersMatch().filter(x=>all||x.o.kind===offKind);
   if(!rows.length)return`<p class="note">${OFFERS.length?(all?'Nothing matches yet.':offKind==='seek'?'No one is looking for this yet.':'No one is offering this yet.'):'Nothing yet. Members add these on their Dashboard.'}</p>`;
-  /* D, 10 Dec 2026: who and role first, in bold; the line; where, event, date; the category at the foot; Contact under it */
-  return`<ul class="rel">${rows.map(({o,l,pe,other})=>`<li><div class="rl owho"><button type="button" class="ent" data-go="${esc(pe.id)}">${esc(pe.name)}</button>${l?`<span>, ${esc(l.role)}, </span><button type="button" class="ent" data-go="${esc(other.id)}">${esc(other.name)}</button>`:`<span class="role">${esc(kindLabel(pe))}</span>`}</div>${canEdit?`<button type="button" class="mini" data-offrm="${esc(o.id)}">Remove</button>`:''}
+  /* D, 10 Dec 2026: headline first, in bold; then who and the role; the description; where, event, date; the category at the foot; Contact under it */
+  return`<ul class="rel">${rows.map(({o,l,pe,other})=>`<li><div class="rl ohead"><strong>${esc(offerHead(o))}</strong></div>${canEdit?`<button type="button" class="mini" data-offrm="${esc(o.id)}">Remove</button>`:''}<div class="owho"><button type="button" class="ent" data-go="${esc(pe.id)}">${esc(pe.name)}</button>${l?`<span>, ${esc(l.role)}, </span><button type="button" class="ent" data-go="${esc(other.id)}">${esc(other.name)}</button>`:` <span class="role">${esc(kindLabel(pe))}</span>`}</div>
     ${o.detail?`<div class="odesc">${esc(o.detail)}</div>`:''}<div class="meta">${offerWhere(o)}<span>as of ${esc(fmtMonth(o.updated_at))}</span></div>
     <div class="ocat">${all?`${esc(OFFER_KIND[o.kind]||'')}: `:''}<strong>${esc(offerCat(o))}</strong></div>${msgButton(o)}</li>`).join('')}</ul>`}
 const fmtMonth=d=>{try{return new Date(d).toLocaleDateString('en-GB',{month:'short',year:'numeric'})}catch(e){return''}};
@@ -2565,7 +2569,7 @@ async function loadMsgs(force){if(!msgsOn()||MSGS==='loading'||(Array.isArray(MS
   try{MSGS=await rpc('msg_list',{});MSG_UNREAD=MSGS.filter(t=>t.unread).length;MSG_UNREAD_AT=Date.now()}catch(e){MSGS='failed'}msgNav();if(mode==='messages'||mode==='mine')render()}
 async function loadUnread(){if(!msgsOn()||Date.now()-MSG_UNREAD_AT<60000)return;MSG_UNREAD_AT=Date.now();try{MSG_UNREAD=await rpc('msg_unread',{});msgNav()}catch(e){}}
 function msgNav(){document.querySelectorAll('[data-msgnav]').forEach(b=>{b.hidden=!msgsOn();b.textContent=MSG_UNREAD?`Messages (${MSG_UNREAD})`:'Messages'})}
-const msgAbout=a=>a&&a.kind?`${OFFER_KIND[a.kind]||''} ${OFFER_CATS[a.category]||''}${a.detail?': '+a.detail:''}`:'';
+const msgAbout=a=>a&&a.kind?`${OFFER_KIND[a.kind]||''}: ${a.headline||OFFER_CATS[a.category]||''}`:'';
 const msgWhen=d=>{const t=new Date(d),n=new Date();return t.toDateString()===n.toDateString()?t.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):fmtDate(d)};
 /* the button on a statement, and its compose box */
 function msgButton(o){if(!msgsOn()||o.user_id===uid)return'';
