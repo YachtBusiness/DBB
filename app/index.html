@@ -355,7 +355,7 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* 0.6.6: the member's card */
 .qrbox{background:#fff;border-radius:6px;padding:6px;width:220px;max-width:100%;align-self:flex-start}.qrbox svg{display:block;width:100%;height:auto}
-.cardkick{margin:0 0 8px}.cardp .av.big{flex:none}.cardroles{margin:4px 0 0}.cardroles li{padding:2px 0}
+.cardkick{margin:0 0 8px}.cardp .av.big{flex:none}.cardroles{margin:2px 0 0;padding:0;list-style:none;font-size:14px}.cardroles li{padding:2px 0}.cardroles .ent{font-weight:600}
 .cardpage textarea{width:100%;font:inherit}.cardpage h3{margin:18px 0 4px}
 #cardfull{position:fixed;inset:0;z-index:1000;background:#fff;color:#0b1630;display:flex;align-items:center;justify-content:center;padding:20px}
 #cardfull .cfin{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(92vw,520px)}#cardfull .cfqr{width:100%}#cardfull .cfqr svg{display:block;width:100%;height:auto}
@@ -1543,7 +1543,7 @@ function cardPage(){const c=CARD,v=c.v,back='<button type="button" class="btn" d
   const roles=(v.roles||[]).slice(0,8).map(r=>`<li><span class="role">${esc(r.role)}</span> · ${E.has(r.other_id)?`<button type="button" class="ent" data-go="${esc(r.other_id)}">${esc(r.other_name)}</button>`:esc(r.other_name)}</li>`).join('');
   const head=`<p class="note cardkick">${own?'Your card, as people see it when they scan it':'Shared with you from The Dark Blue Book'}</p>
     <section class="prof cardp">${avatar(v.photo_path,v.name,'big')}<div class="pbody"><h2>${esc(v.name)}</h2>${v.founding?'<span class="badge founding">Founding member</span>':''}
-      ${roles?`<ul class="rel cardroles">${roles}</ul>`:''}${v.bio?`<p class="pbio">${esc(v.bio)}</p>`:''}</div></section>`;
+      ${roles?`<ul class="cardroles">${roles}</ul>`:''}${v.bio?`<p class="pbio">${esc(v.bio)}</p>`:''}</div></section>`;
   const note=`<label>Your note about ${esc(first)} <span class="hint">Private: only you see it.</span><textarea id="cd-note" rows="3" maxlength="2000">${esc(cardDraft())}</textarea></label>`;
   const open=onMap?`<button type="button" class="btn" data-go="${esc(v.entity_id)}">Open ${esc(first)}’s entry</button>`:'';
   let body;
