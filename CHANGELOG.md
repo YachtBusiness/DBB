@@ -2,6 +2,13 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.6.5 (11 December 2026)
+
+Feedback and error reports for signed-in accounts only (D, 11 Dec 2026), so the editors' queue can't be spammed.
+- Database: migration 20261211000001_reports_signed_in.sql: insert policy "signed-in accounts send a report" (authenticated, own `user_id`) replaces "anyone sends a report"; insert revoked from anon. `reports_guard` sets the account's own email (from `auth.users`) and `user_id`, and refuses more than 10 feedback or error reports an hour per account (the 60 an hour overall stays). `msg_report` unaffected. Sandbox first; live at ship, after the app.
+- App: signed-out visitors get Join free / Sign in / email the editors instead of the form; signed-in, the email field shows the sign-in email, read-only.
+- Privacy notice: Reports and feedback, and the line pointing people in the book to Report an error, say an account is needed (or email the editors).
+
 ## 0.6.4 (11 December 2026)
 
 Marketplace posts for paid members; shorter phone header (D, 10 Dec 2026). Built on preview.
