@@ -236,7 +236,7 @@ h3,.grp summary,.tld summary{font-size:13px;letter-spacing:.07em;background:var(
 ul.rel li.rep{display:block}
 .rmsg{white-space:pre-wrap;margin:6px 0 8px;overflow-wrap:anywhere}
 .rep .acts .btn{padding:3px 10px;font-size:12.5px}
-.top{position:relative}
+.top{position:relative;z-index:20}/* D, 11 Dec 2026: the header (and its search results and menus) sits above the page, so the Dashboard's sticky section buttons don't cover the search results */
 .join{display:flex;align-items:center;gap:14px;order:9;position:relative}
 .join .umenu{top:calc(100% + 10px);right:0;left:auto}.umenu [data-upoints]{display:flex;justify-content:space-between;gap:16px}.umenu [data-upoints][hidden]{display:none}.umenu [data-upoints] .n{color:var(--muted);font-variant-numeric:tabular-nums}.ptsline{margin:2px 0 8px;font-size:14px}.join .umenu .uwho{border-top:0;margin:0;padding:6px 12px 8px;border-bottom:1px solid var(--line);max-width:240px;display:flex;flex-direction:column;gap:1px}.uwho>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.uwho b{font-weight:600;color:var(--ink)}.uwho:empty{display:none}
 .join .apply{background:var(--on-navy);color:var(--navy);border:0;border-radius:999px;padding:6px 16px;font-weight:600;cursor:pointer}
