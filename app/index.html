@@ -1572,7 +1572,7 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
   if(b=t.closest('[data-cardfull]')){e.preventDefault();return cardFull()}
   if(t.closest('[data-cardclose]')){e.preventDefault();return cardFullClose()}
   if(t.closest('[data-carddl]')){e.preventDefault();return cardDownload()}
-  if(t.closest('[data-cardshare]')){e.preventDefault();const c=myCardCode();if(!c)return;try{await navigator.share({title:`${ME.name} in The Dark Blue Book`,url:cardUrl(c)})}catch(x){}return}
+  if(t.closest('[data-cardshare]')){e.preventDefault();return cardShare()}
   if(b=t.closest('[data-cardcopy]')){e.preventDefault();const c=myCardCode();if(!c)return;try{await navigator.clipboard.writeText(cardUrl(c));b.textContent='Copied'}catch(x){}return}
   if(t.closest('[data-cardpreview]')){e.preventDefault();const c=myCardCode();if(c)location.hash='card='+c;return}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('cardfull'))cardFullClose()});
@@ -1605,7 +1605,7 @@ function cardFull(){const code=myCardCode();if(!code)return;let o=document.getEl
   o.innerHTML=`<div class="cfin"><p class="cfname">${esc(ME.name)}</p><div class="cfqr">${qrSvg(cardUrl(code),'QR code for your card')}</div><p class="cfsub">Scan to save me in The Dark Blue Book</p><button type="button" class="btn" data-cardclose="1">Close</button></div>`}
 function cardFullClose(){const o=document.getElementById('cardfull');if(o)o.remove();try{cardLock&&cardLock.release()}catch(e){}cardLock=null}
 /* a picture of the card (1080 × 1350) for a lock screen, a slide or printing */
-function cardDownload(){const code=myCardCode();if(!code)return;if(typeof qrcode!=='function'){loadQr();return}
+function cardBlob(cb){const code=myCardCode();if(!code)return;if(typeof qrcode!=='function'){loadQr();return}
   const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   x.fillStyle='#12264d';x.fillRect(0,0,W,H);x.fillStyle='#ffffff';
   const q=qrOf(cardUrl(code)),n=q.getModuleCount(),box=760,cell=Math.floor(box/(n+8)),size=cell*(n+8),ox=(W-size)/2,oy=330;
@@ -1614,7 +1614,16 @@ function cardDownload(){const code=myCardCode();if(!code)return;if(typeof qrcode
   x.font='600 64px "Newsreader",Georgia,serif';x.fillText(ME.name,W/2,240,W-120);
   x.font='400 38px "IBM Plex Sans",system-ui,sans-serif';x.fillText('Scan to save me in the book',W/2,oy+size+90);
   x.fillStyle='#9aa6bf';x.font='400 30px "IBM Plex Sans",system-ui,sans-serif';x.fillText('app.darkbluebook.com',W/2,H-70);
-  cv.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`${ME.name.replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'My'} card - The Dark Blue Book.png`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)},'image/png')}
+  cv.toBlob(b=>{if(b)cb(b)},'image/png')}
+const cardFileName=()=>`${ME.name.replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'My'} card - The Dark Blue Book.png`;
+function cardDownload(){cardBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=cardFileName();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)})}
+/* Share sends the picture (with the link) where the phone can share files, so it can go straight to Google Wallet,
+   WhatsApp or Photos (D, 11 Dec 2026); otherwise just the link */
+function cardShare(){const code=myCardCode();if(!code)return;const url=cardUrl(code),title=`${ME.name} in The Dark Blue Book`;
+  const linkOnly=()=>navigator.share({title,url}).catch(()=>{});
+  if(typeof qrcode!=='function'||!navigator.canShare)return linkOnly();
+  cardBlob(b=>{const f=new File([b],cardFileName(),{type:'image/png'});
+    if(navigator.canShare({files:[f]}))navigator.share({files:[f],title,text:url}).catch(e=>{if(e&&e.name!=='AbortError')linkOnly()});else linkOnly()})}
 
 /* ---------- profiles (0.3.2) ---------- */
 /* Community editors (D, 9 Dec 2026; spec claude/community-editors.md): trusted members the owner appoints. They edit
