@@ -2,6 +2,15 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.6.4 (11 December 2026)
+
+Marketplace posts for paid members; shorter phone header (D, 10 Dec 2026). Built on preview.
+- Marketplace in the top bar and menu for everyone. Non-paid visitors get the top of the page: free members "Become a paid member to see the posts" (to the Dashboard), readers "Apply to be listed", logged out Join and Sign in; counts by category for those signed in (`offers_counts`).
+- Entries: non-paid visitors see "Marketplace: N offering · N looking for" instead of the posts, like event attendance (also on the logged-out entry view). Dashboard Marketplace section for free members reworded.
+- Database: migration 20261210000002_offer_entry_counts.sql: `offers_entry_counts()` (per entry and side, anon and authenticated; a person's posts count on their own entry; ended roles excluded). Applied to live before preview. Migration 20261210000003_offers_paid_read.sql: `role_offers` read policy "paid members, editors and the poster read offers" (`is_paid_member()` or `is_editor()` or own rows), replacing "members and editors read offers". Sandbox 10 Dec; live at ship, after the app.
+- Phone header (D, 10 Dec 2026): smaller title (20px, no tagline or version) with the menu button always top right; Join, Sign in and search on the second row ("Search the book" placeholder on phones); Filters moved onto the map, top left, still opening the filters in the header.
+- Privacy notice: Marketplace section says who sees posts (paid members, editors, the poster) and that everyone else sees counts; headline and description.
+
 ## 0.6.3 (10 December 2026)
 
 Marketplace layout and headlines (D, 10 Dec 2026). Built on preview.
