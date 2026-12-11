@@ -2,6 +2,15 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.6.6 (11 December 2026)
+
+The member's card (D, 11 Dec 2026; spec `claude/member-card.md`). A QR code for events, after LinkedIn moved its business card to the phone wallet: the book's version saves the person with a private note about where you met, which LinkedIn's connect doesn't. Built on the sandbox.
+- Dashboard: Your card (listed members): QR code for `<app>#card=<invite code>`; Show full screen (white, screen kept awake), Download (1080 × 1350 PNG), Share or Copy link, See your card. The code is kept on the device so the card shows offline. QR drawn in the browser with qrcode-generator 1.4.4 (MIT, Kazuhiko Arase), self-hosted at `/vendor/qrcode.js` and saved by the service worker (cache `dbb-0.6.6`).
+- Card page `#card=<code>`: photo, name, Founding badge, current roles and bio; the map centres on the person. One action: save (bookmark) and add a note, filled in with "Met at <event>, <date>." when the member marked I will be attending on an event that's on today (a day either side), otherwise "Met on <date>.". Signed in with notes: saved at once and the entry opens. Signed out: the note, then Join free as a reader on the same page, or Sign in. The scan stores the invite code like `?ref=`, so a scanner who applies is tied to the member.
+- Notes from the card page before an account: sent with the reader sign-up (`reader` Edge Function, `card` field) and held in `card_holds` for brand-new reader sign-ups only; kept on the device too. Once signed in (any device), `card_claim` turns held notes into a note and a bookmark; the device copy is saved through the normal offline notes path (same note id, so no duplicates). The confirm email says the person will be waiting in their bookmarks.
+- Database: migration 20261211000002_member_card.sql (additive): `card_view(code)` (anon and authenticated; current curated roles, not the Listed in placeholder; today's attended event), `card_holds` (no client access; cascades with the reader sign-up), `card_hold` (service role), `card_claim()` (readers and members).
+- Later (D, 11 Dec 2026): Apple and Google Wallet passes.
+
 ## 0.6.5 (11 December 2026)
 
 Feedback and error reports for signed-in accounts only (D, 11 Dec 2026), so the editors' queue can't be spammed.

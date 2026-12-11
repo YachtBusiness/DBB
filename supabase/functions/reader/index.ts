@@ -54,11 +54,13 @@ async function sendLink(email: string, redirect: string) {
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
-function readerEmail(name: string, link: string) {
+function readerEmail(name: string, link: string, cardName = "", cardNote = false) {
   const first = name.trim().split(/\s+/)[0] || "there";
   const paras = [
     `Hi ${first},`,
-    `Thanks for signing up to read The Dark Blue Book. Open the link below to confirm your email; it signs you in as well, so you can go straight to the full job ads, bookmarks and your own private notes.`,
+    cardName
+      ? `Thanks for signing up to read The Dark Blue Book. Open the link below to confirm your email; it signs you in as well, and ${cardName} will be waiting in your bookmarks${cardNote ? ", with your note" : ""}.`
+      : `Thanks for signing up to read The Dark Blue Book. Open the link below to confirm your email; it signs you in as well, so you can go straight to the full job ads, bookmarks and your own private notes.`,
     `LINK`,
     `The link works once, for 7 days, on any device.`,
     `In yacht racing yourself? Once you're in, you can apply to be listed in the book, with your own profile and roles on the map.`,
@@ -78,12 +80,12 @@ ${paras.map((x) => x === "LINK"
   return { subject: "Confirm your email for The Dark Blue Book", text, html };
 }
 
-async function sendConfirm(userId: string, email: string, name: string, redirect: string) {
+async function sendConfirm(userId: string, email: string, name: string, redirect: string, cardName = "", cardNote = false) {
   if (RESEND) {
     try {
       const token = await rpc("reader_token_new", { p_user: userId });
       if (token) {
-        const m = readerEmail(name, `${redirect}#reader=${token}`);
+        const m = readerEmail(name, `${redirect}#reader=${token}`, cardName, cardNote);
         const r = await fetch("https://api.resend.com/emails", {
           method: "POST", headers: { Authorization: `Bearer ${RESEND}`, "Content-Type": "application/json" },
           body: JSON.stringify({ from: FROM, to: [email], reply_to: REPLY_TO, subject: m.subject, text: m.text, html: m.html }),
@@ -121,7 +123,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: h });
   if (req.method !== "POST") return reply(405, { error: "method" });
 
-  let body: { action?: string; name?: string; email?: string; news?: boolean; website?: string; redirect?: string; token?: string };
+  // card (0.6.6): a note written on a member's card before signing up {code, id, body}; held until the reader is signed in
+  let body: { action?: string; name?: string; email?: string; news?: boolean; website?: string; redirect?: string; token?: string;
+    card?: { code?: string; id?: string; body?: string } };
   try { body = await req.json(); } catch { return reply(400, { error: "bad_request" }); }
 
   try {
@@ -169,7 +173,19 @@ Deno.serve(async (req) => {
     }
     if (st === "reader") return reply(200, { result: "exists", link: await sendLink(email, redirect) });
 
-    const how = await sendConfirm(userId, email, name, redirect);
+    // 0.6.6: a note from a member's card travels with the sign-up (brand-new reader sign-ups only)
+    let cardName = "";
+    const c = body.card;
+    if (c && /^[a-z0-9]{8}$/i.test(String(c.code || "")) && /^[0-9a-f-]{36}$/i.test(String(c.id || ""))) {
+      try {
+        if (await rpc("card_hold", { p_user: userId, p_code: String(c.code), p_id: String(c.id), p_body: String(c.body || "").slice(0, 2000) })) {
+          const v = await rpc("card_view", { p_code: String(c.code) });
+          cardName = (v && v.name) || "";
+        }
+      } catch { /* the note stays on the device as well */ }
+    }
+
+    const how = await sendConfirm(userId, email, name, redirect, cardName, !!(c && String(c.body || "").trim()));
     return reply(200, { result: "sent", link: how === "confirm_sent" ? "sent" : how, lasts: how === "confirm_sent" ? "7d" : "1h" });
   } catch (e) {
     return reply(500, { error: "server", detail: String((e as Error).message || e).slice(0, 300) });

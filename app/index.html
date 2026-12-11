@@ -353,6 +353,13 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
   .filters{order:4}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* 0.6.6: the member's card */
+.qrbox{background:#fff;border-radius:6px;padding:6px;width:220px;max-width:100%;align-self:flex-start}.qrbox svg{display:block;width:100%;height:auto}
+.cardkick{margin:0 0 8px}.cardp .av.big{flex:none}.cardroles{margin:4px 0 0}.cardroles li{padding:2px 0}
+.cardpage textarea{width:100%;font:inherit}.cardpage h3{margin:18px 0 4px}
+#cardfull{position:fixed;inset:0;z-index:1000;background:#fff;color:#0b1630;display:flex;align-items:center;justify-content:center;padding:20px}
+#cardfull .cfin{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(92vw,520px)}#cardfull .cfqr{width:100%}#cardfull .cfqr svg{display:block;width:100%;height:auto}
+#cardfull .cfname{font-size:26px;font-weight:600;margin:0;text-align:center}#cardfull .cfsub{margin:0;color:#3a4766}#cardfull .btn{color:#0b1630;border-color:#0b1630;background:#fff}
 </style>
 
 <noscript><p style="padding:12px 20px;margin:0;background:#fff3cd;color:#12264d">The map needs JavaScript. You can still read the <a href="/news">yacht racing news</a> or the <a href="/privacy">privacy notice</a>.</p></noscript>
@@ -558,7 +565,7 @@ let booted=false;
 const CAL_HASH='yacht-racing-calendar',NEWS_HASH='yacht-racing-news',UPD_HASH_='update';
 function navMark(){try{document.querySelectorAll('[data-offnav]').forEach(b=>b.hidden=false);/* D, 10 Dec 2026: Marketplace in the menu for everyone; non-paid see the top of the page and how to upgrade */msgNav();loadUnread()}catch(e){/* before the offers and messages code has loaded */}/* D, 7 Dec 2026: Dashboard in the main nav, before Calendar, for signed-in members and readers (the logo also goes there) */
   document.querySelectorAll('[data-navhome]').forEach(b=>{b.hidden=!(auth&&hasHome());mode==='mine'&&b.closest('.topnav')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});document.querySelectorAll('.topnav [data-media]').forEach(b=>sel==='media'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('[data-dashboard]').forEach(b=>{if(b.closest('.topnav')||b.closest('.menu')){b.hidden=!canEdit;mode==='dashboard'&&b.closest('.topnav')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}});document.querySelectorAll('.topnav [data-cal]').forEach(b=>mode==='calendar'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('.topnav [data-allnews]').forEach(b=>mode==='allnews'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('.topnav [data-jobs]').forEach(b=>mode==='jobs'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('.topnav [data-offers]').forEach(b=>mode==='offers'?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
-function syncHash(){const want=sel?'#'+encodeURIComponent(sel):mode==='calendar'?'#'+CAL_HASH:mode==='allnews'?'#'+NEWS_HASH:mode==='updates'?'#'+UPD_HASH_:mode==='dashboard'?'#dashboard':mode==='invite'?'#invite':mode==='jobs'?'#'+JOBS_HASH:mode==='offers'?'#'+OFFER_HASH:mode==='messages'||mode==='thread'?'#'+MSG_HASH:mode==='mynotes'?'#my-notes':mode==='mine'?'#account':mode==='myacct'?'#my-account':'';if(location.hash===want)return;try{history.pushState(null,'',want||location.pathname+location.search)}catch(e){}}
+function syncHash(){const want=sel?'#'+encodeURIComponent(sel):mode==='calendar'?'#'+CAL_HASH:mode==='allnews'?'#'+NEWS_HASH:mode==='updates'?'#'+UPD_HASH_:mode==='dashboard'?'#dashboard':mode==='invite'?'#invite':mode==='jobs'?'#'+JOBS_HASH:mode==='offers'?'#'+OFFER_HASH:mode==='messages'||mode==='thread'?'#'+MSG_HASH:mode==='mynotes'?'#my-notes':mode==='mine'?'#account':mode==='myacct'?'#my-account':mode==='card'&&CARD.code?'#card='+CARD.code:'';if(location.hash===want)return;try{history.pushState(null,'',want||location.pathname+location.search)}catch(e){}}
 function reveal(id){if(!E.has(id))return false;if(nodes.some(n=>n.id===id))return true;
   if(lens!=='all'){lens='all';document.querySelectorAll('.lens button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.lens==='all'))}
   if(scope){scope='';scEl.value=''}needFit=true;build();
@@ -572,6 +579,7 @@ function fromHash(){let id='';try{id=decodeURIComponent(location.hash.slice(1))}
   if(id==='account'||id==='invite'){if(id==='invite')try{history.replaceState(null,'','#account')}catch(e){}sel=null;editing=null;msg='';mode=!auth?'signin':hasHome()?'mine':'account';paint();render();if(typeof showPanel==='function')showPanel();return}
   /* 0.3.59: reader confirm link (confirms and signs in) and #join (the chooser) */
   if(id.startsWith('reader=')){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}sel=null;editing=null;msg='';mode='readerok';RCONF={state:'working'};paint();render();if(typeof showPanel==='function')showPanel();readerToken(id.slice(7));return}
+  if(id.startsWith('card=')){sel=null;editing=null;msg='';mode='card';cardOpen(id.slice(5).toLowerCase());paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id==='join'){sel=null;editing=null;msg='';mode=auth?(hasHome()?'mine':'account'):'join';paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id.startsWith('confirm=')){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}sel=null;editing=null;msg='';mode='confirmed';CONFIRM={state:'working'};paint();render();if(typeof showPanel==='function')showPanel();confirmToken(id.slice(8));return}
   if(/^job-[0-9a-f]{8}$/.test(id)){sel=null;editing=null;msg='';jobsFor=null;jobType='';JOB_SHORT=id.slice(4);mode='jobs';paint();render();if(typeof showPanel==='function')showPanel();return}
@@ -629,6 +637,7 @@ function render(){navMark();
   if(mode==='join')return formJoin();
   if(mode==='reader')return formReader();
   if(mode==='readerok')return readerOkPage();
+  if(mode==='card')return cardPage();
   if(mode==='readeracct')return formReaderAccount();
   if(mode==='account')return formAccount();
   if(mode==='myacct')return myAcctPage();
@@ -1083,7 +1092,7 @@ async function loadJobs(force){try{SB_URL}catch(e){return}  /* too early in star
 const RET_KEY='dbb-return';let JOB_WANT=null,JOB_SHORT=null;
 const jobShort=id=>String(id||'').slice(0,8);
 const jobAddr=id=>{try{history.replaceState(null,'','#job-'+jobShort(id))}catch(e){}};
-function saveReturn(){const h=mode==='jobs'?'#'+JOBS_HASH:sel?'#'+encodeURIComponent(sel):mode==='allnews'?'#'+NEWS_HASH:mode==='calendar'?'#'+CAL_HASH:'';
+function saveReturn(){const h=mode==='card'&&CARD.code?'#card='+CARD.code:mode==='jobs'?'#'+JOBS_HASH:sel?'#'+encodeURIComponent(sel):mode==='allnews'?'#'+NEWS_HASH:mode==='calendar'?'#'+CAL_HASH:'';
   try{h?localStorage.setItem(RET_KEY,JSON.stringify({h,job:mode==='jobs'?JOB_WANT:null,at:Date.now()})):localStorage.removeItem(RET_KEY)}catch(e){}}
 function takeReturn(){let r=null;try{r=JSON.parse(localStorage.getItem(RET_KEY)||'null');localStorage.removeItem(RET_KEY)}catch(e){}
   if(!r||!r.h||Date.now()-r.at>2*3600e3)return false;JOB_WANT=r.job||null;
@@ -1432,16 +1441,18 @@ function readerBox(t){const b=document.getElementById('rs-box');if(!b)return;b.h
 async function sendReader(){const name=val('rs-name'),email=val('rs-email');
   const miss=name.length<2?'Give your name.':!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)?'Check the email address.':!(document.getElementById('rs-ok')||{}).checked?'Please confirm you’re 18 or over and have read the privacy notice.':'';
   if(miss)return readerBox(miss);readerBox('');
-  const btn=document.getElementById('rs-send');btn.disabled=true;btn.textContent='Sending…';
-  try{const r=await fetch(`${SB_URL}/functions/v1/reader`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'signup',name,email,news:!!(document.getElementById('rs-news')||{}).checked,website:val('rs-web'),redirect:location.origin+location.pathname})});
+  const btn=document.getElementById('rs-send'),btnTxt=btn.textContent;btn.disabled=true;btn.textContent='Sending…';
+  /* 0.6.6: joining from a member's card: the note goes with the sign-up, and stays on this device too */
+  const card=mode==='card'&&CARD.v?cardPend():null;
+  try{const r=await fetch(`${SB_URL}/functions/v1/reader`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'signup',name,email,news:!!(document.getElementById('rs-news')||{}).checked,website:val('rs-web'),redirect:location.origin+location.pathname,...(card?{card:{code:card.code,id:card.id,body:card.body}}:{})})});
     const j=await r.json().catch(()=>({}));
-    if(!r.ok){btn.disabled=false;btn.textContent='Join as a reader';return readerBox(r.status===429?'Lots of people are joining right now. Please try again in an hour.':j.error==='email'?'Check the email address.':j.error==='readers_name_check'?'Give your name.':'That didn’t go through. Please try again, or email editor@darkbluebook.com.')}
+    if(!r.ok){btn.disabled=false;btn.textContent=btnTxt;return readerBox(r.status===429?'Lots of people are joining right now. Please try again in an hour.':j.error==='email'?'Check the email address.':j.error==='readers_name_check'?'Give your name.':'That didn’t go through. Please try again, or email editor@darkbluebook.com.')}
     const failed=j.link==='rate_limited'||j.link==='failed';
     const T=j.result==='member_exists'?['You already have an account',`There’s already a member or an application for <strong>${esc(email)}</strong>, which includes everything readers get. ${failed?'Use Sign in to get a link.':'We’ve sent a sign-in link.'}`]
       :j.result==='exists'?['You’re already a reader',`${failed?'Use Sign in with the same email to get a link.':`We’ve sent a sign-in link to <strong>${esc(email)}</strong>.`}`]
       :['Check your email',`We’ve sent a link to <strong>${esc(email)}</strong>. Open it to confirm your email and you’re signed in.${failed?' If it doesn’t arrive within a few minutes, use Sign in with the same email.':''}`];
-    panel.innerHTML=`<div><h2>${T[0]}</h2><p class="note">${T[1]}</p>${j.result==='sent'?`<p class="who">${j.lasts==='7d'?'The link works once, for 7 days, on any device. Not there? Check spam.':'The link works once and expires after an hour. Open it on this device.'}</p>`:''}<div class="acts"><button type="button" class="btn" data-cancel="1">Back to the map</button></div></div>`}
-  catch(e){btn.disabled=false;btn.textContent='Join as a reader';readerBox('The book couldn’t be reached. Check your connection and try again.')}}
+    panel.innerHTML=`<div><h2>${T[0]}</h2><p class="note">${T[1]}</p>${card?`<p class="note">${esc(firstName(CARD.v.name))} will be in your bookmarks${card.body.trim()?', with your note,':''} once you’re signed in.</p>`:''}${j.result==='sent'?`<p class="who">${j.lasts==='7d'?'The link works once, for 7 days, on any device. Not there? Check spam.':'The link works once and expires after an hour. Open it on this device.'}</p>`:''}<div class="acts"><button type="button" class="btn" data-cancel="1">Back to the map</button></div></div>`}
+  catch(e){btn.disabled=false;btn.textContent=btnTxt;readerBox('The book couldn’t be reached. Check your connection and try again.')}}
 /* the confirm link: confirms and signs in (the Edge Function swaps the one-time token for a session) */
 async function readerToken(t){
   try{const r=await fetch(`${SB_URL}/functions/v1/reader`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'confirm',token:t})});
@@ -1483,6 +1494,127 @@ panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
   if(d.rdel){const p=document.getElementById('rd-del');if(p)p.innerHTML='Delete your reader account, notes and bookmarks? This can’t be undone. <button type="button" class="btn bad" data-rdelyes="1">Yes, delete it</button> <button type="button" class="btn" data-readeracct="1">Keep it</button>';return}
   if(d.rdelyes)return deleteReader()});
 panel.addEventListener('submit',e=>{const f=e.target.id;if(f==='frs'){e.preventDefault();e.stopImmediatePropagation();sendReader()}else if(f==='frd'){e.preventDefault();e.stopImmediatePropagation();saveReader()}},true);
+
+/* ---------- the member's card (0.6.6, D, 11 Dec 2026; spec claude/member-card.md) ---------- */
+/* Every listed member has a card: a QR code for <app>#card=<invite code>, on the Dashboard (Your card), to show full
+   screen at events, download as a picture or share. Scanning it opens the card page: photo, name, current roles and bio
+   (card_view: shown because the member shared it; contact details stay paid-only), with one action: save the person
+   (bookmark) and add a private note, filled in with where and when you met ("Met at <event>, <date>" when the member
+   said they're attending an event that's on today). The card code is the invite code, so a scan counts as a referral.
+   No account yet: the note is written first, then Join free as a reader; the note goes with the sign-up (held by the
+   database until they're signed in, on any device) and stays on this device too. Wallet passes: later (D, 11 Dec 2026). */
+let CARD={code:'',state:'',v:null},OWNCARD=null,QR_STATE='';
+const CARD_KEY='dbb-cardnote',MYCARD_KEY='dbb-mycard';
+const cardUrl=c=>(IS_SANDBOX?location.origin+'/':'https://app.darkbluebook.com/')+'#card='+c;
+const cardDate=()=>new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const cardMet=v=>v&&v.event?`Met at ${v.event.name}, ${cardDate()}.`:`Met on ${cardDate()}.`;
+async function cardFetch(code){const r=await fetch(`${SB_URL}/rest/v1/rpc/card_view`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_code:code})});
+  if(!r.ok)throw new Error(String(r.status));return await r.json()}
+async function cardOpen(code){
+  if(!/^[a-z0-9]{8}$/.test(code)){CARD={code:'',state:'invalid',v:null};return}
+  if(CARD.code===code&&CARD.v){CARD.state='ok';return}
+  CARD={code,state:'loading',v:null,draft:null};
+  /* the scan counts like the member's invite link (set_referrer ignores your own code) */
+  try{localStorage.setItem(REF_KEY,JSON.stringify({code,at:Date.now()}));REF_NAME=null}catch(e){}
+  try{const v=await cardFetch(code);CARD={code,state:v&&v.entity_id?'ok':'invalid',v:v&&v.entity_id?v:null,draft:null};
+    if(CARD.v&&E.has(CARD.v.entity_id)&&typeof centerSoon==='function'){reveal(CARD.v.entity_id);paint();centerSoon(CARD.v.entity_id,600)}}
+  catch(e){CARD={code,state:navigator.onLine?'error':'offline',v:null}}
+  if(mode==='card')render()}
+/* the note being written, kept while the page redraws */
+function cardDraft(){const t=document.getElementById('cd-note');if(t)CARD.draft=t.value;return CARD.draft!=null?CARD.draft:cardMet(CARD.v)}
+/* a note waiting on this device for the scanner to be signed in (sign-up or sign-in from the card page) */
+function cardPend(){const p={code:CARD.code,id:newUuid(),entity_id:CARD.v.entity_id,name:CARD.v.name,body:cardDraft().slice(0,2000),at:Date.now()};
+  try{localStorage.setItem(CARD_KEY,JSON.stringify(p))}catch(e){}return p}
+let cardClaiming=false;
+async function cardAfterAuth(){if(cardClaiming||!notesOn()||!hasHome()||!navigator.onLine)return;cardClaiming=true;let saved='';
+  try{let p=null;try{p=JSON.parse(localStorage.getItem(CARD_KEY)||'null')}catch(e){}
+    if(p&&p.entity_id&&E.has(p.entity_id)&&Date.now()-p.at<14*864e5&&!(ME&&ME.entity_id===p.entity_id)){
+      if(String(p.body||'').trim()&&!NOTES.has(p.id))await noteSave({id:p.id,entity_id:p.entity_id,job_id:null,ref_label:E.get(p.entity_id).name,title:'',body:p.body,is_action:false,due_date:null,done_at:null,created_at:new Date(p.at).toISOString(),deleted_at:null});
+      if(!isBmk(p.entity_id))await bmkSet(p.entity_id,true);saved=firstName(p.name||E.get(p.entity_id).name)}
+    try{localStorage.removeItem(CARD_KEY)}catch(e){}
+    /* held with a reader sign-up, perhaps on another device: the database turns it into a note and a bookmark */
+    const n=await rpc('card_claim',{}).catch(()=>0);if(n>0){if(!saved)saved='The card you scanned';notesSync()}
+    if(saved){msg=`${saved} is in your bookmarks, with any note you wrote.`;if(['mine','card'].includes(mode))render()}}
+  finally{cardClaiming=false}}
+function cardPage(){const c=CARD,v=c.v,back='<button type="button" class="btn" data-cancel="1">Back to the map</button>';
+  if(c.state==='loading'||!c.state){panel.innerHTML='<div><h2>Opening the card…</h2><p class="note">One moment.</p></div>';return}
+  if(c.state!=='ok'){panel.innerHTML=`<div><h2>${c.state==='offline'?'You’re offline':c.state==='error'?'The card couldn’t be opened':'This card isn’t working'}</h2><p class="note">${c.state==='offline'?'A card needs a connection the first time it’s opened. Try again when you’re back online.':c.state==='error'?'Try again in a moment.':'It may be out of date, or the member may no longer be in the book.'}</p><div class="acts">${c.state!=='invalid'?`<button type="button" class="btn go" data-cardretry="1">Try again</button>`:''}${back}</div></div>`;return}
+  const first=firstName(v.name),own=!!(ME&&ME.entity_id===v.entity_id),onMap=E.has(v.entity_id);
+  const roles=(v.roles||[]).slice(0,8).map(r=>`<li><span class="role">${esc(r.role)}</span> · ${E.has(r.other_id)?`<button type="button" class="ent" data-go="${esc(r.other_id)}">${esc(r.other_name)}</button>`:esc(r.other_name)}</li>`).join('');
+  const head=`<p class="note cardkick">${own?'Your card, as people see it when they scan it':'Shared with you from The Dark Blue Book'}</p>
+    <section class="prof cardp">${avatar(v.photo_path,v.name,'big')}<div class="pbody"><h2>${esc(v.name)}</h2>${v.founding?'<span class="badge founding">Founding member</span>':''}
+      ${roles?`<ul class="rel cardroles">${roles}</ul>`:''}${v.bio?`<p class="pbio">${esc(v.bio)}</p>`:''}</div></section>`;
+  const note=`<label>Your note about ${esc(first)} <span class="hint">Private: only you see it.</span><textarea id="cd-note" rows="3" maxlength="2000">${esc(cardDraft())}</textarea></label>`;
+  const open=onMap?`<button type="button" class="btn" data-go="${esc(v.entity_id)}">Open ${esc(first)}’s entry</button>`:'';
+  let body;
+  if(own)body=`<p class="note">Scanners can save you and add a note, which starts: <em>${esc(cardMet(v))}</em></p><div class="acts"><button type="button" class="btn go" data-tomine="1">Your Dashboard</button>${open}</div>`;
+  else if(notesOn()){const has=isBmk(v.entity_id);
+    body=`${note}<div class="acts"><button type="button" class="btn go" data-cardsave="1">${has?'Add the note':`Save ${esc(first)} and add the note`}</button>${open}</div>${has?`<p class="who">${esc(first)} is already in your bookmarks.</p>`:''}`}
+  else if(auth)body=`<p class="note">Bookmarks and notes come with your account once it’s confirmed or accepted.</p><div class="acts">${open}${back}</div>`;
+  else body=`<form id="frs" novalidate>${note}
+    <h3>Join free to save ${esc(first)}</h3><p class="note">A reader account takes a minute, with no review: your bookmarks and private notes, and the full job ads. You won’t be listed on the map; if you’re in yacht racing, you can apply to be listed later.</p>
+    <div class="msg" id="rs-box" hidden></div>
+    <label>Your name<input id="rs-name" required maxlength="120" autocomplete="name"></label>
+    <label>Your email<input id="rs-email" type="email" required maxlength="200" autocomplete="email"><span class="hint">You sign in with this. It’s never shown to anyone.</span></label>
+    <label class="inl"><input type="checkbox" id="rs-news"> <span>Send me news from The Dark Blue Book (optional; unsubscribe any time).</span></label>
+    <label class="inl"><input type="checkbox" id="rs-ok" required> <span>I’m 18 or over, and I’ve read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a>.</span></label>
+    <label class="hp" aria-hidden="true">Leave this empty<input id="rs-web" tabindex="-1" autocomplete="off"></label>
+    <div class="acts"><button class="btn go" id="rs-send">Save ${esc(first)} and join free</button>${open}</div>
+    <p class="who">Already a reader or member? <button type="button" class="linky" data-cardsignin="1">Sign in</button> and ${esc(first)} is saved with your note.</p></form>`;
+  panel.innerHTML=`<div class="cardpage">${head}${msg?`<div class="msg">${esc(msg)}</div>`:''}${body}</div>`;msg=''}
+document.addEventListener('click',async e=>{const t=e.target;let b;
+  if(t.closest('[data-cardretry]')){e.preventDefault();const c=CARD.code;CARD={code:'',state:'',v:null};await cardOpen(c);return render()}
+  if(t.closest('[data-cardsignin]')){e.preventDefault();if(CARD.v)cardPend();saveReturn();msg='';mode='signin';render();showPanel();return}
+  if(t.closest('[data-cardsave]')){e.preventDefault();if(!notesOn()||!CARD.v)return;const v=CARD.v,body=cardDraft().trim();
+    if(E.has(v.entity_id)&&!isBmk(v.entity_id))await bmkSet(v.entity_id,true);
+    if(body)await noteSave({id:newUuid(),entity_id:v.entity_id,job_id:null,ref_label:E.has(v.entity_id)?E.get(v.entity_id).name:v.name,title:'',body,is_action:false,due_date:null,done_at:null,created_at:new Date().toISOString(),deleted_at:null});
+    CARD.draft=null;if(E.has(v.entity_id)){pick(v.entity_id);msg=`${firstName(v.name)} is in your bookmarks${body?', with your note':''}.`;render()}else{msg='Saved.';render()}return}
+  if(b=t.closest('[data-cardfull]')){e.preventDefault();return cardFull()}
+  if(t.closest('[data-cardclose]')){e.preventDefault();return cardFullClose()}
+  if(t.closest('[data-carddl]')){e.preventDefault();return cardDownload()}
+  if(t.closest('[data-cardshare]')){e.preventDefault();const c=myCardCode();if(!c)return;try{await navigator.share({title:`${ME.name} in The Dark Blue Book`,url:cardUrl(c)})}catch(x){}return}
+  if(b=t.closest('[data-cardcopy]')){e.preventDefault();const c=myCardCode();if(!c)return;try{await navigator.clipboard.writeText(cardUrl(c));b.textContent='Copied'}catch(x){}return}
+  if(t.closest('[data-cardpreview]')){e.preventDefault();const c=myCardCode();if(c)location.hash='card='+c;return}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('cardfull'))cardFullClose()});
+
+/* your own card on the Dashboard: the code is the invite code, kept on this device so the card shows offline at events */
+function myCardCode(){if(!ME||ME.status!=='member')return'';const u=nUid();
+  if(MYINVITE&&MYINVITE!=='loading'&&MYINVITE.code){try{localStorage.setItem(MYCARD_KEY,JSON.stringify({u,code:MYINVITE.code}))}catch(e){}return MYINVITE.code}
+  try{const k=JSON.parse(localStorage.getItem(MYCARD_KEY)||'null');if(k&&k.u===u&&/^[a-z0-9]{8}$/.test(k.code))return k.code}catch(e){}return''}
+function loadQr(){if(typeof qrcode==='function'||QR_STATE)return;QR_STATE='loading';const s=document.createElement('script');s.src='/vendor/qrcode.js';
+  s.onload=()=>{QR_STATE='ok';if(mode==='mine')render();if(document.getElementById('cardfull'))cardFull()};s.onerror=()=>{QR_STATE='';};document.head.appendChild(s)}
+function qrOf(t){const q=qrcode(0,'M');q.addData(t);q.make();return q}
+function qrSvg(t,label){if(typeof qrcode!=='function'){loadQr();return'<p class="note">Drawing your code…</p>'}
+  const q=qrOf(t),n=q.getModuleCount(),m=4;let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;
+  return`<svg viewBox="0 0 ${n+2*m} ${n+2*m}" role="img" aria-label="${esc(label||'QR code')}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#0b1630"/></svg>`}
+function loadOwnCard(code){if(OWNCARD&&OWNCARD.code===code)return;OWNCARD={code,v:null};if(!navigator.onLine)return;
+  cardFetch(code).then(v=>{OWNCARD={code,v};if(mode==='mine')render()}).catch(()=>{})}
+function cardTile(){if(!ME||ME.status!=='member'||!ME.entity_id)return'';const code=myCardCode();
+  const top='<section class="dt" id="mine-card" data-nav="Card"><h3>Your card</h3>';
+  if(!code)return top+`<p class="note">${navigator.onLine?'Loading…':'Available when you’re back online.'}</p></section>`;
+  loadOwnCard(code);const v=OWNCARD&&OWNCARD.code===code?OWNCARD.v:null,paid=ME.tier==='paid';
+  return top+`<p class="note">Let people scan it at events. It opens your card in the book, where they can save you and add a private note about where you met. It counts as your invite link too.</p>
+    <div class="qrbox">${qrSvg(cardUrl(code),'QR code for your card')}</div>
+    ${v?`<p class="note">Their note starts: <em>${esc(cardMet(v))}</em>${!v.event&&paid?' While an event you’ve marked I will be attending is on, it names the event.':''}</p>`:''}
+    <div class="acts"><button type="button" class="btn go" data-cardfull="1">Show full screen</button><button type="button" class="btn" data-carddl="1">Download</button>${navigator.share?'<button type="button" class="btn" data-cardshare="1">Share</button>':'<button type="button" class="btn" data-cardcopy="1">Copy link</button>'}<button type="button" class="btn" data-cardpreview="1">See your card</button></div></section>`}
+/* full screen, for someone to scan off your phone: white, big, and the screen kept awake while it's open */
+let cardLock=null;
+function cardFull(){const code=myCardCode();if(!code)return;let o=document.getElementById('cardfull');
+  if(!o){o=document.createElement('div');o.id='cardfull';o.setAttribute('role','dialog');o.setAttribute('aria-label','Your card');document.body.appendChild(o);
+    try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{cardLock=l}).catch(()=>{})}catch(e){}}
+  o.innerHTML=`<div class="cfin"><p class="cfname">${esc(ME.name)}</p><div class="cfqr">${qrSvg(cardUrl(code),'QR code for your card')}</div><p class="cfsub">Scan to save me in The Dark Blue Book</p><button type="button" class="btn" data-cardclose="1">Close</button></div>`}
+function cardFullClose(){const o=document.getElementById('cardfull');if(o)o.remove();try{cardLock&&cardLock.release()}catch(e){}cardLock=null}
+/* a picture of the card (1080 × 1350) for a lock screen, a slide or printing */
+function cardDownload(){const code=myCardCode();if(!code)return;if(typeof qrcode!=='function'){loadQr();return}
+  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  x.fillStyle='#12264d';x.fillRect(0,0,W,H);x.fillStyle='#ffffff';
+  const q=qrOf(cardUrl(code)),n=q.getModuleCount(),box=760,cell=Math.floor(box/(n+8)),size=cell*(n+8),ox=(W-size)/2,oy=330;
+  x.fillRect(ox,oy,size,size);x.fillStyle='#0b1630';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(ox+(c+4)*cell,oy+(r+4)*cell,cell,cell);
+  x.fillStyle='#f2f5fb';x.textAlign='center';x.font='600 40px "IBM Plex Sans",system-ui,sans-serif';x.fillText('The Dark Blue Book',W/2,120);
+  x.font='600 64px "Newsreader",Georgia,serif';x.fillText(ME.name,W/2,240,W-120);
+  x.font='400 38px "IBM Plex Sans",system-ui,sans-serif';x.fillText('Scan to save me in the book',W/2,oy+size+90);
+  x.fillStyle='#9aa6bf';x.font='400 30px "IBM Plex Sans",system-ui,sans-serif';x.fillText('app.darkbluebook.com',W/2,H-70);
+  cv.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`${ME.name.replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'My'} card - The Dark Blue Book.png`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)},'image/png')}
 
 /* ---------- profiles (0.3.2) ---------- */
 /* Community editors (D, 9 Dec 2026; spec claude/community-editors.md): trusted members the owner appoints. They edit
@@ -2003,7 +2135,7 @@ async function notesAfterAuth(){
   if(!notesOn()){if(!auth){NOTES=new Map();BMK=new Map();if(notesDB){notesDB.close();notesDB=null}}notesFab();return}
   try{if(hasHome())localStorage.setItem(NOTES_UID_KEY,nUid())}catch(e){}
   if(await notesOpen()){const all=await idbReq(notesStore('readonly').getAll()).catch(()=>[]);NOTES=new Map(all.map(n=>[n.id,n]));const bm=await idbReq(notesDB.transaction('bookmarks','readonly').objectStore('bookmarks').getAll()).catch(()=>[]);BMK=new Map(bm.map(b=>[b.entity_id,b]))}
-  notesMenuCount();notesFab();if(['view','mynotes','jobs','mine'].includes(mode))render();notesSync()}
+  notesMenuCount();notesFab();if(['view','mynotes','jobs','mine','card'].includes(mode))render();notesSync();cardAfterAuth()}
 const notesLive=()=>[...NOTES.values()].filter(n=>!n.deleted_at);
 const notesWaiting=()=>[...NOTES.values()].filter(n=>n.dirty).length;
 const todayIso=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
@@ -3198,6 +3330,8 @@ function listMine(){if(!auth||!hasHome()){mode=auth?'account':'signin';return re
     tiles.push(`<section class="dt" id="mine-notes" data-nav="Notes"><h3>Notes <span class="cnt">${recent.length}</span></h3>
       ${recent.length?`<ul class="rel">${(MINE_OPEN.has('notes')?recent:recent.slice(0,3)).map(n=>noteItem(n,true)).join('')}</ul>`:'<p class="note">No notes yet. Use + Note at the bottom right, on any page: a note made on an entry shows there, for you only.</p>'}
       ${recent.length>3?`<div class="acts"><button type="button" class="btn" data-mineopen="notes">${MINE_OPEN.has('notes')?'Show fewer':'Show all '+recent.length}</button></div>`:''}</section>`)}
+  /* 0.6.6 (D, 11 Dec 2026): the member's card, a QR code for events */
+  if(!RD)tiles.push(cardTile());
   /* D, 2 Dec 2026: points kept small for now: balance and one line, history on request */
   if(!RD)tiles.push(`<section class="dt" id="points" data-nav="Points"><h3>Points <span class="cnt">${ok?Number(P.balance).toLocaleString('en-GB'):''}</span></h3>
     ${!P?`<p class="note">${later}</p>`:P.failed?'<p class="note">Points could not be loaded just now.</p>':`
@@ -3327,6 +3461,10 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'0.6.6',d:'2026-12-11',t:'Your card: a QR code for events',i:['Listed members have a new Your card section on their Dashboard: a QR code to show full screen at events (the screen stays on while it’s open), download as a picture or share as a link. It works offline once you’ve opened your Dashboard.',
+   'Scanning it opens your card in the book: your photo, name, current roles and bio. The person scanning can save you to their bookmarks and add a private note, already filled in with the date, and the event if you’ve marked I will be attending on one that’s on.',
+   'No account? They write the note, then join free as a reader on the same page. The note goes with the sign-up and is waiting, with the bookmark, when they’re signed in, on any device. Your card counts as your invite link too.'],
+   e:['Database: card_view (the card page, by invite code), card_holds, card_hold and card_claim (a note held with a new reader sign-up until they’re signed in). Reader sign-up takes the card note.']},
  {v:'0.6.5',d:'2026-12-11',t:'Feedback for signed-in accounts',i:['Send feedback and Report an error now need you to be signed in (or to join free as a reader), so the editors’ queue can’t be spammed. Replies go to the email you signed in with.'],
    e:['Database: reports only from signed-in accounts, stored with the account’s own email; 10 an hour per account on top of 60 an hour overall.']},
  {v:'0.6.4',d:'2026-12-11',t:'Marketplace for paid members, and a shorter header on phones',i:['Marketplace is now in the menu for everyone. The posts are for paid members: everyone else sees how many there are, by category, and how to upgrade.',
