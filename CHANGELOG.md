@@ -10,6 +10,7 @@ The member's card (D, 11 Dec 2026; spec `claude/member-card.md`). A QR code for 
 - Notes from the card page before an account: sent with the reader sign-up (`reader` Edge Function, `card` field) and held in `card_holds` for brand-new reader sign-ups only; kept on the device too. Once signed in (any device), `card_claim` turns held notes into a note and a bookmark; the device copy is saved through the normal offline notes path (same note id, so no duplicates). The confirm email says the person will be waiting in their bookmarks.
 - Database: migration 20261211000002_member_card.sql (additive): `card_view(code)` (anon and authenticated; current curated roles, not the Listed in placeholder; today's attended event), `card_holds` (no client access; cascades with the reader sign-up), `card_hold` (service role), `card_claim()` (readers and members).
 - Later (D, 11 Dec 2026): Apple and Google Wallet passes.
+- Fix: on phones the account menu (your name) opened off the left of the screen since the shorter header (0.6.4); it now opens rightwards from your name.
 
 ## 0.6.5 (11 December 2026)
 
