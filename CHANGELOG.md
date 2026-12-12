@@ -2,6 +2,18 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.6.8 (12 December 2026)
+
+Enhanced profiles and reader profiles (D, 12 Dec 2026; spec `claude/fans-profiles-crosstabs.md`, feature 1). Built on the sandbox.
+- About you: optional questions from `profile_questions` (more can be added without app changes): year of birth (year only, 18+) and gender (Male / Female), each with a Private tick, private by default; nationality (members' from their application, read-only; readers pick); home club (pick from the book's clubs or write it in; never creates an entry); first boat you raced on (free text); personal racing highlight (free text, 280). 5 points per answer, once per question ever (`points_rules.profile_answer`, ledger ref `profile:<question>`); members get 5 points for the nationality on their application (backdated). No web addresses, email addresses or HTML in answers (`profile_text_ok`, also checked in the app).
+- Profile page (members and readers): no map; title and one progress bar (checklist or photo and bio, plus About you) across the top; profile left, About you right; stacked on phones with a Profile · About you nav. Save shows Saving… and Saved (+points) by the button. Dashboard: About you nudge with points left to earn.
+- Members' public answers on their entry under the bio (signed-in readers, members, editors; `profile_answers_of`). Editor dashboard tile: home clubs written in, not in the book (`profile_clubs_missing`).
+- Readers: photo (10 points, same reward as members) and bio (500, no links or HTML) (`readers.photo_path`, `readers.bio`, `reader_profile_save`, storage policy "readers add their own photo"); points on their Dashboard. Profile page at `#p=<code>` (`readers.page_code` made on confirmation, `readers.page_on`, `reader_page_code`, `reader_page_set`, `reader_page` for anon and authenticated): photo, name, bio, public answers, Fan of; Copy link, Share, See your page, on/off switch. `fans_of` returns the reader's page code, so their name in an entry's fans links to it.
+- Fans list: one row per fan (name, since), no badges.
+- Database: migrations 20261212000002_profile_questions.sql, 20261212000003_reader_profile.sql, 20261212000004_reader_page.sql (additive; `fans_of` recreated with an extra column).
+- Privacy notice: new section About you (profile questions); If you join as a reader (photo, bio, profile page and link); Points (readers too). Service worker cache `dbb-0.6.8`.
+- Sandbox test account reader@example.com (same test password as the others).
+
 ## 0.6.7 (12 December 2026)
 
 I'm a fan (D, 12 Dec 2026; spec `claude/fans-profiles-crosstabs.md`, feature 3 of I'm a fan, enhanced profiles and crosstabs, built first because crosstabs needs the fan groups). Built on the sandbox.

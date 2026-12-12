@@ -4,7 +4,7 @@
    Photos and logos: saved as they're viewed (up to 300), refreshed in the background.
    Book data isn't handled here: the page saves its own copy of the public book (see saveSnap in index.html).
    Nothing signed-in or member-only is saved. */
-const V='dbb-0.6.7',IMG='dbb-img',D3='https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js';
+const V='dbb-0.6.8',IMG='dbb-img',D3='https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js';
 const SHELL=['/','/privacy','/manifest.webmanifest','/fonts/fonts.css',"/fonts/ibm-plex-mono-latin-400-normal.woff2","/fonts/ibm-plex-mono-latin-500-normal.woff2","/fonts/ibm-plex-sans-latin-400-normal.woff2","/fonts/ibm-plex-sans-latin-500-normal.woff2","/fonts/ibm-plex-sans-latin-600-normal.woff2","/fonts/ibm-plex-sans-latin-ext-400-normal.woff2","/fonts/ibm-plex-sans-latin-ext-500-normal.woff2","/fonts/ibm-plex-sans-latin-ext-600-normal.woff2","/fonts/newsreader-latin-ext-opsz-normal.woff2","/fonts/newsreader-latin-opsz-normal.woff2",'/icons/icon-32.png','/icons/icon-180.png','/icons/icon-192.png','/icons/icon-512.png','/vendor/qrcode.js',D3];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>fetch(u,{cache:'reload',mode:u.startsWith('http')?'cors':'same-origin'}).then(r=>{if(r.ok&&!r.redirected)return c.put(u,r)}).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!==IMG&&k!=='dbb-data').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
