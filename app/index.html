@@ -848,7 +848,7 @@ async function sendLink(){const email=val('fs-email');if(!email)return;
   const r=await fetch(`${SB_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(location.origin+location.pathname)}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,create_user:false})}).catch(()=>null);
   if(r&&r.ok){panel.innerHTML=`<div><h2>Check your email</h2><p class="note">If ${esc(email)} has an account, a sign-in link is on its way. It works once and expires after an hour.</p><div class="acts"><button type="button" class="btn" data-cancel="1">Back</button></div></div>`;return}
   let t='';try{const j=await r.json();t=j.msg||j.error_description||j.message||''}catch(e){}msg=r&&r.status===429?'Too many sign-in emails. Wait a few minutes and try again.':/signups? not allowed|not found|not authori[sz]ed/i.test(t)?'There’s no account for '+email+'. To join, apply below; you’ll confirm your email as part of it.':'The link could not be sent. Please try again in a moment.'+(t?' ('+t+')':'');render()}
-async function signOut(){if(!(await notesBeforeSignOut()))return;const t=auth&&auth.access_token;saveAuth(null);canEdit=false;who='';uid='';ME=null;READER=null;MYATT=null;ATT_WHO=new Map();ATT_OF=new Map();MYFANS=null;FANS_OF=new Map();FAN_OF=new Map();PQ=null;MYANS=null;PQ_EDIT=false;PQ_OF=new Map();MYPOINTS=null;ATT_FORM=null;OFFERS=null;OFFER_FORM=null;MSGS=null;MSG_NEW=null;THREAD=null;MSG_UNREAD=0;MSG_UNREAD_AT=0;OFFER_COUNTS=null;msg='Signed out.';
+async function signOut(){if(!(await notesBeforeSignOut()))return;const t=auth&&auth.access_token;saveAuth(null);canEdit=false;who='';uid='';ME=null;READER=null;MYATT=null;ATT_WHO=new Map();ATT_OF=new Map();MYFANS=null;FANS_OF=new Map();FAN_OF=new Map();PQ=null;MYANS=null;PQ_EDIT=false;PQ_MSG='';PQ_OF=new Map();MYPOINTS=null;ATT_FORM=null;OFFERS=null;OFFER_FORM=null;MSGS=null;MSG_NEW=null;THREAD=null;MSG_UNREAD=0;MSG_UNREAD_AT=0;OFFER_COUNTS=null;msg='Signed out.';
   if(t)fetch(`${SB_URL}/auth/v1/logout`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(()=>{});
   await checkAuth();mode='view';editing=null;paint();render()}
 const umenu=()=>document.getElementById('umenu');
@@ -1373,7 +1373,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
   if(d.notme){collect();draft.notme.push(d.notme);document.getElementById('fa-match').innerHTML=matchBox();return}
   if(d.unclaim){collect();draft.notme.push(draft.claim);draft.claim='';formApply();return}
   if(d.apply){draft=null;mode='apply';msg='';return render()}
-  if(d.account){draft=null;pdraft=null;roleForm=null;editRole=null;sel=null;mode='account';msg='';render();showPanel();return syncHash()}
+  if(d.account){draft=null;pdraft=null;roleForm=null;editRole=null;sel=null;mode='account';msg='';PQ_MSG='';render();showPanel();return syncHash()}
   if(d.editapp){draft=null;mode='apply';msg='';return render()}
   if(d.signout)return signOut();
   if(d.withdraw){b.outerHTML='<button type="button" class="btn bad" data-withdrawyes="1">Yes, withdraw and delete my details</button><button type="button" class="btn" data-account="1">Keep it</button>';return}
@@ -2440,7 +2440,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-cal]');if(
    their application (changed on their profile), so only readers answer it here. Home club: pick it from the book or
    write it in (writing it in never creates an entry; editors see which clubs come up). Shown on a member's entry to
    signed-in readers, members and editors. Answers feed crosstabs later. */
-let PQ=null,MYANS=null,PQ_EDIT=false,PQ_BUSY=false,PQ_OF=new Map();
+let PQ=null,MYANS=null,PQ_EDIT=false,PQ_BUSY=false,PQ_MSG='',PQ_OF=new Map();
 async function loadPQ(force){if(!auth||!hasHome())return;if(PQ==='loading'||MYANS==='loading')return;if(PQ instanceof Array&&MYANS instanceof Map&&!force)return;
   PQ='loading';MYANS='loading';
   try{const[q,a]=await Promise.all([apiGet('profile_questions?select=*&active=eq.true&order=sort'),apiGet('profile_answers?select=*')]);
@@ -2471,7 +2471,7 @@ function pqPanel(){if(!auth||!hasHome())return'';if(PQ===null)loadPQ();
         else if(q.kind==='club')f=`<input id="${id}" list="pq-clubs" maxlength="${q.max_len}" value="${esc(v)}" placeholder="Start typing; pick it if it’s in the book, otherwise write it in"><datalist id="pq-clubs">${clubs.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist><span class="hint">Your current club${a&&a.entity_id&&E.has(a.entity_id)?' (in the book)':''}.</span>`;
         else f=q.max_len>150?`<textarea id="${id}" maxlength="${q.max_len}" rows="3">${esc(v)}</textarea>`:`<input id="${id}" maxlength="${q.max_len}" value="${esc(v)}"${q.key==='first_boat'?' placeholder="e.g. ‘Jackie’, my Mirror dinghy"':''}>`;
         return`<label>${esc(q.label)}${a?'':` <span class="ptbadge">+${each} points</span>`}${f}</label>${priv}`}).join('')}
-      <div class="acts"><button class="btn go"${PQ_BUSY?' disabled':''}>Save your answers</button></div></form></section>`}
+      ${PQ_MSG?`<div class="msg" role="status">${esc(PQ_MSG)}</div>`:''}<div class="acts"><button class="btn go"${PQ_BUSY?' disabled':''}>${PQ_BUSY?'Saving…':'Save your answers'}</button></div></form></section>`}
 /* the profile page's top: title, since when, one progress bar over the checklist (or photo and bio for readers) and About you */
 function profTop(title,since){const c=pqCount()||{done:0,total:0};
   const base=isReaderOnly()?[!!READER.photo_path,!!(READER.bio||'').trim()]:CHECK.map(([k])=>ticked(k));
@@ -2482,7 +2482,7 @@ function profTop(title,since){const c=pqCount()||{done:0,total:0};
 function pqErr(m){m=String(m||'');return m.includes('profile_year')?'Year of birth: you need to be 18 or over.':m.includes('profile_text')||m.includes('member_text_link')?'No web addresses, email addresses or HTML in answers.':m.includes('profile_too_long')?'One of the answers is too long.':'That could not be saved just now.'}
 panel.addEventListener('submit',async e=>{const f=e.target.closest('[data-pqform]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();if(PQ_BUSY)return;
   if(typeof collectProfile==='function')collectProfile();
-  PQ_BUSY=true;msg='';let got=0,err='';const clubs=new Map(pqClubs().map(c=>[c.name.toLowerCase(),c.id]));
+  PQ_BUSY=true;PQ_MSG='';msg='';{const b=f.querySelector('button.go');if(b){b.disabled=true;b.textContent='Saving…'}}let got=0,err='';const clubs=new Map(pqClubs().map(c=>[c.name.toLowerCase(),c.id]));
   for(const q of PQ){if(pqMemberNat(q))continue;const el=document.getElementById('pq-'+q.key);if(!el)continue;
     const v=el.value.trim(),pv=document.getElementById('pq-'+q.key+'-priv'),priv=pv?pv.checked:null,a=MYANS.get(q.key);
     const ent=q.kind==='club'&&v?clubs.get(v.toLowerCase())||null:null;
@@ -2491,8 +2491,9 @@ panel.addEventListener('submit',async e=>{const f=e.target.closest('[data-pqform
     if(!v&&!a)continue;
     try{got+=await rpc('profile_answer_set',{p_question:q.key,p_value:v,p_entity:ent,p_private:priv})||0}catch(x){err=pqErr(x.message);break}}
   PQ_BUSY=false;
-  if(err){msg=err;render();return}
-  msg=got?`Saved. +${got} points.`:'Saved.';PQ_OF=new Map();if(got){MYPOINTS=null;loadMyPoints()}await loadPQ(true);render()});
+  if(err){PQ_MSG=err;render();return}
+  /* D, 12 Dec 2026: the message goes by the button (the page message is off screen by then) */
+  PQ_MSG=got?`Saved. +${got} points.`:'Saved.';PQ_OF=new Map();if(got){MYPOINTS=null;loadMyPoints()}await loadPQ(true);render()});
 /* on a member's entry, under their bio: their public answers */
 function pqOfBlock(e){if(e.type!=='person'||!auth||!(hasHome()||canEdit)||!PROFILES.has(e.id))return'';
   if(!PQ_OF.has(e.id)){PQ_OF.set(e.id,'loading');rpc('profile_answers_of',{p_person:e.id}).then(r=>{PQ_OF.set(e.id,r||[]);if(mode==='view'&&sel===e.id)render()}).catch(()=>PQ_OF.set(e.id,'failed'))}
