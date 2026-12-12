@@ -57,7 +57,7 @@ ul.mspotgrid{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template
 @media (max-width:860px){.mthumb{width:104px}.mthumb span{font-size:11.5px}.mthumb.sm{width:88px}ul.mspotgrid{grid-template-columns:1fr 1fr;gap:12px}ul.mspotgrid .snip{display:none}}
 .mspot{border:2px solid var(--navy);border-radius:10px;padding:16px 18px;background:var(--surface);display:flex;flex-direction:column;gap:8px}.mspot h3{margin:0;background:none;border:0;padding:0;font-family:Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:0;text-transform:none}.mspot h3 .ent{font:inherit;font-weight:600}.mspot .note{margin:0}.mspot ul.rel{margin-top:4px}.mcard.spot{border:2px solid var(--navy)}
 .about ul.rel li>p{margin:0 0 4px}.about form.aboutf{margin-top:8px}.afoot{margin-top:18px;font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:6px;align-items:flex-start}.afoot .linky{font-size:12.5px}.achg summary{cursor:pointer;color:var(--muted)}.achg summary::marker{content:'+ '}.achg[open] summary::marker{content:'\2212  '}.achg ul.rel{margin-top:6px}.achg ul.rel li p.note{margin:2px 0 0}.notefab{position:fixed;right:18px;bottom:18px;z-index:30;background:var(--navy);color:var(--on-navy);border:0;border-radius:999px;padding:11px 18px;font:inherit;font-weight:600;font-size:14px;box-shadow:0 2px 8px rgb(0 0 0/.25);cursor:pointer}.notefab:hover{filter:brightness(1.15)}@media (max-width:860px){.notefab{right:12px;bottom:12px;padding:10px 16px}}.noteit .rl{display:flex;gap:10px;align-items:flex-start}.noteit .ntext{flex:1;min-width:0}.noteit .ntext p{margin:2px 0 0;white-space:pre-wrap}.noteit.done .ntext{opacity:.6;text-decoration:line-through}.ntick input{width:18px;height:18px;margin-top:2px}.due{font-weight:600}.due.over{color:#b3261e}label.tick{display:flex;gap:8px;align-items:center}.bmk{font:inherit;font-size:13px;margin:6px 0 0;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}.bmk[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
-.bmk.fan{margin-left:6px}.fanlist{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}.fanlist li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.fanlist .since{font-size:12.5px;color:var(--muted)}.bmks{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:6px 0 0;padding:0}.bmks li{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:2px 4px 2px 12px}.bmks .ent{font-size:14px}.bmks .bx{font:inherit;border:0;background:none;color:var(--muted);cursor:pointer;padding:2px 8px;font-size:15px;line-height:1}.bmks .bx:hover{color:var(--ink)}label.tick input{width:auto;height:auto}main.wide aside>*{max-width:none}main.msgw aside>*{max-width:760px}main.wide aside>.mfilter{max-width:720px}main.wide .chart{display:none}
+.pqof{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;font-size:14px}.pqof dt{color:var(--muted)}.pqof dd{margin:0}.pqf label{display:block;margin:0 0 10px}.pqf .chk{margin-top:-4px}.bmk.fan{margin-left:6px}.fanlist{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}.fanlist li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.fanlist .since{font-size:12.5px;color:var(--muted)}.bmks{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:6px 0 0;padding:0}.bmks li{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:2px 4px 2px 12px}.bmks .ent{font-size:14px}.bmks .bx{font:inherit;border:0;background:none;color:var(--muted);cursor:pointer;padding:2px 8px;font-size:15px;line-height:1}.bmks .bx:hover{color:var(--ink)}label.tick input{width:auto;height:auto}main.wide aside>*{max-width:none}main.msgw aside>*{max-width:760px}main.wide aside>.mfilter{max-width:720px}main.wide .chart{display:none}
 @media (min-width:861px){main.wide{grid-template-columns:1fr}}body.nomap .filters,body.nomap .filters-btn{display:none!important}@media (max-width:860px){body.nomapm .filters,body.nomapm .filters-btn{display:none!important}}@media (max-width:860px){main.wide aside{display:flex}}
 ul.mgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:861px){ul.mgrid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start}}
 .mcard{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--surface);display:flex;flex-direction:column;gap:8px}.mcard .meta{flex-wrap:wrap}
@@ -679,7 +679,7 @@ function render(){navMark();
     h+=attOfGroup(e);h+=fanOfGroup(e);
     if(past.length)h+=`<details class="grp"><summary><b style="border-color:var(--muted)"></b>Past <span class="cnt">${past.length}</span></summary><ul class="rel">${past.map(l=>row(l,sel)).join('')}</ul></details>`;
     panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' \u00b7 '))}</span>`:''}${e.origin==='member'?'<span class="chip mem">added by member</span>':''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>${canEdit&&e.origin==='member'?`<div class="owner"><span>Added by a member${e.sectorNote?': “'+esc(e.sectorNote)+'”':''}. Check it, then</span><button type="button" class="btn" data-promote="entities" data-pid="${esc(e.id)}">Mark as checked</button></div>`:''}
-      <h2>${esc(e.name)}</h2>${bmkButton(e)}${fanButton(e)}${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${profileBlock(e)}${e.type!=='org'?aboutBlock(e):''}${e.type!=='org'?notesBlock({entity:e.id}):''}${e.type!=='org'?newsBlock(e):''}${orgProfileBlock(e)}${e.type==='org'?aboutBlock(e):''}${e.type==='org'?notesBlock({entity:e.id}):''}${latestBlock(e)}${e.type==='org'?newsBlock(e):''}${jobsOrgBlock(e)}${m}
+      <h2>${esc(e.name)}</h2>${bmkButton(e)}${fanButton(e)}${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${profileBlock(e)}${pqOfBlock(e)}${e.type!=='org'?aboutBlock(e):''}${e.type!=='org'?notesBlock({entity:e.id}):''}${e.type!=='org'?newsBlock(e):''}${orgProfileBlock(e)}${e.type==='org'?aboutBlock(e):''}${e.type==='org'?notesBlock({entity:e.id}):''}${latestBlock(e)}${e.type==='org'?newsBlock(e):''}${jobsOrgBlock(e)}${m}
       ${offersGroups(e)}${h||'<p class="note">No links recorded yet.</p>'}${fansBlock(e)}${(t=>t?`<details class="tld"><summary>Timeline</summary>${t}</details>`:'')(timeline(mine,sel))}${tools}${ceTools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>${aboutFoot(e)}`;
     return}
   const vis=new Set(visibleLinks().map(l=>l.id)),A=scope?L.filter(l=>vis.has(l.id)):L.filter(active);
@@ -847,7 +847,7 @@ async function sendLink(){const email=val('fs-email');if(!email)return;
   const r=await fetch(`${SB_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(location.origin+location.pathname)}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,create_user:false})}).catch(()=>null);
   if(r&&r.ok){panel.innerHTML=`<div><h2>Check your email</h2><p class="note">If ${esc(email)} has an account, a sign-in link is on its way. It works once and expires after an hour.</p><div class="acts"><button type="button" class="btn" data-cancel="1">Back</button></div></div>`;return}
   let t='';try{const j=await r.json();t=j.msg||j.error_description||j.message||''}catch(e){}msg=r&&r.status===429?'Too many sign-in emails. Wait a few minutes and try again.':/signups? not allowed|not found|not authori[sz]ed/i.test(t)?'There’s no account for '+email+'. To join, apply below; you’ll confirm your email as part of it.':'The link could not be sent. Please try again in a moment.'+(t?' ('+t+')':'');render()}
-async function signOut(){if(!(await notesBeforeSignOut()))return;const t=auth&&auth.access_token;saveAuth(null);canEdit=false;who='';uid='';ME=null;READER=null;MYATT=null;ATT_WHO=new Map();ATT_OF=new Map();MYFANS=null;FANS_OF=new Map();FAN_OF=new Map();ATT_FORM=null;OFFERS=null;OFFER_FORM=null;MSGS=null;MSG_NEW=null;THREAD=null;MSG_UNREAD=0;MSG_UNREAD_AT=0;OFFER_COUNTS=null;msg='Signed out.';
+async function signOut(){if(!(await notesBeforeSignOut()))return;const t=auth&&auth.access_token;saveAuth(null);canEdit=false;who='';uid='';ME=null;READER=null;MYATT=null;ATT_WHO=new Map();ATT_OF=new Map();MYFANS=null;FANS_OF=new Map();FAN_OF=new Map();PQ=null;MYANS=null;PQ_EDIT=false;PQ_OF=new Map();MYPOINTS=null;ATT_FORM=null;OFFERS=null;OFFER_FORM=null;MSGS=null;MSG_NEW=null;THREAD=null;MSG_UNREAD=0;MSG_UNREAD_AT=0;OFFER_COUNTS=null;msg='Signed out.';
   if(t)fetch(`${SB_URL}/auth/v1/logout`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(()=>{});
   await checkAuth();mode='view';editing=null;paint();render()}
 const umenu=()=>document.getElementById('umenu');
@@ -2407,6 +2407,64 @@ function formCalendar(){let items=calItems();const tops=new Map();items.forEach(
 function eventDatesBlock(e){if(e.type!=='event'||!e.startDate)return'';const p=placeOf(e),pl=placeText(e);
   return`<p class="evdates"><span class="cdate${e.provisional?' tbc':''}">${esc(fmtRange(e))}</span>${pl?` · ${esc(pl)}`:''}${canEdit&&!p.hasVenue?' <span class="chip">no venue linked</span>':''}</p>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cal]');if(!b)return;const m=document.getElementById('menu');if(m)m.hidden=true;sel=null;mode='calendar';msg='';render();showPanel();syncHash()});
+/* ---------- Enhanced profiles: profile questions (D, 12 Dec 2026; spec: claude/fans-profiles-crosstabs.md) ----------
+   Optional questions for readers and members, 5 points per answer (once per question, ever). The questions come from
+   the profile_questions table, so more can be added later without changing this code. Year of birth and gender have a
+   private toggle (private by default); private answers are never shown next to a name. Members' nationality comes from
+   their application (changed on their profile), so only readers answer it here. Home club: pick it from the book or
+   write it in (writing it in never creates an entry; editors see which clubs come up). Shown on a member's entry to
+   signed-in readers, members and editors. Answers feed crosstabs later. */
+let PQ=null,MYANS=null,PQ_EDIT=false,PQ_BUSY=false,PQ_OF=new Map();
+async function loadPQ(force){if(!auth||!hasHome())return;if(PQ==='loading'||MYANS==='loading')return;if(PQ instanceof Array&&MYANS instanceof Map&&!force)return;
+  PQ='loading';MYANS='loading';
+  try{const[q,a]=await Promise.all([apiGet('profile_questions?select=*&active=eq.true&order=sort'),apiGet('profile_answers?select=*')]);
+    PQ=q;MYANS=new Map(a.map(x=>[x.question,x]))}catch(e){PQ='failed';MYANS='failed'}
+  if(mode==='mine')render()}
+const pqMemberNat=q=>q.kind==='nationality'&&!isReaderOnly();
+function pqShow(q,a){if(pqMemberNat(q))return ME&&ME.nationality?nationName(ME.nationality):'';if(!a)return'';
+  return q.kind==='nationality'?nationName(a.value):a.value}
+const pqClubs=()=>[...E.values()].filter(e=>e.type==='club').sort((a,b)=>a.name.localeCompare(b.name));
+function pqTile(){if(!auth||!hasHome())return'';if(PQ===null)loadPQ();
+  const ok=PQ instanceof Array&&MYANS instanceof Map,pr=ptRule('profile_answer'),each=pr?pr.points:5;
+  if(!ok)return`<section class="dt" id="mine-about" data-nav="About you"><h3>About you</h3><p class="note">${PQ==='failed'?'Could not be loaded just now.':'Loading…'}</p></section>`;
+  const done=PQ.filter(q=>pqMemberNat(q)?!!(ME&&ME.nationality):MYANS.has(q.key)).length;
+  if(PQ_EDIT){const clubs=pqClubs();
+    return`<section class="dt has" id="mine-about" data-nav="About you"><h3>About you</h3><form class="pqf" data-pqform="1">
+      ${PQ.map(q=>{const a=MYANS.get(q.key),v=a?a.value:'',id='pq-'+q.key,priv=q.can_private?`<label class="chk"><input type="checkbox" id="${id}-priv"${(a?a.private:q.private_default)?' checked':''}> Private: only used in totals, never shown with your name</label>`:'';
+        if(pqMemberNat(q))return`<label>${esc(q.label)}<input value="${esc(pqShow(q,a))}" disabled></label><p class="note">From your application. <button type="button" class="linky" data-account="1">Change it on your profile</button></p>`;
+        let f;
+        if(q.kind==='year'){const y=new Date().getFullYear()-18;f=`<select id="${id}">${opt('','Not answered',v)}${Array.from({length:y-1909},(_,i)=>String(y-i)).map(x=>opt(x,x,v)).join('')}</select>`}
+        else if(q.kind==='choice')f=`<select id="${id}">${opt('','Not answered',v)}${q.options.map(o=>opt(o,o,v)).join('')}</select>`;
+        else if(q.kind==='nationality'){const nat=NATIONS.slice().sort((a,b)=>a[1].localeCompare(b[1]));f=`<select id="${id}">${opt('','Not answered',v)}${nat.map(([c,n])=>opt(c,n,v)).join('')}</select>`}
+        else if(q.kind==='club')f=`<input id="${id}" list="pq-clubs" maxlength="${q.max_len}" value="${esc(v)}" placeholder="Start typing; pick it if it’s in the book, otherwise write it in"><datalist id="pq-clubs">${clubs.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist>`;
+        else f=q.max_len>150?`<textarea id="${id}" maxlength="${q.max_len}" rows="3">${esc(v)}</textarea>`:`<input id="${id}" maxlength="${q.max_len}" value="${esc(v)}"${q.key==='first_boat'?' placeholder="e.g. ‘Jackie’, my Mirror dinghy"':''}>`;
+        return`<label>${esc(q.label)}${a?'':` <span class="role">+${each} points</span>`}${f}</label>${priv}`}).join('')}
+      <p class="note">All optional. Year of birth and gender are private unless you untick Private. Everything else shows on your entry${isReaderOnly()?' once you’re listed':''} to signed-in readers and members.</p>
+      <div class="acts"><button class="btn go"${PQ_BUSY?' disabled':''}>Save</button><button type="button" class="btn" data-pqcancel="1">Cancel</button></div></form></section>`}
+  const rows=PQ.map(q=>{const a=MYANS.get(q.key),s=pqShow(q,a);
+    return`<li><div class="rl"><span class="role">${esc(q.label)}</span></div><div class="meta">${s?`<span>${esc(s)}</span>${a&&a.private?'<span>private</span>':''}`:`<span>Not answered · +${each} points</span>`}</div></li>`}).join('');
+  return`<section class="dt${done<PQ.length?' has':''}" id="mine-about" data-nav="About you"><h3>About you <span class="cnt">${done} of ${PQ.length}</span></h3><ul class="rel pqlist">${rows}</ul>
+    <div class="acts"><button type="button" class="btn go" data-pqedit="1">${done?'Edit your answers':'Answer the questions'}</button></div></section>`}
+function pqErr(m){m=String(m||'');return m.includes('profile_year')?'Year of birth: you need to be 18 or over.':m.includes('member_text_link')?'No web addresses in answers.':m.includes('profile_too_long')?'One of the answers is too long.':'That could not be saved just now.'}
+panel.addEventListener('click',e=>{const t=e.target;
+  if(t.closest('[data-pqedit]')){e.preventDefault();PQ_EDIT=true;msg='';render();return}
+  if(t.closest('[data-pqcancel]')){e.preventDefault();PQ_EDIT=false;render()}});
+panel.addEventListener('submit',async e=>{const f=e.target.closest('[data-pqform]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();if(PQ_BUSY)return;
+  PQ_BUSY=true;msg='';let got=0,err='';const clubs=new Map(pqClubs().map(c=>[c.name.toLowerCase(),c.id]));
+  for(const q of PQ){if(pqMemberNat(q))continue;const el=document.getElementById('pq-'+q.key);if(!el)continue;
+    const v=el.value.trim(),pv=document.getElementById('pq-'+q.key+'-priv'),priv=pv?pv.checked:null,a=MYANS.get(q.key);
+    const ent=q.kind==='club'&&v?clubs.get(v.toLowerCase())||null:null;
+    if((a?a.value:'')===v&&(priv===null||(a?a.private:q.private_default)===priv)&&(!a||(a.entity_id||null)===ent))continue;
+    if(!v&&!a)continue;
+    try{got+=await rpc('profile_answer_set',{p_question:q.key,p_value:v,p_entity:ent,p_private:priv})||0}catch(x){err=pqErr(x.message);break}}
+  PQ_BUSY=false;
+  if(err){msg=err;render();return}
+  PQ_EDIT=false;msg=got?`Saved. +${got} points.`:'Saved.';PQ_OF=new Map();if(got){MYPOINTS=null;loadMyPoints()}await loadPQ(true);render()});
+/* on a member's entry, under their bio: their public answers */
+function pqOfBlock(e){if(e.type!=='person'||!auth||!(hasHome()||canEdit)||!PROFILES.has(e.id))return'';
+  if(!PQ_OF.has(e.id)){PQ_OF.set(e.id,'loading');rpc('profile_answers_of',{p_person:e.id}).then(r=>{PQ_OF.set(e.id,r||[]);if(mode==='view'&&sel===e.id)render()}).catch(()=>PQ_OF.set(e.id,'failed'))}
+  const r=PQ_OF.get(e.id);if(!Array.isArray(r)||!r.length)return'';
+  return`<dl class="pqof">${r.map(x=>`<dt>${esc(x.label)}</dt><dd>${x.entity_id&&E.has(x.entity_id)?`<button type="button" class="ent" data-go="${esc(x.entity_id)}">${esc(x.value)}</button>`:esc(x.question==='nationality'?nationName(x.value):x.value)}</dd>`).join('')}</dl>`}
 /* ---------- I'm a fan (D, 12 Dec 2026; spec: claude/fans-profiles-crosstabs.md) ----------
    Readers and members tick ♡ I'm a fan on any entry (athletes, teams, events, sponsors, media...), as many as they like,
    never their own. Always public (D: "If you aren't willing to say you're a fan in public, you're not a fan"): signed-in
@@ -3373,7 +3431,7 @@ function paidPoll(){if(!PAID_BACK||PAID_POLL||!uid)return;let n=0;
 function listMine(){if(!auth||!hasHome()){mode=auth?'account':'signin';return render()}
   if(!isReaderOnly())paidPoll();
   /* 0.3.59: readers get the same home without the member parts (profile, organisations, points, invites) */
-  const RD=isReaderOnly();if(!RD)loadMyPoints();const P=!RD&&MYPOINTS&&MYPOINTS!=='loading'?MYPOINTS:null,ok=P&&!P.failed,e=!RD&&ME.entity_id&&E.get(ME.entity_id);
+  const RD=isReaderOnly();loadMyPoints();const P=MYPOINTS&&MYPOINTS!=='loading'?MYPOINTS:null,ok=P&&!P.failed,e=!RD&&ME.entity_id&&E.get(ME.entity_id);
   const later=navigator.onLine?'Loading…':'Available when you’re back online.';
   if(!RD)loadBill();const status=RD?'Reader':[canEdit?(IS_OWNER?'Owner and editor':'Editor'):CE?'Community editor':'',isFounding()?'Founding member':ME.tier==='paid'?'Paid member':'Member'].filter(Boolean).join(' · ');
   const done=RD?0:CHECK.filter(([k])=>ticked(k)).length;
@@ -3397,13 +3455,14 @@ function listMine(){if(!auth||!hasHome()){mode=auth?'account':'signin';return re
       ${recent.length?`<ul class="rel">${(MINE_OPEN.has('notes')?recent:recent.slice(0,3)).map(n=>noteItem(n,true)).join('')}</ul>`:'<p class="note">No notes yet. Use + Note at the bottom right, on any page: a note made on an entry shows there, for you only.</p>'}
       ${recent.length>3?`<div class="acts"><button type="button" class="btn" data-mineopen="notes">${MINE_OPEN.has('notes')?'Show fewer':'Show all '+recent.length}</button></div>`:''}</section>`)}
   /* 0.6.6 (D, 11 Dec 2026): the member's card, a QR code for events */
-  tiles.push(fanTile());
+  tiles.push(pqTile());tiles.push(fanTile());
   if(!RD)tiles.push(cardTile());
   /* D, 2 Dec 2026: points kept small for now: balance and one line, history on request */
-  if(!RD)tiles.push(`<section class="dt" id="points" data-nav="Points"><h3>Points <span class="cnt">${ok?Number(P.balance).toLocaleString('en-GB'):''}</span></h3>
+  /* 12 Dec 2026: readers earn points too (profile questions) */
+  tiles.push(`<section class="dt" id="points" data-nav="Points"><h3>Points <span class="cnt">${ok?Number(P.balance).toLocaleString('en-GB'):''}</span></h3>
     ${!P?`<p class="note">${later}</p>`:P.failed?'<p class="note">Points could not be loaded just now.</p>':`
       ${MINE_PTS_ALL?`${ptsHistory(P.history,20)}<p class="note ptterms">Points have no cash value, can’t be transferred, and how they’re earned and used may change.</p>`:''}
-      <div class="acts"><button type="button" class="btn" data-minepts="1">${MINE_PTS_ALL?'Hide history':'Show history'}</button>${!ME.photo_path&&ptRule('profile_photo')?`<span class="note">Add a profile photo for ${ptRule('profile_photo').points} points.</span>`:''}</div>`}</section>`);
+      <div class="acts"><button type="button" class="btn" data-minepts="1">${MINE_PTS_ALL?'Hide history':'Show history'}</button>${!RD&&!ME.photo_path&&ptRule('profile_photo')?`<span class="note">Add a profile photo for ${ptRule('profile_photo').points} points.</span>`:''}</div>`}</section>`);
   if(!RD)tiles.push(navigator.onLine||(MYINVITE&&MYINVITE!=='loading')?inviteSection().replace('<section class="psec">','<section class="dt" id="mine-invite" data-nav="Invite">'):`<section class="dt" id="mine-invite" data-nav="Invite"><h3>Invite people</h3><p class="note">${later}</p></section>`);
   /* D, 2 Dec 2026: this is home for signed-in members, so it also carries the overview's In the news and Coming up (same
      functions as the overview; Featured left out, it's for new visitors: D, 2 Dec 2026). Desktop: those on the left, the member's own tiles on the right. Phones: one
@@ -3461,6 +3520,8 @@ async function openDashboard(){rpc('community_editor_board',{}).then(r=>{CE_LIST
   const readers=await get('readers?select=name,email,status,news_ok,signed_up_at,confirmed_at&order=signed_up_at.desc&limit=500',[]);
   /* D, 9 Dec 2026: flag members who start 100+ Marketplace conversations in 30 days (counts only, never content) */
   const heavy=await rpc('msg_heavy',{p_min:100}).catch(()=>[]);
+  /* 12 Dec 2026: home clubs members and readers wrote in that aren't in the book, most mentioned first */
+  const clubsMissing=await rpc('profile_clubs_missing',{p_limit:50}).catch(()=>[]);
   pendingApps=apps.length;pendingClaims=claims.length;openReports=reps.length;
   // housekeeping, from the book already loaded
   /* not on the map: entries that can't be reached from The Dark Blue Book through real links. "Listed in" placeholders
@@ -3471,7 +3532,7 @@ async function openDashboard(){rpc('community_editor_board',{}).then(r=>{CE_LIST
   const onMap=new Set(['darkbluebook']),q=['darkbluebook'];while(q.length)for(const n of adj.get(q.pop())||[])if(!onMap.has(n)){onMap.add(n);q.push(n)}
   const hasPerson=new Set();L.forEach(l=>{const a=E.get(l.from),b=E.get(l.to);if(a&&b){if(a.type==='person')hasPerson.add(b.id);if(b.type==='person')hasPerson.add(a.id)}});
   const ents=[...E.values()].sort((a,b)=>a.name.localeCompare(b.name));
-  DASH={heavy:heavy||[],readers,apps,claims,reps,usage,searches,ptsRecent:ptsRecent||[],ptRules:ptRules||[],jobs:jobsNew||[],
+  DASH={heavy:heavy||[],clubsMissing:clubsMissing||[],readers,apps,claims,reps,usage,searches,ptsRecent:ptsRecent||[],ptRules:ptRules||[],jobs:jobsNew||[],
     noLinks:ents.filter(e=>!onMap.has(e.id)&&e.id!=='media'),
     noPeople:ents.filter(e=>['team','club','org','event'].includes(e.type)&&!hasPerson.has(e.id)),
     member:ents.filter(e=>e.origin==='member')};
@@ -3512,6 +3573,7 @@ function listDashboard(){
     tile('missed','Searched for, not found (30 days)',S.missed.length,S.missed.map(x=>li(`<strong>${esc(x.term)}</strong>`,`<span>${x.n} ${x.n===1?'search':'searches'}</span>`)),'','Nothing missed.'),
     tile('member','Member-added entries to check',D.member.length,D.member.map(e=>li(ent(e.id)+` <span class="role">${esc(kindLabel(e))}</span>`)),'','All member additions checked.'),
     tile('nolinks','Not linked to the map (only Listed in, or cut off)',D.noLinks.length,D.noLinks.map(e=>li(ent(e.id)+` <span class="role">${esc(kindLabel(e))}</span>`)),'','Every entry is linked to the map.'),
+    tile('clubsmissing','Home clubs written in, not in the book',D.clubsMissing.length,D.clubsMissing.map(c=>li(`<strong>${esc(c.club)}</strong>`,`<span>${c.n} ${c.n===1?'person':'people'}</span>`)),'','None yet.'),
     tile('nopeople','Teams, clubs, organisations and events with no people',D.noPeople.length,D.noPeople.map(e=>li(ent(e.id)+` <span class="role">${esc(kindLabel(e))}</span>`)),'','All have people linked.'),
     `<section class="dt dt-chg">${AUDIT.length?changes().replace('<section class="chg">','<div class="chg">').replace(/<\/section>$/,'</div>'):'<h3>Latest changes</h3><p class="note">No changes yet.</p>'}</section>`];
   panel.innerHTML=`<div><h2>Editor dashboard</h2><p class="note">Editors only. Each list shows its latest 5.</p></div>${msg?`<div class="msg">${esc(msg)}</div>`:''}
