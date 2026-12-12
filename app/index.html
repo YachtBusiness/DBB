@@ -2445,7 +2445,8 @@ function pqTile(){if(!auth||!hasHome())return'';if(PQ===null)loadPQ();
     return`<li><div class="rl"><span class="role">${esc(q.label)}</span></div><div class="meta">${s?`<span>${esc(s)}</span>${a&&a.private?'<span>private</span>':''}`:`<span>Not answered · +${each} points</span>`}</div></li>`}).join('');
   return`<section class="dt${done<PQ.length?' has':''}" id="mine-about" data-nav="About you"><h3>About you <span class="cnt">${done} of ${PQ.length}</span></h3><ul class="rel pqlist">${rows}</ul>
     <div class="acts"><button type="button" class="btn go" data-pqedit="1">${done?'Edit your answers':'Answer the questions'}</button></div></section>`}
-function pqErr(m){m=String(m||'');return m.includes('profile_year')?'Year of birth: you need to be 18 or over.':m.includes('member_text_link')?'No web addresses in answers.':m.includes('profile_too_long')?'One of the answers is too long.':'That could not be saved just now.'}
+const PQ_TEXT_BAD=/[<>]|\b[a-z0-9-]+\.[a-z]{2,24}\b/i;
+function pqErr(m){m=String(m||'');return m.includes('profile_year')?'Year of birth: you need to be 18 or over.':m.includes('profile_text')||m.includes('member_text_link')?'No web addresses, email addresses or HTML in answers.':m.includes('profile_too_long')?'One of the answers is too long.':'That could not be saved just now.'}
 panel.addEventListener('click',e=>{const t=e.target;
   if(t.closest('[data-pqedit]')){e.preventDefault();PQ_EDIT=true;msg='';render();return}
   if(t.closest('[data-pqcancel]')){e.preventDefault();PQ_EDIT=false;render()}});
@@ -2454,6 +2455,7 @@ panel.addEventListener('submit',async e=>{const f=e.target.closest('[data-pqform
   for(const q of PQ){if(pqMemberNat(q))continue;const el=document.getElementById('pq-'+q.key);if(!el)continue;
     const v=el.value.trim(),pv=document.getElementById('pq-'+q.key+'-priv'),priv=pv?pv.checked:null,a=MYANS.get(q.key);
     const ent=q.kind==='club'&&v?clubs.get(v.toLowerCase())||null:null;
+    if(['text','club'].includes(q.kind)&&!ent&&(MEMBER_TEXT_BAD.test(v)||PQ_TEXT_BAD.test(v))){err=q.label+': no web addresses, email addresses or HTML.';break}
     if((a?a.value:'')===v&&(priv===null||(a?a.private:q.private_default)===priv)&&(!a||(a.entity_id||null)===ent))continue;
     if(!v&&!a)continue;
     try{got+=await rpc('profile_answer_set',{p_question:q.key,p_value:v,p_entity:ent,p_private:priv})||0}catch(x){err=pqErr(x.message);break}}

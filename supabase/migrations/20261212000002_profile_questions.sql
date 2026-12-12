@@ -70,6 +70,12 @@ begin
 end $$;
 revoke all on function public.points_reward_ref(uuid, text, text, text) from public, anon, authenticated;
 
+-- text in answers: no links (the members' rule, plus any word.word web address) and no HTML (D, 12 Dec 2026)
+create or replace function public.profile_text_ok(t text) returns boolean
+language sql immutable set search_path = '' as $$
+  select public.member_text_ok(t) and t !~ '[<>]' and t !~* '\m[a-z0-9-]+\.[a-z]{2,24}\M'
+$$;
+
 -- answer (or change) a question; an empty value clears it. Returns points given (0 if none).
 create or replace function public.profile_answer_set(p_question text, p_value text, p_entity text default null,
                                                      p_private boolean default null)
@@ -101,7 +107,7 @@ begin
   end if;
   if q.kind <> 'club' then ent := null; end if;
   if char_length(v) > q.max_len then raise exception 'profile_too_long' using errcode = 'P0001'; end if;
-  if q.kind in ('text', 'club') and not public.member_text_ok(v) then raise exception 'member_text_link' using errcode = 'P0001'; end if;
+  if q.kind in ('text', 'club') and ent is null and not public.profile_text_ok(v) then raise exception 'profile_text' using errcode = 'P0001'; end if;
   priv := case when q.can_private then coalesce(p_private, (select a.private from public.profile_answers a where a.user_id = me and a.question = q.key), q.private_default) else false end;
   insert into public.profile_answers (user_id, question, value, entity_id, private)
   values (me, q.key, v, ent, priv)
