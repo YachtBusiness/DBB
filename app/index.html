@@ -2481,17 +2481,19 @@ function profTop(title,since){const c=pqCount()||{done:0,total:0};
   return`<div class="ptop"><h2>${esc(title)}</h2><p class="note">${esc(since)}</p>${N?`<div class="mprog"><span class="bar"><i style="width:${Math.round(n/N*100)}%"></i></span><span>Your profile: ${n} of ${N} done</span></div>`:''}
     <p class="ptsline">Your points, invite link, notes and bookmarks are on your <button type="button" class="linky" data-tomine="1">Dashboard</button>.</p></div>
     <nav class="mchips minenav pnav" aria-label="Profile sections"><button type="button" class="mchip" data-minego="pf-main">Profile</button><button type="button" class="mchip" data-minego="pf-about">About you</button></nav>`}
+const PQ_TEXT_BAD=/[<>]|\b[a-z0-9-]+\.[a-z]{2,24}\b/i;
 function pqErr(m){m=String(m||'');return m.includes('profile_year')?'Year of birth: you need to be 18 or over.':m.includes('profile_text')||m.includes('member_text_link')?'No web addresses, email addresses or HTML in answers.':m.includes('profile_too_long')?'One of the answers is too long.':'That could not be saved just now.'}
 panel.addEventListener('submit',async e=>{const f=e.target.closest('[data-pqform]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();if(PQ_BUSY)return;
   if(typeof collectProfile==='function')collectProfile();
   PQ_BUSY=true;PQ_MSG='';msg='';{const b=f.querySelector('button.go');if(b){b.disabled=true;b.textContent='Saving…'}}let got=0,err='';const clubs=new Map(pqClubs().map(c=>[c.name.toLowerCase(),c.id]));
-  for(const q of PQ){if(pqMemberNat(q))continue;const el=document.getElementById('pq-'+q.key);if(!el)continue;
+  try{for(const q of PQ){if(pqMemberNat(q))continue;const el=document.getElementById('pq-'+q.key);if(!el)continue;
     const v=el.value.trim(),pv=document.getElementById('pq-'+q.key+'-priv'),priv=pv?pv.checked:null,a=MYANS.get(q.key);
     const ent=q.kind==='club'&&v?clubs.get(v.toLowerCase())||null:null;
     if(['text','club'].includes(q.kind)&&!ent&&(MEMBER_TEXT_BAD.test(v)||PQ_TEXT_BAD.test(v))){err=q.label+': no web addresses, email addresses or HTML.';break}
     if((a?a.value:'')===v&&(priv===null||(a?a.private:q.private_default)===priv)&&(!a||(a.entity_id||null)===ent))continue;
     if(!v&&!a)continue;
-    try{got+=await rpc('profile_answer_set',{p_question:q.key,p_value:v,p_entity:ent,p_private:priv})||0}catch(x){err=pqErr(x.message);break}}
+    try{got+=await rpc('profile_answer_set',{p_question:q.key,p_value:v,p_entity:ent,p_private:priv})||0}catch(x){err=pqErr(x.message);break}}}
+  catch(x){err='That could not be saved just now.'}
   PQ_BUSY=false;
   if(err){PQ_MSG=err;render();return}
   /* D, 12 Dec 2026: the message goes by the button (the page message is off screen by then) */
