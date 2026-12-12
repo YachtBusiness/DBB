@@ -823,7 +823,7 @@ async function checkAuth(){const t=await token().catch(()=>null);if(!t){canEdit=
 function formSignin(){panel.innerHTML=`<form id="fs"><h2>Sign in</h2>${msg?`<div class="msg">${esc(msg)}</div>`:''}
   <p class="note">For readers, members, applicants and editors. Enter your email and we’ll send you a sign-in link. Open it on this device.</p>
   <label>Email<input id="fs-email" type="email" required autocomplete="email"></label>
-  ${IS_SANDBOX?'<label>Password (sandbox test accounts only)<input id="fs-pw" type="password" autocomplete="current-password"></label><p class="note">Sandbox: sign in as editor@example.com, member@example.com or member2@example.com with the test password. Leave it blank to get an emailed link instead.</p>':''}
+  ${IS_SANDBOX?'<label>Password (sandbox test accounts only)<input id="fs-pw" type="password" autocomplete="current-password"></label><p class="note">Sandbox: sign in as editor@example.com, member@example.com, member2@example.com or reader@example.com with the test password. Leave it blank to get an emailed link instead.</p>':''}
   <div class="acts"><button class="btn go">${IS_SANDBOX?'Sign in':'Send link'}</button><button type="button" class="btn" data-cancel="1">Cancel</button></div><p class="who">No account yet? <button type="button" class="linky" data-join="1">Join</button></p></form>`}
 /* confirm link from the application or reminder email (0.3.39): confirms the email without signing in */
 let CONFIRM={state:''};
