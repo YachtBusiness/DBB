@@ -85,3 +85,15 @@ language sql stable security definer set search_path to '' as $$
 $$;
 revoke execute on function public.fan_of(text) from public, anon;
 grant execute on function public.fan_of(text) to authenticated;
+
+-- for the organisation cards on an owner's or manager's Dashboard: total fans and new in the last 30 days
+-- (counts are public anyway, so any signed-in account may ask)
+create or replace function public.fan_stats(p_entities text[])
+returns table (entity_id text, n int, n30 int)
+language sql stable security definer set search_path to '' as $$
+  select f.entity_id, count(*)::int, count(*) filter (where f.created_at > now() - interval '30 days')::int
+    from public.fans f where f.entity_id = any(p_entities) and public.fan_ok(f.user_id)
+   group by f.entity_id
+$$;
+revoke execute on function public.fan_stats(text[]) from public, anon;
+grant execute on function public.fan_stats(text[]) to authenticated;

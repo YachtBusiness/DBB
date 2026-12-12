@@ -679,8 +679,8 @@ function render(){navMark();
     h+=attOfGroup(e);h+=fanOfGroup(e);
     if(past.length)h+=`<details class="grp"><summary><b style="border-color:var(--muted)"></b>Past <span class="cnt">${past.length}</span></summary><ul class="rel">${past.map(l=>row(l,sel)).join('')}</ul></details>`;
     panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' \u00b7 '))}</span>`:''}${e.origin==='member'?'<span class="chip mem">added by member</span>':''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>${canEdit&&e.origin==='member'?`<div class="owner"><span>Added by a member${e.sectorNote?': “'+esc(e.sectorNote)+'”':''}. Check it, then</span><button type="button" class="btn" data-promote="entities" data-pid="${esc(e.id)}">Mark as checked</button></div>`:''}
-      <h2>${esc(e.name)}</h2>${bmkButton(e)}${fanButton(e)}${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${fansBlock(e)}${profileBlock(e)}${e.type!=='org'?aboutBlock(e):''}${e.type!=='org'?notesBlock({entity:e.id}):''}${e.type!=='org'?newsBlock(e):''}${orgProfileBlock(e)}${e.type==='org'?aboutBlock(e):''}${e.type==='org'?notesBlock({entity:e.id}):''}${latestBlock(e)}${e.type==='org'?newsBlock(e):''}${jobsOrgBlock(e)}${m}
-      ${offersGroups(e)}${h||'<p class="note">No links recorded yet.</p>'}${(t=>t?`<details class="tld"><summary>Timeline</summary>${t}</details>`:'')(timeline(mine,sel))}${tools}${ceTools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>${aboutFoot(e)}`;
+      <h2>${esc(e.name)}</h2>${bmkButton(e)}${fanButton(e)}${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${profileBlock(e)}${e.type!=='org'?aboutBlock(e):''}${e.type!=='org'?notesBlock({entity:e.id}):''}${e.type!=='org'?newsBlock(e):''}${orgProfileBlock(e)}${e.type==='org'?aboutBlock(e):''}${e.type==='org'?notesBlock({entity:e.id}):''}${latestBlock(e)}${e.type==='org'?newsBlock(e):''}${jobsOrgBlock(e)}${m}
+      ${offersGroups(e)}${h||'<p class="note">No links recorded yet.</p>'}${fansBlock(e)}${(t=>t?`<details class="tld"><summary>Timeline</summary>${t}</details>`:'')(timeline(mine,sel))}${tools}${ceTools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>${aboutFoot(e)}`;
     return}
   const vis=new Set(visibleLinks().map(l=>l.id)),A=scope?L.filter(l=>vis.has(l.id)):L.filter(active);
   const un=A.filter(l=>!l.source).length;
@@ -2412,7 +2412,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-cal]');if(
    never their own. Always public (D: "If you aren't willing to say you're a fan in public, you're not a fan"): signed-in
    readers and members see who the fans are, newest first; logged out, the count only. A member's entry lists what
    they're a fan of; the Dashboard has a Fan of tile. Online only (unlike bookmarks). Feeds crosstabs' fan groups later. */
-let FAN_COUNTS=new Map(),MYFANS=null,FANS_OF=new Map(),FAN_OF=new Map(),FANS_OPEN=new Set(),FAN_BUSY=false;
+let FANS_GRP=new Set(),FAN_STATS=new Map(),FAN_STATS_FOR='',FAN_COUNTS=new Map(),MYFANS=null,FANS_OF=new Map(),FAN_OF=new Map(),FANS_OPEN=new Set(),FAN_BUSY=false;
 const fanOn=()=>!!auth&&hasHome();
 const isFan=id=>MYFANS instanceof Map&&MYFANS.has(id);
 const fanCountText=n=>`${n.toLocaleString('en-GB')} fan${n===1?'':'s'}`;
@@ -2432,15 +2432,19 @@ function fanButton(e){if(!fanOn()||!e||e.type==='group'||fanSelf(e))return'';if(
 /* the fans on an entry: count for everyone, names for signed-in readers, members and editors (newest 5, then +N more) */
 function fansBlock(e){if(!e||e.type==='group')return'';const n=FAN_COUNTS.get(e.id)||0;
   if(!auth||!(fanOn()||canEdit)){if(!n)return'';return`<section class="att fans"><p class="attn"><strong>♥ ${fanCountText(n)}</strong>${auth?'':' · <button type="button" class="linky" data-join="1">Join free</button> to see who, and to say you’re a fan'}</p></section>`}
-  if(!n)return'';loadFansOf(e.id);const who=FANS_OF.get(e.id),open=FANS_OPEN.has(e.id);
-  const list=who==='loading'||!who?'<p class="note">Loading…</p>':who==='failed'?'<p class="note">The fans could not be loaded just now.</p>':!who.length?'':
-    `<ul class="fanlist">${(open?who:who.slice(0,5)).map(w=>`<li>${w.entity_id&&E.has(w.entity_id)?`<button type="button" class="ent" data-go="${esc(w.entity_id)}">${esc(w.name)}</button>`:`<span>${esc(w.name)}</span>`}<span class="since">since ${esc(fmtDate(w.since))}</span></li>`).join('')}</ul>
-     ${who.length>5?`<div class="acts"><button type="button" class="btn" data-fansall="${esc(e.id)}">${open?'Show fewer':'+'+(who.length-5)+' more'}</button></div>`:''}`;
-  return`<section class="att fans"><h3>Fans <span class="cnt">${n}</span></h3>${list}</section>`}
+  /* signed in: a closed group below the links and above the Timeline, like Past (D, 12 Dec 2026: an entry can have thousands of fans) */
+  if(!n)return'';const open=FANS_OPEN.has(e.id),who=FANS_OF.get(e.id);if(FANS_GRP.has(e.id))loadFansOf(e.id);
+  const list=!who?'':who==='loading'?'<p class="note">Loading…</p>':who==='failed'?'<p class="note">The fans could not be loaded just now.</p>':!who.length?'':
+    `<ul class="rel fanlist">${(open?who:who.slice(0,10)).map(w=>`<li><div class="rl">${w.entity_id&&E.has(w.entity_id)?`<button type="button" class="ent" data-go="${esc(w.entity_id)}">${esc(w.name)}</button>`:`<span>${esc(w.name)}</span>`}</div><div class="meta"><span>${w.kind==='reader'?'Reader · ':''}since ${esc(fmtDate(w.since))}</span></div></li>`).join('')}</ul>
+     ${who.length>10?`<div class="acts"><button type="button" class="btn" data-fansall="${esc(e.id)}">${open?'Show fewer':'+'+(who.length-10).toLocaleString('en-GB')+' more'}</button></div>`:''}`;
+  return`<details class="grp fans" data-fansgrp="${esc(e.id)}"${FANS_GRP.has(e.id)?' open':''}><summary><b style="border-color:var(--navy)"></b>Fans <span class="cnt">${n.toLocaleString('en-GB')}</span></summary>${list}</details>`}
 /* on a member's entry, with their roles: what they're a fan of */
 function fanOfGroup(e){if(e.type!=='person'||!auth||!(fanOn()||canEdit)||!PROFILES.has(e.id))return'';loadFanOf(e.id);const r=FAN_OF.get(e.id);
   if(!Array.isArray(r))return'';const ok=r.filter(x=>E.has(x.entity_id));if(!ok.length)return'';
   return`<details class="grp"><summary><b style="border-color:var(--muted)"></b>Fan of <span class="cnt">${ok.length}</span></summary><ul class="rel">${ok.map(x=>`<li><div class="rl"><button type="button" class="ent" data-go="${esc(x.entity_id)}">${esc(E.get(x.entity_id).name)}</button></div><div class="meta"><span>${esc(kindLabel(E.get(x.entity_id)))}</span><span>since ${esc(fmtDate(x.since))}</span></div></li>`).join('')}</ul></details>`}
+/* fan numbers on the organisation cards of an owner's or manager's Dashboard */
+async function loadFanStats(ids){const k=ids.slice().sort().join(',');if(!auth||!k||k===FAN_STATS_FOR)return;FAN_STATS_FOR=k;
+  try{FAN_STATS=new Map((await rpc('fan_stats',{p_entities:ids})).map(x=>[x.entity_id,x]))}catch(e){FAN_STATS_FOR=''}if(mode==='mine')render()}
 /* the Dashboard tile */
 function fanTile(){if(!fanOn())return'';if(MYFANS===null)loadMyFans();
   const r=MYFANS instanceof Map?[...MYFANS.keys()].filter(id=>E.has(id)).sort((a,b)=>E.get(a).name.localeCompare(E.get(b).name)):[];
@@ -2451,7 +2455,8 @@ async function fanSet(id,on){if(FAN_BUSY)return;FAN_BUSY=true;msg='';
   FAN_COUNTS.set(id,Math.max(0,(FAN_COUNTS.get(id)||0)+(on?1:-1)));render();
   try{await rpc('fan_set',{p_entity:id,p_on:on})}
   catch(x){const m=String(x.message||'');msg=m.includes('fan_self')?'You can’t be a fan of your own entry.':m.includes('too_many_fans')?'That’s the limit of 500. Drop one first.':m.includes('fan_not_allowed')?'Fans are signed-in readers and members.':'That could not be saved just now.'}
-  FAN_BUSY=false;FANS_OF.delete(id);FAN_OF=new Map();await Promise.all([loadMyFans(true),loadFanCounts()]);render()}
+  FAN_BUSY=false;FANS_OF.delete(id);FAN_OF=new Map();FAN_STATS_FOR='';await Promise.all([loadMyFans(true),loadFanCounts()]);render()}
+panel.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.fansgrp)return;const id=d.dataset.fansgrp;if(d.open){FANS_GRP.add(id);loadFansOf(id)}else FANS_GRP.delete(id)},true);
 panel.addEventListener('click',async e=>{const t=e.target;let b;
   if(b=t.closest('[data-fan]')){e.preventDefault();const id=b.dataset.fan;await fanSet(id,!isFan(id));return}
   if(b=t.closest('[data-fanoff]')){e.preventDefault();await fanSet(b.dataset.fanoff,false);return}
@@ -3300,12 +3305,12 @@ function mineOrgJobs(id){if(!JOBS_ORG.has(id)){JOBS_ORG.set(id,null);loadOrgJobs
 /* D, 2 Dec 2026: people come here for themselves or for their organisation, so the organisations sit beside the member
    block at the top (under it on phones), one card each with job figures and quick buttons. Members with none get a
    prompt to claim theirs. */
-function mineOrgPanel(){const R=(MYORGS.roles||[]).filter(x=>E.has(x.entity_id)),C=(MYORGS.claims||[]).filter(x=>E.has(x.entity_id)),I=(MYORGS.invites||[]).filter(x=>E.has(x.entity_id));
+function mineOrgPanel(){loadFanStats((MYORGS.roles||[]).map(x=>x.entity_id).filter(id=>E.has(id)));const R=(MYORGS.roles||[]).filter(x=>E.has(x.entity_id)),C=(MYORGS.claims||[]).filter(x=>E.has(x.entity_id)),I=(MYORGS.invites||[]).filter(x=>E.has(x.entity_id));
   if(!R.length&&!C.length&&!I.length)return`<section class="morgs mclaim"><h3>Your organisations</h3><p class="note">Run an organisation that’s in the book? Claim it to manage its profile${jobPaid()?' and post jobs':''}.</p>${MINE_FIND===null?`<div class="acts"><button type="button" class="btn" data-minefind="1">Find your organisation</button></div>`:`<label>Organisation name<input id="mine-find" type="search" autocomplete="off" value="${esc(MINE_FIND)}" placeholder="Start typing its name"></label><ul class="rel" id="mine-find-hits">${mineFindHits()}</ul>`}</section>`;
   const logo=e=>e.logo?`<img class="logo" crossorigin="anonymous" src="${esc(logoUrl(e.logo))}" alt="" loading="lazy">`:`<span class="logo ph" aria-hidden="true">${esc(e.name.slice(0,1))}</span>`;
   const card=(x,label,body)=>{const e=E.get(x.entity_id);return`<li class="morg">${logo(e)}<div class="mcol"><div class="rl"><button type="button" class="ent" data-go="${esc(e.id)}">${esc(e.name)}</button> <span class="role">${esc(label)}</span></div>${body}</div></li>`};
-  const roleCard=x=>{const e=E.get(x.entity_id),jobs=JOB_KINDS.includes(e.type),j=jobs?mineOrgJobs(e.id):'';
-    return card(x,x.role,`${j?`<div class="meta">${j}</div>`:''}<div class="acts"><button type="button" class="mini" data-go="${esc(e.id)}">Open</button>${jobs&&canPostFor(e.id)?`<button type="button" class="mini" data-jobnew="${esc(e.id)}">Post a job</button>`:''}${x.role==='owner'?`<button type="button" class="mini" data-orgpeople="${esc(e.id)}">Managers</button>`:''}</div>`)};
+  const roleCard=x=>{const e=E.get(x.entity_id),jobs=JOB_KINDS.includes(e.type),j=jobs?mineOrgJobs(e.id):'',fs=FAN_STATS.get(e.id);
+    return card(x,x.role,`${fs&&fs.n?`<div class="meta"><span>♥ ${fanCountText(fs.n)}${fs.n30?` · ${fs.n30.toLocaleString('en-GB')} new in 30 days`:''}</span></div>`:''}${j?`<div class="meta">${j}</div>`:''}<div class="acts"><button type="button" class="mini" data-go="${esc(e.id)}">Open</button>${jobs&&canPostFor(e.id)?`<button type="button" class="mini" data-jobnew="${esc(e.id)}">Post a job</button>`:''}${x.role==='owner'?`<button type="button" class="mini" data-orgpeople="${esc(e.id)}">Managers</button>`:''}</div>`)};
   return`<section class="morgs"><h3>Your organisations <span class="cnt">${R.length}</span></h3><ul class="rel">${I.map(x=>card(x,'invited to manage',`<div class="acts"><button type="button" class="mini" data-invyes="${esc(x.entity_id)}">Accept</button><button type="button" class="mini" data-invno="${esc(x.entity_id)}">Decline</button></div>`)).join('')}${R.map(roleCard).join('')}${C.map(x=>card(x,'claim sent','<div class="meta"><span>Waiting for an editor</span></div>')).join('')}</ul></section>`}
 /* D, 2 Dec 2026: Find your organisation opens its own search box under the button (the top search was too easy to miss) */
 let MINE_FIND=null;
