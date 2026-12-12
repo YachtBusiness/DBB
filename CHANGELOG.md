@@ -2,6 +2,15 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.6.7 (12 December 2026)
+
+I'm a fan (D, 12 Dec 2026; spec `claude/fans-profiles-crosstabs.md`, feature 3 of I'm a fan, enhanced profiles and crosstabs, built first because crosstabs needs the fan groups). Built on the sandbox.
+- Readers and members tick ♡ I'm a fan on any entry (not their own), up to 500. Always public (D: "If you aren't willing to say you're a fan in public, you're not a fan"). No points.
+- Entry, signed in: Fans is a closed group below the link sections and above the Timeline (an entry can have thousands); opening it loads the newest 10 (then +N more) with "since <date>"; members link to their entry, readers are marked Reader. Logged out: "♥ N fans · Join free to see who" near the top.
+- A member's entry: Fan of group with their roles. Dashboard: Fan of section (× to drop one); organisation cards show fans and new fans in 30 days to owners and managers. The fuller owner view waits for the organisation dashboard revamp (Medium).
+- Database: migration 20261212000001_fans.sql (additive): table `fans`; `fan_set`, `fan_counts` (anon and authenticated), `fans_of`, `fan_of`, `fan_stats` (signed in), helper `fan_ok` (accepted member or confirmed reader).
+- Privacy notice: new section Being a fan. Service worker cache `dbb-0.6.7`.
+
 ## 0.6.6 (11 December 2026)
 
 The member's card (D, 11 Dec 2026; spec `claude/member-card.md`). A QR code for events, after LinkedIn moved its business card to the phone wallet: the book's version saves the person with a private note about where you met, which LinkedIn's connect doesn't. Built on the sandbox.
