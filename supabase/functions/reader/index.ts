@@ -39,7 +39,7 @@ async function googleUser(credential: string) {
   return { email: String(t.email).trim().toLowerCase(), name };
 }
 
-const ALLOWED = [/^https:\/\/app\.darkbluebook\.com$/, /^https:\/\/([a-z0-9-]+\.)?dbb-2k3\.pages\.dev$/];
+const ALLOWED = [/^https:\/\/(app|preview|sandbox)\.darkbluebook\.com$/, /^https:\/\/([a-z0-9-]+\.)?dbb-2k3\.pages\.dev$/];
 const cors = (origin: string) => ({
   "Access-Control-Allow-Origin": ALLOWED.some((r) => r.test(origin)) ? origin : "https://app.darkbluebook.com",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",

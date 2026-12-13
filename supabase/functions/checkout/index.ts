@@ -25,7 +25,7 @@ const PRICES: Record<string, string> = {
 };
 const STRIPE_VERSION = "2025-03-31.basil";
 
-const ALLOWED = [/^https:\/\/app\.darkbluebook\.com$/, /^https:\/\/([a-z0-9-]+\.)?dbb-2k3\.pages\.dev$/];
+const ALLOWED = [/^https:\/\/(app|preview|sandbox)\.darkbluebook\.com$/, /^https:\/\/([a-z0-9-]+\.)?dbb-2k3\.pages\.dev$/];
 const okOrigin = (o: string) => ALLOWED.some((r) => r.test(o));
 const cors = (origin: string) => ({
   "Access-Control-Allow-Origin": okOrigin(origin) ? origin : "https://app.darkbluebook.com",

@@ -9,3 +9,7 @@ https://:sub.dbb-2k3.pages.dev/*
   X-Robots-Tag: noindex
 https://dbb-2k3.pages.dev/*
   X-Robots-Tag: noindex
+https://sandbox.darkbluebook.com/*
+  X-Robots-Tag: noindex
+https://preview.darkbluebook.com/*
+  X-Robots-Tag: noindex

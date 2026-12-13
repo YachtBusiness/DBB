@@ -16,7 +16,7 @@ const APP = "https://app.darkbluebook.com/";
 // optional WhatsApp community, announcements from the editors only for now (added 19 Nov 2026)
 const WHATSAPP = Deno.env.get("WHATSAPP_INVITE") || "https://chat.whatsapp.com/KqLpMwiny6O0f6Sr7qNgvC";
 
-const ALLOWED = [/^https:\/\/app\.darkbluebook\.com$/, /^https:\/\/([a-z0-9-]+\.)?dbb-2k3\.pages\.dev$/];
+const ALLOWED = [/^https:\/\/(app|preview|sandbox)\.darkbluebook\.com$/, /^https:\/\/([a-z0-9-]+\.)?dbb-2k3\.pages\.dev$/];
 const cors = (origin: string) => ({
   "Access-Control-Allow-Origin": ALLOWED.some((r) => r.test(origin)) ? origin : "https://app.darkbluebook.com",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",

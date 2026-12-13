@@ -9,7 +9,7 @@
    /polls, /polls/<code>  public poll pages (crosstabs module, 13 Dec 2026; see the Crosstabs block below)
    Only these paths reach this worker (see _routes.json); everything else is served as static files.
    Live and preview read the live book; any other address reads the sandbox, as the app does. */
-const LIVE_HOSTS = ['app.darkbluebook.com', 'preview.dbb-2k3.pages.dev', 'dbb-2k3.pages.dev'];
+const LIVE_HOSTS = ['app.darkbluebook.com', 'preview.darkbluebook.com', 'preview.dbb-2k3.pages.dev', 'dbb-2k3.pages.dev'];
 const DB = {
   live: ['https://mntfwjwjcfdanxfpipgm.supabase.co', 'sb_publishable_XfrmGdoOfFhWgK0ybagpdA_MxfVZauP'],
   sandbox: ['https://kttiojuuynaznqrcwbyy.supabase.co', 'sb_publishable_x3NTVTSCTWkt3aaYtsncwA__-Xd-tt2'],

@@ -22,7 +22,7 @@ const PUBLIC = Deno.env.get("SUPABASE_ANON_KEY") || firstKey(Deno.env.get("SUPAB
 const UA = "TheDarkBlueBook/1.0 (+https://app.darkbluebook.com/#yacht-racing-media)";
 const KEEP = 10;
 
-const ALLOWED = [/^https:\/\/app\.darkbluebook\.com$/, /^https:\/\/([a-z0-9-]+\.)?dbb-2k3\.pages\.dev$/, /^http:\/\/localhost(:\d+)?$/];
+const ALLOWED = [/^https:\/\/(app|preview|sandbox)\.darkbluebook\.com$/, /^https:\/\/([a-z0-9-]+\.)?dbb-2k3\.pages\.dev$/, /^http:\/\/localhost(:\d+)?$/];
 const cors = (origin: string) => ({
   "Access-Control-Allow-Origin": ALLOWED.some((r) => r.test(origin)) ? origin : "https://app.darkbluebook.com",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",

@@ -421,7 +421,7 @@ document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.busy){e.pre
   f.dataset.busy='1';const btns=[...f.querySelectorAll('button:not([type=button])')].filter(b=>!b.disabled);btns.forEach(b=>{b.disabled=true;b.classList.add('wait')});
   const check=()=>{if(!f.isConnected)return;if(inflight>0)return setTimeout(check,250);delete f.dataset.busy;btns.forEach(b=>{if(b.classList.contains('wait')){b.disabled=false;b.classList.remove('wait')}})};
   setTimeout(check,400)},true);
-const LIVE_HOSTS=['app.darkbluebook.com','preview.dbb-2k3.pages.dev','dbb-2k3.pages.dev'],IS_SANDBOX=!LIVE_HOSTS.includes(location.hostname);
+const LIVE_HOSTS=['app.darkbluebook.com','preview.darkbluebook.com','preview.dbb-2k3.pages.dev','dbb-2k3.pages.dev'],IS_SANDBOX=!LIVE_HOSTS.includes(location.hostname);
 if(location.hostname!=='app.darkbluebook.com'){const lab=IS_SANDBOX?'Sandbox':'Preview';document.title='['+lab+'] '+document.title;const v=document.getElementById('ver');if(v)v.insertAdjacentHTML('afterend','<small style="margin-left:8px;background:'+(IS_SANDBOX?'#7fd1b9':'#e3b040')+';color:#12264d;border-radius:3px;padding:0 6px;font-weight:600;letter-spacing:.06em" title="'+(IS_SANDBOX?'Test copy of the book: changes here don’t touch the live book':'Uses the live book')+'">'+lab.toUpperCase()+'</small>')}
 const TYPES={person:'Person',team:'Team',club:'Yacht club',org:'Organisation',event:'Event',entry:'Entry',class:'Boat class',venue:'Venue',record:'Record',group:'Cohort'};
 const LEVELS={series:'Series',event:'Event',edition:'Edition',round:'Round'};
