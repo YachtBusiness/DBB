@@ -145,7 +145,8 @@
     if (p.kind === 'scale') {
       const max = Math.max(1, ...p.options.map(o => counts.get(o.idx) || 0)), avg = avgOf([...counts].map(([idx, n]) => ({ idx, n })));
       opts = `<li class="ct-scale">${c.vote ? `<div class="ct-scorebtns">${p.options.map(o => `<button type="button" class="ct-score${p.my_vote === o.idx ? ' on' : ''}" data-ct-vote="${o.idx}" aria-pressed="${p.my_vote === o.idx}" style="--c:${col(p, o.idx)}">${e(o.label)}</button>`).join('')}</div>`
-          : p.my_vote != null ? `<p>Your score: <strong>${e(p.options[p.my_vote].label)}</strong> out of ${p.options.length}</p>` : ''}
+          : p.my_vote != null ? `<p>Your score: <strong>${e(p.options[p.my_vote].label)}</strong> out of ${p.options.length}</p>`
+          : `<div class="ct-scorebtns" aria-label="The scores">${p.options.map(o => `<span class="ct-score ct-static" style="--c:${col(p, o.idx)}">${e(o.label)}</span>`).join('')}</div>`}
         ${p.low_label || p.high_label ? `<div class="ct-endl"><span>1 = ${e(p.low_label || '')}</span><span>${p.options.length} = ${e(p.high_label || '')}</span></div>` : ''}
         ${c.results ? `<div class="ct-avg"><strong>${fmtAvg(avg)}</strong> <span>average out of ${p.options.length}</span></div>
           <div class="ct-histo">${p.options.map(o => { const n = counts.get(o.idx) || 0; return `<div class="ct-hcol${p.my_vote === o.idx ? ' ct-mine' : ''}" title="${e(o.label)}: ${n} vote${n === 1 ? '' : 's'}"><span class="ct-hn">${n || ''}</span><i style="height:${Math.round(n / max * 100)}%;background:${col(p, o.idx)}"></i><span class="ct-hl">${e(o.label)}</span></div>`; }).join('')}</div>` : ''}</li>`;
