@@ -2,6 +2,17 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.7.0 (13 December 2026)
+
+Crosstabs: Polls, Predictions and Punditry (D, 12–13 Dec 2026; spec `claude/fans-profiles-crosstabs.md`, feature 2). Built as a separate module so it can be cloned for other sites: site-independent core (schema `crosstabs`, `app/crosstabs/crosstabs.js` + `crosstabs.css`, `Crosstabs.init(host)`) and the book's adapter (schema `crosstabs_host`: who may vote, create, see results and crosstabs, moderate, post as a page and embed; people, pages and the groups polls can be cut by).
+- Polls: pick one (2 to 10 answers, an answer can link to an entry) or score (1–5 or 1–10, with end labels). No end date; optional right answer, marked by editors, which closes the poll. Anyone signed in (members and confirmed readers) votes and creates (5 a day). Votes are public to signed-in people, can be changed, and every change is kept and shown. Withdraw by the author.
+- Results: overall results public (setting `public_totals`), in the app, on /polls pages and in embeds. Who voted what for signed-in people. Crosstabs (cuts by role, fan groups, nationality, age, gender, home club) for editors and paid members; age and gender are private dimensions, groups under 5 hidden (`min_group`). Featured polls show a teaser cut to everyone.
+- Home `#polls` (heading Polls, Predictions and Punditry; nav stays Polls): featured cards, Latest, Most voted, Who called it leaderboard, Recently closed and the archive `#polls-archive`. Poll page `#poll=<code>`; create `#polls-new`. Polls on member entries (bottom, below Fan of), reader pages (right column), organisation entries (polls posted as or shown on them, visitors too) and the Dashboard.
+- Organisations: owners and managers post as their organisation, team, club, event etc. (free); all its managers can manage the poll; who posted it is shown to them and editors only. Editors can show any poll on a non-person page (`ct_assign`, `page_ref`; the poll keeps its author).
+- Embeds (paid members and editors, for polls they manage): Embed this poll gives an iframe plus `/crosstabs/embed.js` (auto height); `/polls/<code>/embed` shows the question and overall result, links back to vote, cached 60 s, frameable by any site. Views and clicks counted by referring site (`embed_hits`, `ct_embed_stats`).
+- Public pages from the worker: `/polls` and `/polls/<code>` (own preview card; indexable only with enough votes, `index_min_votes`), in the sitemap.
+- Privacy notice: new section Polls. Service worker cache `dbb-0.7.0`; module files versioned with `?v=`.
+
 ## 0.6.8 (12 December 2026)
 
 Enhanced profiles and reader profiles (D, 12 Dec 2026; spec `claude/fans-profiles-crosstabs.md`, feature 1). Built on the sandbox.

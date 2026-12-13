@@ -9,7 +9,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://app.darkbluebook.com/og.jpg">
 <title>The Dark Blue Book</title>
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="crosstabs/crosstabs.css?v=20261213m">
+<link rel="stylesheet" href="crosstabs/crosstabs.css?v=20261213n">
 <link rel="alternate" type="application/rss+xml" title="The Dark Blue Book: yacht racing news" href="/news.xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#12264d"><link rel="icon" href="/icons/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Dark Blue Book"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 /* Layout: one working screen. A chart table (the graph) with a reference page beside it, like a pilot book open next to the chart. */
@@ -401,7 +401,7 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 
 
 <!-- bump ?v= whenever the crosstabs module changes, so browsers fetch the new copy -->
-<script src="crosstabs/crosstabs.js?v=20261213m"></script>
+<script src="crosstabs/crosstabs.js?v=20261213n"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script>
 (function(){
@@ -1414,7 +1414,7 @@ function publicEntry(e,tools,m){const mine=L.filter(l=>l.from===e.id||l.to===e.i
   if(p)bio=`<section class="prof">${avatar(p.photo_path,p.name)}<div class="pbody">${memberBadge(p)}${p.bio?`<p class="pbio">${esc(p.bio)}</p>`:''}</div></section>`;
   else if(e.type==='org'&&(e.logo||e.about))bio=`<section class="prof org">${e.logo?`<img class="logo" crossorigin="anonymous" src="${esc(logoUrl(e.logo))}" alt="${esc(e.name)} logo" loading="lazy">`:''}<div class="pbody">${e.about?`<p class="pbio">${esc(e.about)}</p>`:''}</div></section>`;
   panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' · '))}</span>`:''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>
-    <h2>${esc(e.name)}</h2>${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${fansBlock(e)}${offersCountBlock(e)}${bio}${m}
+    <h2>${esc(e.name)}</h2>${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${fansBlock(e)}${offersCountBlock(e)}${bio}${m}${e.type!=='person'&&window.Crosstabs?Crosstabs.personBlock('e:'+e.id):''}
     ${mine.length?`<ul class="pcnts">${cnts}</ul><div class="owner"><span>Join free to see who ${mine.length===1?'this link is':'these '+mine.length+' links are'} with, the roles, notes and sources. As a reader you’re in straight away, with no review.</span><button type="button" class="btn go" data-join="1">Join free</button><button type="button" class="btn" data-acct="1">Sign in</button></div>`:'<p class="note">No links recorded yet.</p>'}
     ${tools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>`}
 /* ---------- Join: Reader, Member, Paid member (0.3.59) ---------- */
@@ -3712,6 +3712,13 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'0.7.0',d:'2026-12-13',t:'Polls, Predictions and Punditry',i:['Polls are here: Polls in the menu. Ask the yacht racing world anything, from who will win the next SailGP season to how you rate a new race format. Pick one of up to 10 answers, or score something from 1 to 5 or 1 to 10.',
+   'Readers and members can vote and create polls. Every vote is public to anyone signed in, and you can change your mind: your earlier votes show too. Polls with a right answer close when the editors mark it, and Who called it ranks the people who got most right.',
+   'Anyone can see the overall results, including visitors. Paid members can break any poll down by group (crosstabs): members and readers, fans of different teams and sailors, nationality, home club, age and gender. Age and gender are only shown as counts, for groups of 5 or more.',
+   'Owners and managers can post a poll as their organisation, team, club or event; it shows on its entry. Editors can also show any poll on an organisation’s page.',
+   'Paid members can embed their polls on other websites, such as your own site or blog: copy the code from the poll, and see how many views and clicks each website sends.',
+   'Your polls and votes show on your entry or profile page and on your Dashboard. Each poll has its own page to share, with a preview on LinkedIn and WhatsApp.'],
+   e:['Database: Crosstabs module (schemas crosstabs and crosstabs_host; migrations 20261213000001_crosstabs_host.sql and 20261213000002_crosstabs_core.sql), public ct_* functions. App module /crosstabs/. Public pages /polls, /polls/<code> and /polls/<code>/embed.']},
  {v:'0.6.8',d:'2026-12-12',t:'About you, and profiles for readers',i:['Your profile has a new About you section: a few optional questions (year of birth, gender, nationality, home club, the first boat you raced on and your personal racing highlight), with 5 points for each one you answer. Year of birth and gender stay private unless you choose otherwise.','The profile page has a new layout: no map, your progress across the top, your profile on the left and About you on the right (stacked on phones, with a shortcut to About you).','Readers have a profile too: a photo, a bio and About you, and a profile link of their own to share (it can be switched off). Readers now earn points as well.','Members’ public answers show on their entry, under the bio. In an entry’s fans, readers’ names link to their profile.'],e:['Editor dashboard: Home clubs written in, not in the book, most mentioned first.']},
  {v:'0.6.7',d:'2026-12-12',t:'I’m a fan',i:['Readers and members can say they’re a fan of any entry: a sailor, team, event, sponsor, media outlet… Click ♡ I’m a fan under its name. Be a fan of as many as you like.','Being a fan is public. Signed in, open Fans on an entry (below its links) to see who, newest first, with how long they’ve been a fan. Visitors who aren’t signed in see how many fans an entry has.','Members’ entries show what they’re a fan of. Your Dashboard has a Fan of section, and owners and managers see their organisation’s fans and new fans in the last 30 days on its card.']},
  {v:'0.6.6',d:'2026-12-11',t:'Your card: a QR code for events',i:['Listed members have a new Your card section on their Dashboard: a QR code to show full screen at events (the screen stays on while it’s open), download as a picture or share as a link. It works offline once you’ve opened your Dashboard.',

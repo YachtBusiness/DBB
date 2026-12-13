@@ -8,7 +8,7 @@
 -- and the settings. To clone: copy the core migration and app/crosstabs/, then write this file for the other site.
 --
 -- The book's rules (D, 13 Dec 2026): anyone signed in (confirmed readers and accepted members) votes and creates polls;
--- visitors see polls but not results; signed-in readers and members see results and who voted; the crosstab cuts are
+-- everyone sees the overall results (D, 13 Dec: visitors and embeds too); signed-in readers and members see who voted; the crosstab cuts are
 -- for paying "superfans" (for now: paid members and editors; a Superfan product comes later); editors moderate, feature
 -- polls and mark the right answer.
 

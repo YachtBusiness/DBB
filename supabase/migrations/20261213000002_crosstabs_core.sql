@@ -314,7 +314,7 @@ $$;
 grant execute on function public.ct_teaser(text) to anon, authenticated;
 
 -- public pages (D, 13 Dec 2026): /polls and /polls/<code> are built on the server for visitors and search engines. They
--- never show voters or results (apart from the featured taster). A poll page may be indexed once the poll is featured or
+-- never show voters; they show the overall results when public_totals is on, and the taster cut on featured polls. A poll page may be indexed once the poll is featured or
 -- has at least the host's index_min_votes; until then it carries "noindex" (anyone can create a poll, so spam or joke
 -- polls stay out of search engines).
 create or replace function crosstabs.indexable(p crosstabs.polls) returns boolean
