@@ -247,7 +247,7 @@
       ${c.results ? respBlock(p) : ''}
       ${c.results ? cutBlock(p) : ''}
       ${mod}
-      <div class="acts"><button type="button" class="btn" data-ct-copy="1">Copy link</button>${c.own && !p.hidden ? `<button type="button" class="btn" data-ct-withdraw="1">${p.as_ref ? 'Withdraw this poll' : 'Withdraw my poll'}</button>` : ''}${H.signedIn() ? '<button type="button" class="btn" data-ct-report="1">Report this poll</button>' : ''}<button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`;
+      <div class="acts"><button type="button" class="btn" data-ct-copy="1">Copy link</button>${H.signedIn() ? '<button type="button" class="btn" data-ct-dup="1" title="A new poll with the same answers, to edit before you post it">Duplicate</button>' : ''}${c.own && !p.hidden ? `<button type="button" class="btn" data-ct-withdraw="1">${p.as_ref ? 'Withdraw this poll' : 'Withdraw my poll'}</button>` : ''}${H.signedIn() ? '<button type="button" class="btn" data-ct-report="1">Report this poll</button>' : ''}<button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`;
   }
 
   /* D, 13 Dec 2026: make it clear you can change your vote, and that every change is recorded */
@@ -363,6 +363,11 @@
         try { S.poll = await H.rpc('ct_embed_set', { p_short: S.short, p_on: b.dataset.ctEmbed === 'on' }); S.embStats = []; S.msg = b.dataset.ctEmbed === 'on' ? 'Embedding is on. Copy the code below.' : 'Embedding is off: the poll no longer shows on other websites.'; } catch (x) { S.msg = errText(x.message); }
         H.render(); return; }
       if (t.closest('[data-ct-embcopy]')) { ev.preventDefault(); const ta = document.getElementById('ct-embcode'); try { await navigator.clipboard.writeText(ta.value); S.msg = 'Embed code copied.'; } catch (x) { ta.select(); S.msg = 'Select the code and copy it.'; } H.render(); return; }
+      /* D, 13 Dec 2026: duplicate a poll (e.g. Who will win season 7 → the Hong Kong round) with the same answers */
+      if (t.closest('[data-ct-dup]') && S.poll) { ev.preventDefault(); const p = S.poll, sc = p.kind === 'scale';
+        S.form = { kind: sc ? 'scale' : 'choice', q: p.question, note: p.note || '', ans: !!p.has_answer, opts: sc ? ['', ''] : p.options.map(o => o.label),
+                   max: sc ? p.options.length : 10, low: p.low_label || '', high: p.high_label || '', as: '' };
+        S.msg = ''; H.go('polls-new'); setTimeout(() => { const q = document.getElementById('ct-q'); if (q) { q.focus(); q.select(); } }, 50); return; }
       if (t.closest('[data-ct-copy]')) { ev.preventDefault(); try { await navigator.clipboard.writeText(H.shareUrl(S.short)); S.msg = 'Link copied.'; } catch (x) { S.msg = H.shareUrl(S.short); } H.render(); return; }
       if (t.closest('[data-ct-report]')) { ev.preventDefault(); H.report(S.short); return; }
     });
