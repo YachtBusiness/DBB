@@ -30,10 +30,12 @@ create or replace function crosstabs_host.setting(p_key text) returns text
 language sql stable security definer set search_path to '' as $$ select value from crosstabs_host.settings where key = p_key $$;
 
 -- who may do what
-create or replace function crosstabs_host.can_vote(p_user uuid) returns boolean
-language sql stable security definer set search_path to '' as $$ select p_user is not null and public.fan_ok(p_user) $$;
-create or replace function crosstabs_host.can_create(p_user uuid) returns boolean
-language sql stable security definer set search_path to '' as $$ select p_user is not null and public.fan_ok(p_user) $$;
+create or replace function crosstabs_host.can_vote(p_user uuid) returns boolean   -- editors too, even without a member or reader record
+language sql stable security definer set search_path to '' as $$
+  select p_user is not null and (public.fan_ok(p_user) or exists (select 1 from public.editors e where e.user_id = p_user)) $$;
+create or replace function crosstabs_host.can_create(p_user uuid) returns boolean   -- editors too, even without a member or reader record
+language sql stable security definer set search_path to '' as $$
+  select p_user is not null and (public.fan_ok(p_user) or exists (select 1 from public.editors e where e.user_id = p_user)) $$;
 create or replace function crosstabs_host.is_moderator(p_user uuid) returns boolean
 language sql stable security definer set search_path to '' as $$ select exists (select 1 from public.editors e where e.user_id = p_user) $$;
 create or replace function crosstabs_host.can_see_results(p_user uuid) returns boolean
