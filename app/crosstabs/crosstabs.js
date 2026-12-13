@@ -16,6 +16,7 @@
      joinHtml(what)           -> HTML inviting a visitor to join / sign in (what = 'vote' | 'create' | 'results')
      upgradeHtml()            -> HTML for the paid crosstab offer (shown to people who can't cut results)
      pageOptions()            -> [{ref, label}] pages an editor can show a poll on (optional; organisations, teams…)
+     maxOptions               -> most answers a pick-one poll may have (optional; default 10; match the host's max_options)
      homeTitle                -> heading of the polls home page (optional; default 'Polls')
      shareUrl(short)          -> full address of a poll
      embedUrl(short)          -> address of the poll's embed page (for other websites)
@@ -27,7 +28,7 @@
    Pages: #polls (home), #poll=<code> (a poll), #polls-new (create). Profiles: Crosstabs.personBlock(personLink). */
 (function () {
   'use strict';
-  const PAL = ['#1f4e8c', '#2a9d8f', '#e07a2e', '#b5406a', '#6a4c93', '#8ab17d', '#c9a227', '#4f6d7a', '#d1495b', '#00798c'];
+  const PAL = ['#1f4e8c', '#2a9d8f', '#e07a2e', '#b5406a', '#6a4c93', '#8ab17d', '#c9a227', '#4f6d7a', '#d1495b', '#00798c', '#7fb3e6', '#1b6b4f', '#f2b880', '#7a2848', '#a58fd1', '#4e6b2e', '#8c6d1f', '#9cb4bf', '#f08a95', '#003f4a'];
   let H = null;
   /* colour of option idx: a fixed palette for pick-one polls, red to green for scores */
   const col = (p, idx) => p.kind === 'scale' ? `hsl(${Math.round(idx / Math.max(1, p.options.length - 1) * 125)},58%,45%)` : PAL[idx % PAL.length];
@@ -37,6 +38,7 @@
     resp: null, respFor: '', respOpt: null, respGroup: null, respAll: false, msg: '', busy: false, form: null, person: new Map() };
 
   function init(host) { H = host; }
+  const maxOpt = () => (H && H.maxOptions) || 10;
   /* routing: returns true when the hash is ours */
   function route(hash) {
     if (hash === 'polls') { S.view = 'home'; S.msg = ''; loadHome(); return true; }
@@ -53,7 +55,7 @@
   const pct = (n, t) => t ? Math.round(n / t * 100) : 0;
   const errText = m => { m = String(m || ''); return m.includes('ct_too_many') ? 'That’s the limit of new polls for today. Try again tomorrow.'
     : m.includes('ct_text') ? 'No web addresses, email addresses or HTML in polls.' : m.includes('ct_duplicate') ? 'Two options are the same.'
-    : m.includes('ct_question') ? 'The question needs 5 to 200 characters.' : m.includes('ct_options') ? 'A poll needs 2 to 10 options.'
+    : m.includes('ct_question') ? 'The question needs 5 to 200 characters.' : m.includes('ct_options') ? `A poll needs 2 to ${maxOpt()} options.`
     : m.includes('ct_closed') ? 'This poll is closed: the answer has been marked.' : m.includes('ct_not_allowed') ? 'Sign in to do that.'
     : 'That didn’t work just now. Try again.'; };
 
@@ -189,10 +191,10 @@
         ${sc ? `<fieldset class="ct-opts"><legend>Score</legend>
           <label>From 1 to <select id="ct-max">${[10, 5].map(n => `<option value="${n}"${f.max === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
           <div class="ct-ends"><label>1 means (optional)<input id="ct-low" maxlength="40" value="${e(f.low)}" placeholder="Bad"></label><label>${f.max} means (optional)<input id="ct-high" maxlength="40" value="${e(f.high)}" placeholder="Great"></label></div></fieldset>`
-        : `<fieldset class="ct-opts"><legend>Options (2 to 10)</legend>
+        : `<fieldset class="ct-opts"><legend>Options (2 to ${maxOpt()})</legend>
           ${f.opts.map((v, i) => `<div class="ct-optrow"><input id="ct-o${i}" list="ct-refs" maxlength="80" value="${e(v)}" placeholder="Option ${i + 1}: type, or pick a sailor, team or event from the book">${f.opts.length > 2 ? `<button type="button" class="btn" data-ct-rmopt="${i}" aria-label="Remove option ${i + 1}">×</button>` : ''}</div>`).join('')}
           <datalist id="ct-refs">${refs.map(r => `<option value="${e(r.label)}">`).join('')}</datalist>
-          ${f.opts.length < 10 ? '<button type="button" class="btn" data-ct-addopt="1">Add an option</button>' : ''}</fieldset>
+          ${f.opts.length < maxOpt() ? '<button type="button" class="btn" data-ct-addopt="1">Add an option</button>' : ''}</fieldset>
         <label class="inl"><input type="checkbox" id="ct-ans"${f.ans ? ' checked' : ''}> <span>This question will have a right answer (e.g. who wins). The editors mark it when it’s known, which closes the poll and counts towards Who called it.</span></label>`}
         <div class="acts"><button class="btn go"${S.busy ? ' disabled' : ''}>${S.busy ? 'Creating…' : 'Create the poll'}</button><button type="button" class="btn" data-ct-home="1">Cancel</button></div>
       </form></div>`;

@@ -18,7 +18,7 @@ revoke all on schema crosstabs_host from public, anon, authenticated;
 create table crosstabs_host.settings (key text primary key, value text not null);
 insert into crosstabs_host.settings values
   ('min_group', '5'),          -- groups smaller than this are hidden when the cut uses a private answer
-  ('max_options', '10'),
+  ('max_options', '20'),        -- D, 13 Dec: 14 SailGP teams; the app's maxOptions matches
   ('create_per_day', '5'),
   ('fan_groups', '12'),        -- the cut "Fan of" shows the biggest N fan groups
   ('teaser_dim', 'role'),      -- the one cut everyone (visitors too) sees on featured polls, as a taste of crosstabs

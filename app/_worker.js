@@ -180,7 +180,7 @@ function goneHtml() {
    Part of the crosstabs module: to clone it, copy this block and change POLL_SITE. */
 const POLL_SITE = { title: 'Polls, Predictions and Punditry', name: 'The Dark Blue Book', tagline: 'The who’s who of yacht racing', topic: 'yacht racing', join: '#join',
   groupLabel: (dim, val, label) => label };
-const PAL = ['#1f4e8c', '#2a9d8f', '#e07a2e', '#b5406a', '#6a4c93', '#8ab17d', '#c9a227', '#4f6d7a', '#d1495b', '#00798c'];
+const PAL = ['#1f4e8c', '#2a9d8f', '#e07a2e', '#b5406a', '#6a4c93', '#8ab17d', '#c9a227', '#4f6d7a', '#d1495b', '#00798c', '#7fb3e6', '#1b6b4f', '#f2b880', '#7a2848', '#a58fd1', '#4e6b2e', '#8c6d1f', '#9cb4bf', '#f08a95', '#003f4a'];
 const pcol = (kind, i, n) => kind === 'scale' ? `hsl(${Math.round(i / Math.max(1, n - 1) * 125)},58%,45%)` : PAL[i % PAL.length];
 const POLL_STYLE = `<style>.opts{list-style:none;padding:0;margin:12px 0}.opts li{padding:8px 12px;margin:0 0 6px}.ans{background:rgba(42,157,143,.12);border:1px solid #2a9d8f;border-radius:8px;padding:10px 12px;margin:12px 0}
 .tz{margin:14px 0 4px}.tz table{width:100%;border-collapse:collapse}.tz td{padding:4px 0;font-size:14px;vertical-align:middle}.tz td.l{width:38%;padding-right:10px}.tz td.n{width:56px;text-align:right;color:var(--muted);font-size:13px;white-space:nowrap}

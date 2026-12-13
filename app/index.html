@@ -9,7 +9,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://app.darkbluebook.com/og.jpg">
 <title>The Dark Blue Book</title>
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="crosstabs/crosstabs.css?v=20261213n">
+<link rel="stylesheet" href="crosstabs/crosstabs.css?v=20261213o">
 <link rel="alternate" type="application/rss+xml" title="The Dark Blue Book: yacht racing news" href="/news.xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#12264d"><link rel="icon" href="/icons/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Dark Blue Book"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 /* Layout: one working screen. A chart table (the graph) with a reference page beside it, like a pilot book open next to the chart. */
@@ -401,7 +401,7 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 
 
 <!-- bump ?v= whenever the crosstabs module changes, so browsers fetch the new copy -->
-<script src="crosstabs/crosstabs.js?v=20261213n"></script>
+<script src="crosstabs/crosstabs.js?v=20261213o"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script>
 (function(){
@@ -2537,6 +2537,7 @@ if(window.Crosstabs)Crosstabs.init({
   upgradeHtml:()=>isReaderOnly()?'<p class="ct-note">Crosstabs will come with a Superfan membership. For now they’re open to paid members.</p>'
     :`<p class="ct-note">For paid members for now; a Superfan membership is coming.</p><div class="acts"><button type="button" class="btn go" data-tomine="1">Become a paid member</button></div>`,
   homeTitle:'Polls, Predictions and Punditry',
+  maxOptions:20,
   pageOptions:()=>CT_PAGES||(CT_PAGES=[...E.values()].filter(e=>e.type!=='person'&&e.type!=='group').map(e=>({ref:e.id,label:e.name})).sort((a,b)=>a.label.localeCompare(b.label))),
   shareUrl:ctPollUrl,
   embedUrl:s=>ctPollUrl(s)+'/embed',
@@ -3712,7 +3713,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
- {v:'0.7.0',d:'2026-12-13',t:'Polls, Predictions and Punditry',i:['Polls are here: Polls in the menu. Ask the yacht racing world anything, from who will win the next SailGP season to how you rate a new race format. Pick one of up to 10 answers, or score something from 1 to 5 or 1 to 10.',
+ {v:'0.7.0',d:'2026-12-13',t:'Polls, Predictions and Punditry',i:['Polls are here: Polls in the menu. Ask the yacht racing world anything, from who will win the next SailGP season to how you rate a new race format. Pick one of up to 20 answers, or score something from 1 to 5 or 1 to 10.',
    'Readers and members can vote and create polls. Every vote is public to anyone signed in, and you can change your mind: your earlier votes show too. Polls with a right answer close when the editors mark it, and Who called it ranks the people who got most right.',
    'Anyone can see the overall results, including visitors. Paid members can break any poll down by group (crosstabs): members and readers, fans of different teams and sailors, nationality, home club, age and gender. Age and gender are only shown as counts, for groups of 5 or more.',
    'Owners and managers can post a poll as their organisation, team, club or event; it shows on its entry. Editors can also show any poll on an organisation’s page.',
