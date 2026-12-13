@@ -6,7 +6,8 @@ Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-i
 
 - Other: say what (D, 13 Dec): an optional Other answer on pick-one polls (`options.is_other`, kept last); voting Other needs a write-in (2–40, no links, `crosstabs.other_text`), private to the poll's managers and editors (`ct_others`, grouped); Make it an answer (`ct_edit_option` promote) moves everyone who wrote it onto the new answer, with history; Add an Other answer in Edit poll (add_other).
 - Takes (D, 13 Dec): one take per voter per poll (2–140, no links, no replies; `crosstabs.takes`), written by paid members and editors (`crosstabs_host.can_take`, the crosstabs switch); likes and reports by anyone signed in (`take_likes`, `take_reports`, `ct_take_act`); hidden after 3 reports (`take_hide_reports`), editors hide or show; 20 new a day; visitors see the top 3 (app and /polls/<code>); poll managers or editors switch takes off (`ct_takes_set`). Privacy notice: Polls section updated.
-- Service worker cache `dbb-0.7.2`. Migration 20261213000007.
+- An answer typed as "Other" (creating, or Add an answer in Edit poll) becomes the real Other (triggers on `crosstabs.options`, kept last; existing plain "Other" answers converted); Edit poll suggests adding Other; Edit poll button at the top of the poll.
+- Service worker cache `dbb-0.7.2`. Migrations 20261213000007–8.
 
 ## 0.7.1 (13 December 2026)
 
