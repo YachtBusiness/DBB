@@ -54,7 +54,9 @@
   /* ---------- loading ---------- */
   async function loadHome() {
     const kinds = ['featured', 'latest', 'popular', 'answered'];
-    await Promise.all(kinds.map(async k => { try { S.lists[k] = await H.rpc('ct_list', { p_kind: k, p_limit: k === 'latest' ? 30 : k === 'answered' ? 5 : 10 }); } catch (x) { S.lists[k] = 'failed'; } }));
+    await Promise.all(kinds.map(async k => { try { S.lists[k] = await H.rpc('ct_list', { p_kind: k, p_limit: k === 'latest' ? 30 : k === 'answered' ? 5 : k === 'featured' ? 4 : 10 }); } catch (x) { S.lists[k] = 'failed'; } }));
+    S.teasers = S.teasers || {};
+    if (Array.isArray(S.lists.featured)) await Promise.all(S.lists.featured.map(async f => { try { S.teasers[f.short] = await H.rpc('ct_teaser', { p_short: f.short }); } catch (x) { S.teasers[f.short] = null; } }));
     if (H.signedIn()) { try { S.board = await H.rpc('ct_leaderboard', { p_limit: 10 }); } catch (x) { S.board = null; } } else S.board = null;
     if (S.view === 'home') H.render();
   }
@@ -114,6 +116,35 @@
       <div class="ct-meta">${p.author ? `<span>by ${H.personLink(p.author)}</span>` : ''}<span>${e(H.fmtDate(p.created_at))}</span>${p.total != null ? `<span>${p.total} vote${p.total === 1 ? '' : 's'}</span>` : ''}${p.kind === 'scale' ? '<span class="ct-tag">Score</span>' : ''}${p.voted ? '<span class="ct-tag">You voted</span>' : ''}${p.resolved ? `<span class="ct-tag ct-closedtag">Closed${p.resolved_at ? ' ' + e(H.fmtDate(p.resolved_at)) : ''}</span>` : ''}</div></div>
       <button type="button" class="ct-minib" data-ct-open="${e(p.short)}" aria-label="Open the poll">${mini(p)}</button></li>`;
   }
+  /* featured polls in full (D, 13 Dec 2026): the result for signed-in people, and for everyone a taste of the
+     crosstabs (one public cut, e.g. members v fans) to show what's behind the paywall */
+  function featCard(p) {
+    const labels = p.labels || [], q = { kind: p.kind, options: labels.map((l, i) => ({ idx: i, label: l })) }, tz = (S.teasers || {})[p.short];
+    let res = '';
+    if (Array.isArray(p.counts)) {
+      const t = p.counts.reduce((a, b) => a + b, 0);
+      if (p.kind === 'scale') { const mx = Math.max(1, ...p.counts);
+        res = `<div class="ct-fres"><div class="ct-avg"><strong>${fmtAvg(avgOf(p.counts.map((n, idx) => ({ idx, n }))))}</strong> <span>average out of ${labels.length} · ${t} vote${t === 1 ? '' : 's'}</span></div>
+          <div class="ct-histo ct-histo-s">${p.counts.map((n, i) => `<div class="ct-hcol"><span class="ct-hn">${n || ''}</span><i style="height:${Math.round(n / mx * 100)}%;background:${col(q, i)}"></i><span class="ct-hl">${e(labels[i])}</span></div>`).join('')}</div></div>`; }
+      else { const order = p.counts.map((n, i) => [n, i]).sort((a, b) => b[0] - a[0]).slice(0, 4);
+        res = `<ul class="ct-fbars">${order.map(([n, i]) => `<li><span class="ct-fl">${e(labels[i])}</span><span class="ct-bar"><i style="width:${pct(n, t)}%;background:${col(q, i)}"></i></span><span class="ct-pc">${pct(n, t)}%</span></li>`).join('')}</ul>
+          ${labels.length > 4 ? `<p class="ct-note">${t} vote${t === 1 ? '' : 's'} · top 4 of ${labels.length} options</p>` : `<p class="ct-note">${t} vote${t === 1 ? '' : 's'}</p>`}`; }
+    }
+    let teaser = '';
+    if (tz && tz.groups && tz.groups.length) {
+      teaser = `<div class="ct-tz"><h4 class="ct-sub">Crosstab: ${e(tz.label)}</h4>${legend(q)}<ul class="ct-cut">${tz.groups.map(x => `<li><span class="ct-gl">${e(H.groupLabel(tz.dim, x.val, x.label))}</span><span class="ct-stack">${x.counts.filter(c => c.n).map(c => `<i style="width:${pct(c.n, x.n)}%;background:${col(q, c.idx)}" title="${e(labels[c.idx])}: ${pct(c.n, x.n)}%"></i>`).join('')}</span><span class="ct-n">${p.kind === 'scale' ? `<strong>${fmtAvg(avgOf(x.counts))}</strong> · ` : ''}${x.n}</span></li>`).join('')}</ul>
+        <p class="ct-note">Superfans can cut every poll by fan group, nationality, age, gender and home club.</p></div>`;
+    }
+    return `<li class="ct-feat"><button type="button" class="ct-q" data-ct-open="${e(p.short)}">${e(p.question)}</button>
+      <div class="ct-meta">${p.author ? `<span>by ${H.personLink(p.author)}</span>` : ''}<span>${e(H.fmtDate(p.created_at))}</span>${p.kind === 'scale' ? '<span class="ct-tag">Score</span>' : '<span class="ct-tag">Pick one</span>'}${p.voted ? '<span class="ct-tag">You voted</span>' : ''}</div>
+      ${res}${teaser}
+      <div class="acts"><button type="button" class="btn${p.voted ? '' : ' go'}" data-ct-open="${e(p.short)}">${H.signedIn() ? (p.voted ? 'See the poll' : 'Vote') : 'See the poll'}</button></div></li>`;
+  }
+  function featBlock() {
+    const l = S.lists.featured;
+    if (!Array.isArray(l) || !l.length) return '';
+    return `<section class="ct-sec"><h3>Featured</h3><ul class="ct-feats">${l.map(featCard).join('')}</ul></section>`;
+  }
   function listBlock(title, k, empty) {
     const l = S.lists[k];
     if (l === 'failed') return `<section class="ct-sec"><h3>${title}</h3><p class="ct-note">Couldn’t be loaded just now.</p></section>`;
@@ -129,7 +160,8 @@
       ${signed ? '<button type="button" class="btn go" data-ct-new="1">Create a poll</button>' : ''}</div>
       ${signed ? '' : `<div class="ct-cta">${H.joinHtml('vote')}</div>`}
       ${S.msg ? `<div class="msg">${e(S.msg)}</div>` : ''}
-      <div class="ct-cols"><div>${listBlock('Featured', 'featured')}${listBlock('Latest', 'latest', 'No polls yet. Be the first.')}</div>
+      ${featBlock()}
+      <div class="ct-cols"><div>${listBlock('Latest', 'latest', 'No polls yet. Be the first.')}</div>
       <div>${listBlock('Most voted', 'popular')}${S.board && S.board.length ? `<section class="ct-sec"><h3>Who called it</h3><p class="ct-note">Most right answers on polls the editors have marked. Bragging rights only.</p>
         <ol class="ct-board">${S.board.map(b => `<li>${H.avatar(b.person.photo, b.person.name)}${H.personLink(b.person)}<span class="ct-n">${b.right} of ${b.of}</span></li>`).join('')}</ol></section>` : ''}
       ${listBlock('Recently closed', 'answered')}${Array.isArray(S.lists.answered) && S.lists.answered.length ? '<div class="acts"><button type="button" class="btn" data-ct-archive="1">The archive: all closed polls</button></div>' : ''}</div></div></div>`;

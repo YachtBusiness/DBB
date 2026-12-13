@@ -259,6 +259,23 @@ end $$;
 revoke execute on function public.ct_crosstab(text, text) from public, anon;
 grant execute on function public.ct_crosstab(text, text) to authenticated;
 
+-- a taste of the crosstabs for everyone, visitors included (D, 13 Dec 2026): on featured polls only, one public cut
+-- (the host's teaser_dim, here Members and fans), totals per group, never a private cut
+create or replace function public.ct_teaser(p_short text) returns jsonb
+language sql stable security definer set search_path to '' as $$
+  with p as (select * from crosstabs.polls where short = lower(btrim(p_short)) and featured_at is not null and not hidden),
+       d as (select crosstabs_host.setting('teaser_dim') dim),
+       g as (select v.idx, gr.val, gr.label from crosstabs.votes v join p on p.id = v.poll_id
+              cross join lateral crosstabs_host.groups(v.user_id) gr where gr.dim = (select dim from d)),
+       t as (select val, min(label) label, count(*) n from g group by val)
+  select case when exists (select 1 from p) and not coalesce((select private from crosstabs_host.dims() x where x.dim = (select dim from d)), true) then
+    jsonb_build_object('dim', (select dim from d), 'label', (select label from crosstabs_host.dims() x where x.dim = (select dim from d)),
+      'groups', coalesce((select jsonb_agg(jsonb_build_object('val', t.val, 'label', t.label, 'n', t.n,
+          'counts', (select jsonb_agg(jsonb_build_object('idx', o.idx, 'n', (select count(*) from g where g.val = t.val and g.idx = o.idx)) order by o.idx)
+                       from crosstabs.options o where o.poll_id = (select id from p))) order by t.n desc, t.label) from t), '[]')) end
+$$;
+grant execute on function public.ct_teaser(text) to anon, authenticated;
+
 -- moderators: feature / unfeature, hide / unhide, mark the right answer (closes the poll; null reopens it)
 create or replace function public.ct_moderate(p_short text, p_action text, p_idx int default null) returns jsonb
 language plpgsql security definer set search_path to '' as $$

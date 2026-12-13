@@ -20,7 +20,8 @@ insert into crosstabs_host.settings values
   ('min_group', '5'),          -- groups smaller than this are hidden when the cut uses a private answer
   ('max_options', '10'),
   ('create_per_day', '5'),
-  ('fan_groups', '12');        -- the cut "Fan of" shows the biggest N fan groups
+  ('fan_groups', '12'),        -- the cut "Fan of" shows the biggest N fan groups
+  ('teaser_dim', 'role');      -- the one cut everyone (visitors too) sees on featured polls, as a taste of crosstabs
 revoke all on crosstabs_host.settings from public, anon, authenticated;
 
 create or replace function crosstabs_host.setting(p_key text) returns text
