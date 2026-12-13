@@ -1518,8 +1518,10 @@ panel.addEventListener('submit',e=>{if(e.target.id!=='fgj')return;e.preventDefau
   if(!(document.getElementById('rs-ok')||{}).checked)return gsiBox('Please confirm you’re 18 or over and have read the privacy notice.');
   if(G_PEND){G_INTENT='join';onGoogle({credential:G_PEND.cred})}},true);
 document.addEventListener('click',e=>{if(e.target.closest('[data-gjback]')){e.preventDefault();const back=G_PEND&&G_PEND.from;G_PEND=null;mode=back==='card'&&CARD.v?'card':'reader';render()}});
-async function onGoogle(resp){if(G_BUSY||!resp||!resp.credential)return;const intent=G_INTENT||'signin';
-  if(intent==='apply'&&mode==='apply'&&draft){collect();const p=gPayload(resp.credential);if(!p.email)return gsiBox('Google didn’t share an email. Please enter it by hand.');
+async function onGoogle(resp){if(G_BUSY||!resp||!resp.credential)return;
+  /* which Google button: the one on screen now (Sign in, Join or Apply); the Almost there step has none */
+  const gel=panel.querySelector('.gsi[data-gsi]'),intent=(gel&&gel.dataset.gsi)||G_INTENT||'signin';
+  if(intent==='apply'){if(!document.getElementById('fa'))return;if(!draft)draft=newDraft();collect();const p=gPayload(resp.credential);if(!p.email)return gsiBox('Google didn’t share an email. Please enter it by hand.');
     draft.gcred=resp.credential;draft.email=String(p.email).toLowerCase();if(!draft.name&&p.name){draft.name=p.name}msg='';render();return}
   if(intent==='join'&&!(document.getElementById('rs-ok')||{}).checked){const p=gPayload(resp.credential);
     if(mode==='card'&&CARD.v)cardPend();G_PEND={cred:resp.credential,name:p.name||'',email:p.email||'',from:mode};msg='';mode='gjoin';render();return}
