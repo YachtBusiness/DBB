@@ -391,8 +391,16 @@
   /* ---------- on profiles ---------- */
   function personBlock(link) {
     if (!H || !link) return '';
-    if (!S.person.has(link)) { S.person.set(link, 'loading'); H.rpc('ct_person', { p_person: link }).then(r => { S.person.set(link, r); H.render(); }).catch(() => S.person.set(link, 'failed')); }
-    const r = S.person.get(link); if (!r || typeof r !== 'object') return '';
+    /* fetched again when older than a minute or when it failed (e.g. on first load before sign-in is ready), so a poll
+       just posted or put on a page shows without a reload */
+    const c = S.person.get(link), now = Date.now();
+    const tries = c && c.st === 'failed' ? c.n || 1 : 0;
+    if (!c || (c.st !== 'loading' && ((c.st === 'failed' && tries < 3 && now - c.at > 2500) || (c.st === 'ok' && now - c.at > 60000)))) {
+      S.person.set(link, { st: 'loading', at: now, r: c && c.r, n: tries });
+      H.rpc('ct_person', { p_person: link }).then(r => { S.person.set(link, { st: 'ok', at: Date.now(), r }); H.render(); })
+        .catch(() => { S.person.set(link, { st: 'failed', at: Date.now(), r: c && c.r, n: tries + 1 }); if (tries < 2) setTimeout(H.render, 3000); });
+    }
+    const r = (S.person.get(link) || {}).r; if (!r || typeof r !== 'object') return '';
     const made = r.made || [], votes = r.votes || [];
     if (!made.length && !votes.length) return '';
     return `<section class="ct-person">${made.length ? `<h3>Polls made <span class="cnt">${made.length}</span></h3><ul class="ct-plist">${made.map(m => `<li><button type="button" class="linky" data-ct-go="${e(m.short)}">${e(m.question)}</button></li>`).join('')}</ul>` : ''}
