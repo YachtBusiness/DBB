@@ -85,3 +85,12 @@
 .ct-closedbar{margin:10px 0;padding:10px 12px;border-radius:8px;background:rgba(42,157,143,.10);border:1px solid #2a9d8f;font-size:14.5px;line-height:1.5}
 .ct-tag.ct-closedtag{border-color:var(--ct-ink);color:var(--ct-ink)}
 .ct-mt.ct-ans{color:#1f7a6f}
+/* dashboard rows */
+.ct-dlist{list-style:none;margin:0 0 6px;padding:0}
+.ct-drow{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line,#dde3ea)}
+.ct-drow.ct-dvote{grid-template-columns:minmax(0,1fr)}
+.ct-drow:last-child{border-bottom:0}
+.ct-dq{all:unset;cursor:pointer;display:block;font-weight:500;line-height:1.3;color:var(--navy,#14325c);overflow-wrap:anywhere}
+.ct-dq:hover{text-decoration:underline}
+.ct-dsub{font-size:12.5px;color:var(--muted,#667085);margin-top:3px;line-height:1.4}
+.ct-drow .ct-mt{font-size:11.5px}
