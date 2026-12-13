@@ -256,7 +256,7 @@ a.nhead{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
 .acts .btn[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff;opacity:1;cursor:default}
 .meta .ftick{display:inline-flex;flex-direction:row;align-items:center;gap:5px;margin:0 0 0 auto;padding:0;font-size:12px;font-weight:400;color:var(--muted);white-space:nowrap;cursor:pointer}.meta .ftick input{margin:0;width:auto;accent-color:var(--navy)}.meta .ent{font-size:inherit;color:inherit}
 .orline{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:var(--muted);font-size:12.5px}.orline::before,.orline::after{content:'';flex:1;border-top:1px solid var(--line)}
-.gsiwrap{min-height:44px}.gsiblk.top{margin:4px 0 2px}.gsiblk .msg{margin-top:10px}
+.gsiwrap{min-height:44px}.gsiblk.gsitop{margin:4px 0 2px}.gsiblk .msg{margin-top:10px}
 .linky{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:12px}
 .match{background:var(--wash);border-radius:6px;padding:10px 12px;font-size:13px}.match p{margin:0 0 6px}
 .match.warn{background:var(--warn-bg);color:var(--warn)}
@@ -1488,7 +1488,7 @@ async function sendReader(){const name=val('rs-name'),email=val('rs-email');
    off: the function makes the account, like an emailed reader sign-up. Joining needs the 18+ and privacy tick first. */
 const GOOGLE_CID='769766068263-fkhet4o1k1428p37gbqeh2c06qnmra7g.apps.googleusercontent.com',GSI_SRC='https://accounts.google.com/gsi/client';let GSI=null,G_INTENT='',G_BUSY=false;
 function gsiBlock(intent){if(!GOOGLE_CID)return'';
-  if(intent==='join')return`<div class="gsiblk top"><div class="gsiwrap"><div class="gsi" data-gsi="join"></div></div><div class="msg" id="gsi-box" hidden></div><div class="orline"><span>or with your email</span></div></div>`;
+  if(intent==='join')return`<div class="gsiblk gsitop"><div class="gsiwrap"><div class="gsi" data-gsi="join"></div></div><div class="msg" id="gsi-box" hidden></div><div class="orline"><span>or with your email</span></div></div>`;
   return`<div class="gsiblk"><div class="orline"><span>or</span></div><div class="gsiwrap"><div class="gsi" data-gsi="${intent}"></div></div><div class="msg" id="gsi-box" hidden></div></div>`}
 function gsiLoad(){if(GSI)return GSI;GSI=new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.id)return ok();
   const sc=document.createElement('script');sc.src=GSI_SRC;sc.async=true;sc.onload=()=>ok();sc.onerror=()=>{GSI=null;no(new Error('gsi'))};document.head.appendChild(sc)});return GSI}
