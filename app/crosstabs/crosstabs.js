@@ -15,6 +15,7 @@
      groupLabel(dim, val, lbl)-> label for a group (e.g. a nationality code to its name)
      joinHtml(what)           -> HTML inviting a visitor to join / sign in (what = 'vote' | 'create' | 'results')
      upgradeHtml()            -> HTML for the paid crosstab offer (shown to people who can't cut results)
+     homeTitle                -> heading of the polls home page (optional; default 'Polls')
      shareUrl(short)          -> full address of a poll
      embedUrl(short)          -> address of the poll's embed page (for other websites)
      embedScript()            -> address of the embed resize script
@@ -161,7 +162,7 @@
   /* ---------- pages ---------- */
   function home(el) {
     const signed = H.signedIn();
-    el.innerHTML = `<div class="ct ct-home"><div class="ct-top"><div><h2>Polls</h2><p class="ct-note">Ask the yacht racing world anything. Every vote is public, and you can change your mind: your history shows.</p></div>
+    el.innerHTML = `<div class="ct ct-home"><div class="ct-top"><div><h2>${e(H.homeTitle || 'Polls')}</h2><p class="ct-note">Ask the yacht racing world anything. Every vote is public, and you can change your mind: your history shows.</p></div>
       ${signed ? '<button type="button" class="btn go" data-ct-new="1">Create a poll</button>' : ''}</div>
       ${signed ? '' : `<div class="ct-cta">${H.joinHtml('vote')}</div>`}
       ${S.msg ? `<div class="msg">${e(S.msg)}</div>` : ''}

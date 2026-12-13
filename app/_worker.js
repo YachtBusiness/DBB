@@ -178,7 +178,7 @@ function goneHtml() {
                    app (#poll=<code>) to vote and see results. Voters and results are never on these pages.
    A poll page is indexable only once featured or with enough votes (ct_public.indexable); otherwise noindex.
    Part of the crosstabs module: to clone it, copy this block and change POLL_SITE. */
-const POLL_SITE = { name: 'The Dark Blue Book', tagline: 'The who’s who of yacht racing', topic: 'yacht racing', join: '#join',
+const POLL_SITE = { title: 'Polls, Predictions and Punditry', name: 'The Dark Blue Book', tagline: 'The who’s who of yacht racing', topic: 'yacht racing', join: '#join',
   groupLabel: (dim, val, label) => label };
 const PAL = ['#1f4e8c', '#2a9d8f', '#e07a2e', '#b5406a', '#6a4c93', '#8ab17d', '#c9a227', '#4f6d7a', '#d1495b', '#00798c'];
 const pcol = (kind, i, n) => kind === 'scale' ? `hsl(${Math.round(i / Math.max(1, n - 1) * 125)},58%,45%)` : PAL[i % PAL.length];
@@ -246,7 +246,7 @@ async function pollsHtml(hostname, base) {
   const teasers = await Promise.all(feat.map((f) => ctCall(hostname, 'ct_teaser', { p_short: f.short }).catch(() => null)));
   const li = (p) => `<li><h2><a href="${base}polls/${esc(p.short)}">${esc(p.question)}</a></h2><p class="m">${[p.author && esc(p.author.name), esc(pday(p.created_at)), p.kind === 'scale' ? 'Score' : '', p.resolved ? `Closed: ${esc(p.answer || '')}` : ''].filter(Boolean).join(' · ')}</p></li>`;
   return pollHead(`${POLL_SITE.topic[0].toUpperCase() + POLL_SITE.topic.slice(1)} polls · ${POLL_SITE.name}`, `Polls on ${POLL_SITE.topic} from ${POLL_SITE.name}: who will win, how good was it, and what the people in the sport and its fans think. Every vote is public.`, `${base}polls`, false) + `
-<h1>Polls</h1>
+<h1>${esc(POLL_SITE.title || 'Polls')}</h1>
 <p class="n">Ask the ${esc(POLL_SITE.topic)} world anything. Every vote is public to signed-in readers and members, and you can change your mind: your history shows. Results and who voted are in the app.</p>
 <p><a class="app" href="${base}#polls">Open the polls in the app</a><a class="app" href="${base}${POLL_SITE.join}">Join free</a></p>
 ${feat.length ? `<h3>Featured</h3><ol>${feat.map((p, i) => `<li><h2><a href="${base}polls/${esc(p.short)}">${esc(p.question)}</a></h2><p class="m">${[p.author && esc(p.author.name), esc(pday(p.created_at)), p.kind === 'scale' ? 'Score' : 'Pick one'].filter(Boolean).join(' · ')}</p>${teaserHtml(teasers[i], p.kind, p.labels || [])}</li>`).join('')}</ol>` : ''}
