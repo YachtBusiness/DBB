@@ -256,7 +256,7 @@ a.nhead{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
 .acts .btn[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff;opacity:1;cursor:default}
 .meta .ftick{display:inline-flex;flex-direction:row;align-items:center;gap:5px;margin:0 0 0 auto;padding:0;font-size:12px;font-weight:400;color:var(--muted);white-space:nowrap;cursor:pointer}.meta .ftick input{margin:0;width:auto;accent-color:var(--navy)}.meta .ent{font-size:inherit;color:inherit}
 .orline{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:var(--muted);font-size:12.5px}.orline::before,.orline::after{content:'';flex:1;border-top:1px solid var(--line)}
-.gsiwrap{min-height:44px;transition:opacity .15s}.gsiwrap.off{opacity:.45;pointer-events:none}.gsihint{margin:0 0 8px}.gsiblk .msg{margin-top:10px}
+.gsiwrap{min-height:44px}.gsiblk.top{margin:4px 0 2px}.gsiblk .msg{margin-top:10px}
 .linky{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:12px}
 .match{background:var(--wash);border-radius:6px;padding:10px 12px;font-size:13px}.match p{margin:0 0 6px}
 .match.warn{background:var(--warn-bg);color:var(--warn)}
@@ -648,6 +648,7 @@ function render(){navMark();
   if(mode==='apply')return formApply();
   if(mode==='join')return formJoin();
   if(mode==='reader')return formReader();
+  if(mode==='gjoin')return gJoinPage();
   if(mode==='readerok')return readerOkPage();
   if(mode==='card')return cardPage();
   if(mode==='person')return personPage();
@@ -1458,13 +1459,13 @@ function formJoin(){if(auth){mode=hasHome()?'mine':'account';return render()}
 function formReader(){if(auth){mode=hasHome()?'mine':'account';return render()}
   panel.innerHTML=`<form id="frs" novalidate><div><h2>Join as a reader</h2>
     <p class="note">Free, with no review: confirm your email and you’re in. Readers see the full job ads and keep bookmarks and private notes. You won’t be listed on the map; if you’re involved in yacht racing, you can apply to be listed later.</p></div>
-    <div class="msg" id="rs-box"${msg?'':' hidden'}>${esc(msg)}</div>
+    <div class="msg" id="rs-box"${msg?'':' hidden'}>${esc(msg)}</div>${gsiBlock('join')}
     <label>Name<input id="rs-name" required maxlength="120" autocomplete="name"><span class="hint">If you click Apply now on a job ad, the hirer sees your name, marked as a reader.</span></label>
     <label>Email<input id="rs-email" type="email" required maxlength="200" autocomplete="email"><span class="hint">You sign in with this. It’s never shown to anyone.</span></label>
     <label class="inl"><input type="checkbox" id="rs-news"> <span>Send me news from The Dark Blue Book (optional; unsubscribe any time).</span></label>
     <label class="inl"><input type="checkbox" id="rs-ok" required> <span>I’m 18 or over, and I’ve read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a>.</span></label>
     <label class="hp" aria-hidden="true">Leave this empty<input id="rs-web" tabindex="-1" autocomplete="off"></label>
-    <div class="acts"><button class="btn go" id="rs-send">Join as a reader</button><button type="button" class="btn" data-join="1">Back</button></div>${gsiBlock('join')}</form>`;msg=''}
+    <div class="acts"><button class="btn go" id="rs-send">Join as a reader</button><button type="button" class="btn" data-join="1">Back</button></div></form>`;msg=''}
 function readerBox(t){const b=document.getElementById('rs-box');if(!b)return;b.hidden=!t;b.textContent=t||''}
 async function sendReader(){const name=val('rs-name'),email=val('rs-email');
   const miss=name.length<2?'Give your name.':!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)?'Check the email address.':!(document.getElementById('rs-ok')||{}).checked?'Please confirm you’re 18 or over and have read the privacy notice.':'';
@@ -1487,21 +1488,35 @@ async function sendReader(){const name=val('rs-name'),email=val('rs-email');
    off: the function makes the account, like an emailed reader sign-up. Joining needs the 18+ and privacy tick first. */
 const GOOGLE_CID='769766068263-fkhet4o1k1428p37gbqeh2c06qnmra7g.apps.googleusercontent.com',GSI_SRC='https://accounts.google.com/gsi/client';let GSI=null,G_INTENT='',G_BUSY=false;
 function gsiBlock(intent){if(!GOOGLE_CID)return'';
-  return`<div class="gsiblk"><div class="orline"><span>or</span></div>${intent==='join'?'<p class="hint gsihint">Skip the name and email: tick the 18+ box above, then use your Google account.</p>':''}<div class="gsiwrap${intent==='join'?' off':''}"><div class="gsi" data-gsi="${intent}"></div></div><div class="msg" id="gsi-box" hidden></div></div>`}
+  if(intent==='join')return`<div class="gsiblk top"><div class="gsiwrap"><div class="gsi" data-gsi="join"></div></div><div class="msg" id="gsi-box" hidden></div><div class="orline"><span>or with your email</span></div></div>`;
+  return`<div class="gsiblk"><div class="orline"><span>or</span></div><div class="gsiwrap"><div class="gsi" data-gsi="${intent}"></div></div><div class="msg" id="gsi-box" hidden></div></div>`}
 function gsiLoad(){if(GSI)return GSI;GSI=new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.id)return ok();
   const sc=document.createElement('script');sc.src=GSI_SRC;sc.async=true;sc.onload=()=>ok();sc.onerror=()=>{GSI=null;no(new Error('gsi'))};document.head.appendChild(sc)});return GSI}
 async function gsiMount(){const el=panel.querySelector('.gsi[data-gsi]:not([data-on])');if(!el)return;el.dataset.on='1';G_INTENT=el.dataset.gsi;
   try{await gsiLoad();if(!el.isConnected)return;
     if(!window.G_INIT){google.accounts.id.initialize({client_id:GOOGLE_CID,callback:onGoogle,ux_mode:'popup',auto_select:false,cancel_on_tap_outside:true});window.G_INIT=true}
     google.accounts.id.renderButton(el,{type:'standard',theme:'outline',size:'large',shape:'rectangular',text:G_INTENT==='join'?'signup_with':'continue_with',logo_alignment:'left',locale:'en-GB',width:Math.min(320,Math.max(200,el.parentElement.clientWidth||280))});
-    gsiTick()}
+  }
   catch(e){const b=el.closest('.gsiblk');if(b)b.hidden=true}}
-function gsiTick(){const ok=document.getElementById('rs-ok'),w=panel.querySelector('.gsiwrap');if(w&&ok)w.classList.toggle('off',!ok.checked)}
 function gsiBox(t){const b=document.getElementById('gsi-box');if(b){b.hidden=!t;b.textContent=t||''}else if(t){msg=t;render()}}
 new MutationObserver(()=>{if(GOOGLE_CID&&panel.querySelector('.gsi[data-gsi]:not([data-on])'))gsiMount()}).observe(panel,{childList:true,subtree:true});
-panel.addEventListener('change',e=>{if(e.target&&e.target.id==='rs-ok')gsiTick()});
+/* joining with Google without the 18+/privacy tick yet: one short step after Google, then Join */
+let G_PEND=null;
+function gPayload(c){try{return JSON.parse(decodeURIComponent(escape(atob(c.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return{}}}
+function gJoinPage(){const g=G_PEND;if(!g){mode='reader';return render()}
+  panel.innerHTML=`<form id="fgj" novalidate><div><h2>Almost there</h2>
+    <p class="note">You’re joining as a reader with your Google account${g.name?`, as <strong>${esc(g.name)}</strong>`:''}${g.email?` (${esc(g.email)})`:''}. Your email is never shown to anyone.</p></div>
+    <div class="msg" id="gsi-box"${msg?'':' hidden'}>${esc(msg)}</div>
+    <label class="inl"><input type="checkbox" id="rs-news"> <span>Send me news from The Dark Blue Book (optional; unsubscribe any time).</span></label>
+    <label class="inl"><input type="checkbox" id="rs-ok" required> <span>I’m 18 or over, and I’ve read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a>.</span></label>
+    <div class="acts"><button class="btn go" id="gj-send">Join as a reader</button><button type="button" class="btn" data-gjback="1">Back</button></div></form>`;msg=''}
+panel.addEventListener('submit',e=>{if(e.target.id!=='fgj')return;e.preventDefault();e.stopImmediatePropagation();
+  if(!(document.getElementById('rs-ok')||{}).checked)return gsiBox('Please confirm you’re 18 or over and have read the privacy notice.');
+  if(G_PEND){G_INTENT='join';onGoogle({credential:G_PEND.cred})}},true);
+document.addEventListener('click',e=>{if(e.target.closest('[data-gjback]')){e.preventDefault();const back=G_PEND&&G_PEND.from;G_PEND=null;mode=back==='card'&&CARD.v?'card':'reader';render()}});
 async function onGoogle(resp){if(G_BUSY||!resp||!resp.credential)return;const intent=G_INTENT||'signin';
-  if(intent==='join'&&!(document.getElementById('rs-ok')||{}).checked)return gsiBox('Please confirm you’re 18 or over and have read the privacy notice first.');
+  if(intent==='join'&&!(document.getElementById('rs-ok')||{}).checked){const p=gPayload(resp.credential);
+    if(mode==='card'&&CARD.v)cardPend();G_PEND={cred:resp.credential,name:p.name||'',email:p.email||'',from:mode};msg='';mode='gjoin';render();return}
   G_BUSY=true;gsiBox('One moment…');
   /* joining or signing in from a member's card: the note waits on this device and is saved once signed in */
   if(mode==='card'&&CARD.v)cardPend();
@@ -1509,6 +1524,7 @@ async function onGoogle(resp){if(G_BUSY||!resp||!resp.credential)return;const in
       body:JSON.stringify({action:'google',credential:resp.credential,intent,news:!!(document.getElementById('rs-news')||{}).checked,agreed:intent==='join'})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok){G_BUSY=false;return gsiBox(r.status===429?'Lots of people are joining right now. Please try again in an hour.':j.error==='google'?'Google sign-in didn’t work. Please try again, or use your email instead.':'That didn’t go through. Please try again, or use your email instead.')}
+    G_PEND=null;
     if(j.result==='no_account'){G_BUSY=false;msg=`There’s no account for ${j.email||'that Google email'} yet. Join free as a reader with Google below, or apply to be listed.`;mode='reader';return render()}
     if(!j.session||!j.session.access_token){G_BUSY=false;return gsiBox('You’re in, but signing in didn’t finish. Use Sign in with the same email.')}
     saveAuth({access_token:j.session.access_token,refresh_token:j.session.refresh_token,expires_at:Date.now()/1000+(+j.session.expires_in||3600)});
@@ -1641,13 +1657,13 @@ function cardPage(){const c=CARD,v=c.v,back='<button type="button" class="btn" d
   else if(auth)body=`<p class="note">Bookmarks and notes come with your account once it’s confirmed or accepted.</p><div class="acts">${open}${back}</div>`;
   else body=`<form id="frs" novalidate>${note}
     <h3>Join free to save ${esc(first)}</h3><p class="note">A reader account takes a minute, with no review: your bookmarks and private notes, and the full job ads. You won’t be listed on the map; if you’re in yacht racing, you can apply to be listed later.</p>
-    <div class="msg" id="rs-box" hidden></div>
+    <div class="msg" id="rs-box" hidden></div>${gsiBlock('join')}
     <label>Your name<input id="rs-name" required maxlength="120" autocomplete="name"></label>
     <label>Your email<input id="rs-email" type="email" required maxlength="200" autocomplete="email"><span class="hint">You sign in with this. It’s never shown to anyone.</span></label>
     <label class="inl"><input type="checkbox" id="rs-news"> <span>Send me news from The Dark Blue Book (optional; unsubscribe any time).</span></label>
     <label class="inl"><input type="checkbox" id="rs-ok" required> <span>I’m 18 or over, and I’ve read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a>.</span></label>
     <label class="hp" aria-hidden="true">Leave this empty<input id="rs-web" tabindex="-1" autocomplete="off"></label>
-    <div class="acts"><button class="btn go" id="rs-send">Save ${esc(first)} and join free</button>${open}</div>${gsiBlock('join')}
+    <div class="acts"><button class="btn go" id="rs-send">Save ${esc(first)} and join free</button>${open}</div>
     <p class="who">Already a reader or member? <button type="button" class="linky" data-cardsignin="1">Sign in</button> and ${esc(first)} is saved with your note.</p></form>`;
   panel.innerHTML=`<div class="cardpage">${head}${msg?`<div class="msg">${esc(msg)}</div>`:''}${body}</div>`;msg=''}
 document.addEventListener('click',async e=>{const t=e.target;let b;
