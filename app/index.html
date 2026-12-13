@@ -1492,8 +1492,8 @@ function gsiLoad(){if(GSI)return GSI;GSI=new Promise((ok,no)=>{if(window.google&
   const sc=document.createElement('script');sc.src=GSI_SRC;sc.async=true;sc.onload=()=>ok();sc.onerror=()=>{GSI=null;no(new Error('gsi'))};document.head.appendChild(sc)});return GSI}
 async function gsiMount(){const el=panel.querySelector('.gsi[data-gsi]:not([data-on])');if(!el)return;el.dataset.on='1';G_INTENT=el.dataset.gsi;
   try{await gsiLoad();if(!el.isConnected)return;
-    google.accounts.id.initialize({client_id:GOOGLE_CID,callback:onGoogle,ux_mode:'popup',auto_select:false,cancel_on_tap_outside:true,context:G_INTENT==='join'?'signup':'signin'});
-    google.accounts.id.renderButton(el,{type:'standard',theme:'outline',size:'large',shape:'rectangular',text:G_INTENT==='join'?'signup_with':'continue_with',logo_alignment:'left',width:Math.min(320,Math.max(200,el.parentElement.clientWidth||280))});
+    if(!window.G_INIT){google.accounts.id.initialize({client_id:GOOGLE_CID,callback:onGoogle,ux_mode:'popup',auto_select:false,cancel_on_tap_outside:true});window.G_INIT=true}
+    google.accounts.id.renderButton(el,{type:'standard',theme:'outline',size:'large',shape:'rectangular',text:G_INTENT==='join'?'signup_with':'continue_with',logo_alignment:'left',locale:'en-GB',width:Math.min(320,Math.max(200,el.parentElement.clientWidth||280))});
     gsiTick()}
   catch(e){const b=el.closest('.gsiblk');if(b)b.hidden=true}}
 function gsiTick(){const ok=document.getElementById('rs-ok'),w=panel.querySelector('.gsiwrap');if(w&&ok)w.classList.toggle('off',!ok.checked)}
