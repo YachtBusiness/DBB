@@ -117,6 +117,10 @@ returns jsonb language sql stable security definer set search_path to '' as $$
     select jsonb_build_object('short', ps.short, 'question', ps.question, 'created_at', ps.created_at, 'kind', ps.kind,
              'featured', ps.featured_at is not null, 'resolved', ps.correct is not null,
              'total', case when crosstabs_host.can_see_results((select u from me)) then ps.nv end,
+             'labels', (select jsonb_agg(o.label order by o.idx) from crosstabs.options o where o.poll_id = ps.id),
+             'counts', case when crosstabs_host.can_see_results((select u from me)) then
+                (select jsonb_agg((select count(*) from crosstabs.votes v where v.poll_id = ps.id and v.idx = o.idx) order by o.idx)
+                   from crosstabs.options o where o.poll_id = ps.id) end,
              'author', case when ps.author is not null then crosstabs_host.person(ps.author) end,
              'voted', exists (select 1 from crosstabs.votes v where v.poll_id = ps.id and v.user_id = (select u from me))) j,
            row_number() over (order by case when p_kind = 'popular' then ps.nv end desc nulls last,

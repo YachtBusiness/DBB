@@ -82,9 +82,28 @@
   const legend = p => p.kind === 'scale'
     ? `<div class="ct-legend"><span>${e(p.low_label || '1')}</span><span class="ct-grad">${p.options.map(o => `<i style="background:${col(p, o.idx)}" title="${e(o.label)}"></i>`).join('')}</span><span>${e(p.high_label || p.options.length)}</span></div>`
     : `<div class="ct-legend">${p.options.map(o => `<span><i style="background:${col(p, o.idx)}"></i>${e(o.label)}</span>`).join('')}</div>`;
+  /* a small picture of the result beside each poll in a list (D, 13 Dec 2026: "the polls page is a bit dull") */
+  function mini(p) {
+    const labels = p.labels || [], q = { kind: p.kind, options: labels.map((l, i) => ({ idx: i, label: l })) };
+    if (!Array.isArray(p.counts)) {
+      return `<div class="ct-mini ct-mini-off" title="Sign in to see the results">${p.kind === 'scale'
+        ? `<span class="ct-mh">${labels.map((_, i) => `<i style="height:${30 + (i % 3) * 20}%"></i>`).join('')}</span>`
+        : `<span class="ct-ms">${labels.map(() => '<i></i>').join('')}</span>`}<span class="ct-mt">${p.kind === 'scale' ? 'Score 1–' + labels.length : labels.length + ' options'}</span></div>`;
+    }
+    const t = p.counts.reduce((a, b) => a + b, 0);
+    if (!t) return `<div class="ct-mini"><span class="ct-ms ct-empty"></span><span class="ct-mt">No votes yet</span></div>`;
+    if (p.kind === 'scale') {
+      const mx = Math.max(...p.counts), avg = avgOf(p.counts.map((n, idx) => ({ idx, n })));
+      return `<div class="ct-mini"><span class="ct-mh">${p.counts.map((n, i) => `<i style="height:${Math.max(4, Math.round(n / mx * 100))}%;background:${col(q, i)}"></i>`).join('')}</span><span class="ct-mt"><strong>${fmtAvg(avg)}</strong> / ${labels.length}</span></div>`;
+    }
+    let top = 0; p.counts.forEach((n, i) => { if (n > p.counts[top]) top = i; });
+    const lab = labels[top] || '', short = lab.length > 22 ? lab.slice(0, 21) + '…' : lab;
+    return `<div class="ct-mini"><span class="ct-ms">${p.counts.map((n, i) => n ? `<i style="width:${pct(n, t)}%;background:${col(q, i)}" title="${e(labels[i])}: ${pct(n, t)}%"></i>` : '').join('')}</span><span class="ct-mt" title="${e(lab)}"><strong>${pct(p.counts[top], t)}%</strong> ${e(short)}</span></div>`;
+  }
   function pollCard(p) {
-    return `<li class="ct-card"><button type="button" class="ct-q" data-ct-open="${e(p.short)}">${e(p.question)}</button>
-      <div class="ct-meta">${p.author ? `<span>by ${H.personLink(p.author)}</span>` : ''}<span>${e(H.fmtDate(p.created_at))}</span>${p.total != null ? `<span>${p.total} vote${p.total === 1 ? '' : 's'}</span>` : ''}${p.kind === 'scale' ? '<span class="ct-tag">Score</span>' : ''}${p.voted ? '<span class="ct-tag">You voted</span>' : ''}${p.resolved ? '<span class="ct-tag ct-done">Answered</span>' : ''}</div></li>`;
+    return `<li class="ct-card"><div class="ct-cardtxt"><button type="button" class="ct-q" data-ct-open="${e(p.short)}">${e(p.question)}</button>
+      <div class="ct-meta">${p.author ? `<span>by ${H.personLink(p.author)}</span>` : ''}<span>${e(H.fmtDate(p.created_at))}</span>${p.total != null ? `<span>${p.total} vote${p.total === 1 ? '' : 's'}</span>` : ''}${p.kind === 'scale' ? '<span class="ct-tag">Score</span>' : ''}${p.voted ? '<span class="ct-tag">You voted</span>' : ''}${p.resolved ? '<span class="ct-tag ct-done">Answered</span>' : ''}</div></div>
+      <button type="button" class="ct-minib" data-ct-open="${e(p.short)}" aria-label="Open the poll">${mini(p)}</button></li>`;
   }
   function listBlock(title, k, empty) {
     const l = S.lists[k];

@@ -71,3 +71,13 @@
 .ct-grad{display:inline-flex;height:10px;width:160px;border-radius:3px;overflow:hidden;vertical-align:-1px;margin:0 6px}.ct-grad i{flex:1;width:auto!important;height:100%!important;margin:0!important;border-radius:0!important}
 @media (max-width:560px){.ct-ends{grid-template-columns:1fr}.ct-score{min-width:34px;height:36px}}
 .ct-score.ct-static{display:inline-flex;align-items:center;justify-content:center;cursor:default;opacity:.75}
+/* mini results beside polls in lists */
+.ct-card{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:14px;align-items:center}
+.ct-minib{all:unset;cursor:pointer;display:block}
+.ct-mini{display:flex;flex-direction:column;gap:4px}
+.ct-ms{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--ct-line)}.ct-ms i{display:block;height:100%}
+.ct-mh{display:flex;align-items:flex-end;gap:2px;height:30px}.ct-mh i{flex:1;display:block;border-radius:2px 2px 0 0}
+.ct-mt{font-size:12px;color:var(--ct-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ct-mt strong{color:var(--ct-ink)}
+.ct-mini-off .ct-ms{gap:2px;background:transparent}.ct-mini-off .ct-ms i{flex:1;background:var(--ct-line)}
+.ct-mini-off .ct-mh i{background:var(--ct-line)}
+@media (max-width:560px){.ct-card{grid-template-columns:1fr;gap:6px}.ct-mini{max-width:220px}}
