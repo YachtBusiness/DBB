@@ -7,6 +7,9 @@
 -- answer, which closes it); no comments; votes can be changed and the history is kept and shown; no rewards for being
 -- right, but a leaderboard of correct calls on polls a moderator has resolved; editors feature polls (their own or
 -- anyone's); a poll shows on its author's profile, not on the profiles of people it is about.
+-- Two kinds (D, 13 Dec 2026): 'choice' (pick one of 2–10 options) and 'scale' (a score from 1 to 5 or 1 to 10, e.g.
+-- "How do you rate the new SailGP race weekend format?", with optional words for the two ends). A scale poll's options
+-- are its numbers, so votes, history and cuts work the same; results also show the average. Scale polls have no right answer.
 
 create schema if not exists crosstabs;
 revoke all on schema crosstabs from public, anon, authenticated;
@@ -17,6 +20,9 @@ create table crosstabs.polls (
   author uuid references auth.users(id) on delete set null,
   question text not null check (char_length(btrim(question)) between 5 and 200),
   note text not null default '' check (char_length(note) <= 500),
+  kind text not null default 'choice' check (kind in ('choice', 'scale')),
+  low_label text not null default '' check (char_length(low_label) <= 40),   -- scale: what the lowest score means
+  high_label text not null default '' check (char_length(high_label) <= 40), -- scale: what the highest score means
   has_answer boolean not null default false,          -- a question with a right answer (who will win…)
   correct smallint,                                   -- set by a moderator; closes the poll
   resolved_at timestamptz, resolved_by uuid references auth.users(id) on delete set null,
@@ -69,6 +75,7 @@ create or replace function crosstabs.poll_json(p crosstabs.polls, me uuid) retur
 language sql stable security definer set search_path to '' as $$
   select jsonb_build_object(
     'short', p.short, 'question', p.question, 'note', p.note, 'has_answer', p.has_answer,
+    'kind', p.kind, 'low_label', p.low_label, 'high_label', p.high_label,
     'correct', p.correct, 'resolved_at', p.resolved_at, 'featured', p.featured_at is not null, 'hidden', p.hidden,
     'created_at', p.created_at, 'author', case when p.author is not null then crosstabs_host.person(p.author) end,
     'options', (select jsonb_agg(jsonb_build_object('idx', o.idx, 'label', o.label, 'ref', o.ref) order by o.idx) from crosstabs.options o where o.poll_id = p.id),
@@ -107,7 +114,7 @@ returns jsonb language sql stable security definer set search_path to '' as $$
                        when 'mine' then p.author = (select w from who)
                        else true end)
   select coalesce(jsonb_agg(t.j order by t.rn), '[]') from (
-    select jsonb_build_object('short', ps.short, 'question', ps.question, 'created_at', ps.created_at,
+    select jsonb_build_object('short', ps.short, 'question', ps.question, 'created_at', ps.created_at, 'kind', ps.kind,
              'featured', ps.featured_at is not null, 'resolved', ps.correct is not null,
              'total', case when crosstabs_host.can_see_results((select u from me)) then ps.nv end,
              'author', case when ps.author is not null then crosstabs_host.person(ps.author) end,
@@ -119,10 +126,13 @@ returns jsonb language sql stable security definer set search_path to '' as $$
 $$;
 grant execute on function public.ct_list(text, text, int, int) to anon, authenticated;
 
--- create a poll: question, optional note, 2 to max_options options ([{label, ref}]), has a right answer or not
-create or replace function public.ct_create(p_question text, p_note text, p_options jsonb, p_has_answer boolean default false)
+-- create a poll. choice: 2 to max_options options ([{label, ref}]), may have a right answer.
+-- scale: p_scale_max 5 or 10 (options become 1..max), optional words for the ends, no right answer.
+create or replace function public.ct_create(p_question text, p_note text, p_options jsonb, p_has_answer boolean default false,
+                                            p_kind text default 'choice', p_scale_max int default null, p_low text default '', p_high text default '')
 returns text language plpgsql security definer set search_path to '' as $$
 declare me uuid := (select auth.uid()); q text := btrim(coalesce(p_question, '')); n text := btrim(coalesce(p_note, ''));
+        k text := coalesce(p_kind, 'choice'); lo text := btrim(coalesce(p_low, '')); hi text := btrim(coalesce(p_high, ''));
         pid uuid; sh text; o jsonb; i int := 0; lbl text; rf text; mx int := crosstabs_host.setting('max_options')::int;
 begin
   if not crosstabs_host.can_create(me) then raise exception 'ct_not_allowed' using errcode = '42501'; end if;
@@ -131,6 +141,16 @@ begin
   if char_length(q) < 5 or char_length(q) > 200 then raise exception 'ct_question' using errcode = 'P0001'; end if;
   if char_length(n) > 500 then raise exception 'ct_note' using errcode = 'P0001'; end if;
   if not crosstabs_host.text_ok(q) or not crosstabs_host.text_ok(n) then raise exception 'ct_text' using errcode = 'P0001'; end if;
+  if k not in ('choice', 'scale') then raise exception 'ct_kind' using errcode = 'P0001'; end if;
+  if k = 'scale' then
+    if coalesce(p_scale_max, 0) not in (5, 10) then raise exception 'ct_scale' using errcode = 'P0001'; end if;
+    if char_length(lo) > 40 or char_length(hi) > 40 or not crosstabs_host.text_ok(lo) or not crosstabs_host.text_ok(hi) then raise exception 'ct_text' using errcode = 'P0001'; end if;
+    sh := crosstabs.new_short();
+    insert into crosstabs.polls (short, author, question, note, has_answer, kind, low_label, high_label)
+    values (sh, me, q, n, false, 'scale', lo, hi) returning id into pid;
+    insert into crosstabs.options (poll_id, idx, label) select pid, g - 1, g::text from generate_series(1, p_scale_max) g;
+    return sh;
+  end if;
   if jsonb_typeof(p_options) <> 'array' or jsonb_array_length(p_options) < 2 or jsonb_array_length(p_options) > mx then
     raise exception 'ct_options' using errcode = 'P0001'; end if;
   sh := crosstabs.new_short();
@@ -146,8 +166,8 @@ begin
   end loop;
   return sh;
 end $$;
-revoke execute on function public.ct_create(text, text, jsonb, boolean) from public, anon;
-grant execute on function public.ct_create(text, text, jsonb, boolean) to authenticated;
+revoke execute on function public.ct_create(text, text, jsonb, boolean, text, int, text, text) from public, anon;
+grant execute on function public.ct_create(text, text, jsonb, boolean, text, int, text, text) to authenticated;
 
 -- vote, or change your vote (history kept). Closed once a moderator marks the right answer.
 create or replace function public.ct_vote(p_short text, p_idx int) returns jsonb
@@ -276,7 +296,8 @@ language sql stable security definer set search_path to '' as $$
     'made', coalesce((select jsonb_agg(jsonb_build_object('short', p.short, 'question', p.question, 'created_at', p.created_at) order by p.created_at desc)
                         from crosstabs.polls p where p.author = (select uid from u) and not p.hidden), '[]'),
     'votes', case when crosstabs_host.can_see_results((select auth.uid())) then
-               coalesce((select jsonb_agg(jsonb_build_object('short', p.short, 'question', p.question, 'answer', o.label, 'at', v.updated_at,
+               coalesce((select jsonb_agg(jsonb_build_object('short', p.short, 'question', p.question, 'answer', o.label, 'at', v.updated_at, 'kind', p.kind,
+                                   'of', case when p.kind = 'scale' then (select count(*) from crosstabs.options x where x.poll_id = p.id) end,
                                    'right', case when p.correct is null then null else v.idx = p.correct end) order by v.updated_at desc)
                            from crosstabs.votes v join crosstabs.polls p on p.id = v.poll_id and not p.hidden
                            join crosstabs.options o on o.poll_id = p.id and o.idx = v.idx

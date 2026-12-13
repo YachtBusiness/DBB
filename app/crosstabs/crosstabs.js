@@ -24,6 +24,10 @@
   'use strict';
   const PAL = ['#1f4e8c', '#2a9d8f', '#e07a2e', '#b5406a', '#6a4c93', '#8ab17d', '#c9a227', '#4f6d7a', '#d1495b', '#00798c'];
   let H = null;
+  /* colour of option idx: a fixed palette for pick-one polls, red to green for scores */
+  const col = (p, idx) => p.kind === 'scale' ? `hsl(${Math.round(idx / Math.max(1, p.options.length - 1) * 125)},58%,45%)` : PAL[idx % PAL.length];
+  const avgOf = (counts, n) => { let t = 0, s2 = 0; counts.forEach(c => { t += c.n; s2 += c.n * (c.idx + 1); }); return t ? s2 / t : null; };
+  const fmtAvg = a => a == null ? '–' : (Math.round(a * 10) / 10).toFixed(1);
   const S = { view: 'home', short: '', poll: null, pollState: '', lists: {}, board: null, dims: null, dim: '', cut: null, cutState: '',
     resp: null, respFor: '', respOpt: null, respGroup: null, respAll: false, msg: '', busy: false, form: null, person: new Map() };
 
@@ -31,7 +35,7 @@
   /* routing: returns true when the hash is ours */
   function route(hash) {
     if (hash === 'polls') { S.view = 'home'; S.msg = ''; loadHome(); return true; }
-    if (hash === 'polls-new') { S.view = 'new'; S.msg = ''; if (!S.form) S.form = { q: '', note: '', ans: false, opts: ['', ''] }; return true; }
+    if (hash === 'polls-new') { S.view = 'new'; S.msg = ''; if (!S.form) S.form = { kind: 'choice', q: '', note: '', ans: false, opts: ['', ''], max: 10, low: '', high: '' }; return true; }
     if (/^poll=[a-z0-9]{8}$/.test(hash)) { const c = hash.slice(5); S.view = 'poll'; S.msg = '';
       if (S.short !== c) { S.short = c; S.poll = null; S.cut = null; S.dim = ''; S.resp = null; S.respOpt = null; S.respGroup = null; S.respAll = false; }
       loadPoll(); return true; }
@@ -75,10 +79,12 @@
   }
 
   /* ---------- pieces ---------- */
-  const legend = p => `<div class="ct-legend">${p.options.map(o => `<span><i style="background:${PAL[o.idx % PAL.length]}"></i>${e(o.label)}</span>`).join('')}</div>`;
+  const legend = p => p.kind === 'scale'
+    ? `<div class="ct-legend"><span>${e(p.low_label || '1')}</span><span class="ct-grad">${p.options.map(o => `<i style="background:${col(p, o.idx)}" title="${e(o.label)}"></i>`).join('')}</span><span>${e(p.high_label || p.options.length)}</span></div>`
+    : `<div class="ct-legend">${p.options.map(o => `<span><i style="background:${col(p, o.idx)}"></i>${e(o.label)}</span>`).join('')}</div>`;
   function pollCard(p) {
     return `<li class="ct-card"><button type="button" class="ct-q" data-ct-open="${e(p.short)}">${e(p.question)}</button>
-      <div class="ct-meta">${p.author ? `<span>by ${H.personLink(p.author)}</span>` : ''}<span>${e(H.fmtDate(p.created_at))}</span>${p.total != null ? `<span>${p.total} vote${p.total === 1 ? '' : 's'}</span>` : ''}${p.voted ? '<span class="ct-tag">You voted</span>' : ''}${p.resolved ? '<span class="ct-tag ct-done">Answered</span>' : ''}</div></li>`;
+      <div class="ct-meta">${p.author ? `<span>by ${H.personLink(p.author)}</span>` : ''}<span>${e(H.fmtDate(p.created_at))}</span>${p.total != null ? `<span>${p.total} vote${p.total === 1 ? '' : 's'}</span>` : ''}${p.kind === 'scale' ? '<span class="ct-tag">Score</span>' : ''}${p.voted ? '<span class="ct-tag">You voted</span>' : ''}${p.resolved ? '<span class="ct-tag ct-done">Answered</span>' : ''}</div></li>`;
   }
   function listBlock(title, k, empty) {
     const l = S.lists[k];
@@ -104,23 +110,30 @@
   function newForm(el) {
     const f = S.form, signed = H.signedIn(), refs = H.refOptions();
     if (!signed) { el.innerHTML = `<div class="ct"><h2>Create a poll</h2><div class="ct-cta">${H.joinHtml('create')}</div><div class="acts"><button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`; return; }
-    el.innerHTML = `<div class="ct ct-new"><h2>Create a poll</h2><p class="ct-note">Serious or silly. Pick-one answers, no end date. Everyone can see who voted what, so keep it about the sport, not personal.</p>
+    const sc = f.kind === 'scale';
+    el.innerHTML = `<div class="ct ct-new"><h2>Create a poll</h2><p class="ct-note">Serious or silly. No end date. Everyone can see who voted what, so keep it about the sport, not personal.</p>
       ${S.msg ? `<div class="msg">${e(S.msg)}</div>` : ''}
       <form data-ct-form="1">
-        <label>Question<input id="ct-q" maxlength="200" required value="${e(f.q)}" placeholder="Who will win SailGP season 7?"></label>
+        <div class="ct-kinds" role="radiogroup" aria-label="Kind of poll"><label class="inl"><input type="radio" name="ct-kind" value="choice"${sc ? '' : ' checked'} data-ct-kind="choice"> <span><strong>Pick one</strong>: people choose one of your options</span></label>
+          <label class="inl"><input type="radio" name="ct-kind" value="scale"${sc ? ' checked' : ''} data-ct-kind="scale"> <span><strong>Score</strong>: people rate it, e.g. 1 to 10</span></label></div>
+        <label>Question<input id="ct-q" maxlength="200" required value="${e(f.q)}" placeholder="${sc ? 'How do you rate the new SailGP race weekend format?' : 'Who will win SailGP season 7?'}"></label>
         <label>Note (optional)<textarea id="ct-note" maxlength="500" rows="2">${e(f.note)}</textarea></label>
-        <fieldset class="ct-opts"><legend>Options (2 to 10)</legend>
+        ${sc ? `<fieldset class="ct-opts"><legend>Score</legend>
+          <label>From 1 to <select id="ct-max">${[10, 5].map(n => `<option value="${n}"${f.max === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+          <div class="ct-ends"><label>1 means (optional)<input id="ct-low" maxlength="40" value="${e(f.low)}" placeholder="Bad"></label><label>${f.max} means (optional)<input id="ct-high" maxlength="40" value="${e(f.high)}" placeholder="Great"></label></div></fieldset>`
+        : `<fieldset class="ct-opts"><legend>Options (2 to 10)</legend>
           ${f.opts.map((v, i) => `<div class="ct-optrow"><input id="ct-o${i}" list="ct-refs" maxlength="80" value="${e(v)}" placeholder="Option ${i + 1}: type, or pick a sailor, team or event from the book">${f.opts.length > 2 ? `<button type="button" class="btn" data-ct-rmopt="${i}" aria-label="Remove option ${i + 1}">×</button>` : ''}</div>`).join('')}
           <datalist id="ct-refs">${refs.map(r => `<option value="${e(r.label)}">`).join('')}</datalist>
           ${f.opts.length < 10 ? '<button type="button" class="btn" data-ct-addopt="1">Add an option</button>' : ''}</fieldset>
-        <label class="inl"><input type="checkbox" id="ct-ans"${f.ans ? ' checked' : ''}> <span>This question will have a right answer (e.g. who wins). The editors mark it when it’s known, which closes the poll and counts towards Who called it.</span></label>
+        <label class="inl"><input type="checkbox" id="ct-ans"${f.ans ? ' checked' : ''}> <span>This question will have a right answer (e.g. who wins). The editors mark it when it’s known, which closes the poll and counts towards Who called it.</span></label>`}
         <div class="acts"><button class="btn go"${S.busy ? ' disabled' : ''}>${S.busy ? 'Creating…' : 'Create the poll'}</button><button type="button" class="btn" data-ct-home="1">Cancel</button></div>
       </form></div>`;
   }
   function readForm() {
     const f = S.form; const v = id => (document.getElementById(id) || {}).value || '';
-    f.q = v('ct-q'); f.note = v('ct-note'); f.ans = !!(document.getElementById('ct-ans') || {}).checked;
-    f.opts = f.opts.map((_, i) => v('ct-o' + i));
+    f.q = v('ct-q'); f.note = v('ct-note');
+    if (f.kind === 'scale') { f.max = +v('ct-max') || 10; f.low = v('ct-low'); f.high = v('ct-high'); }
+    else { f.ans = !!(document.getElementById('ct-ans') || {}).checked; f.opts = f.opts.map((_, i) => v('ct-o' + i)); }
   }
 
   function pollPage(el) {
@@ -128,9 +141,17 @@
     if (!S.poll) { el.innerHTML = `<div class="ct"><h2>Poll not found</h2><p class="ct-note">${S.pollState === 'failed' ? 'It couldn’t be loaded just now.' : 'This poll doesn’t exist or has been taken down.'}</p><div class="acts"><button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`; return; }
     const p = S.poll, c = p.can, total = p.total || 0, counts = new Map((p.counts || []).map(x => [x.idx, x.n]));
     const closed = p.correct != null;
-    const opts = p.options.map(o => {
+    let opts;
+    if (p.kind === 'scale') {
+      const max = Math.max(1, ...p.options.map(o => counts.get(o.idx) || 0)), avg = avgOf([...counts].map(([idx, n]) => ({ idx, n })));
+      opts = `<li class="ct-scale">${c.vote ? `<div class="ct-scorebtns">${p.options.map(o => `<button type="button" class="ct-score${p.my_vote === o.idx ? ' on' : ''}" data-ct-vote="${o.idx}" aria-pressed="${p.my_vote === o.idx}" style="--c:${col(p, o.idx)}">${e(o.label)}</button>`).join('')}</div>`
+          : p.my_vote != null ? `<p>Your score: <strong>${e(p.options[p.my_vote].label)}</strong> out of ${p.options.length}</p>` : ''}
+        ${p.low_label || p.high_label ? `<div class="ct-endl"><span>1 = ${e(p.low_label || '')}</span><span>${p.options.length} = ${e(p.high_label || '')}</span></div>` : ''}
+        ${c.results ? `<div class="ct-avg"><strong>${fmtAvg(avg)}</strong> <span>average out of ${p.options.length}</span></div>
+          <div class="ct-histo">${p.options.map(o => { const n = counts.get(o.idx) || 0; return `<div class="ct-hcol${p.my_vote === o.idx ? ' ct-mine' : ''}" title="${e(o.label)}: ${n} vote${n === 1 ? '' : 's'}"><span class="ct-hn">${n || ''}</span><i style="height:${Math.round(n / max * 100)}%;background:${col(p, o.idx)}"></i><span class="ct-hl">${e(o.label)}</span></div>`; }).join('')}</div>` : ''}</li>`;
+    } else opts = p.options.map(o => {
       const n = counts.get(o.idx) || 0, mine = p.my_vote === o.idx, right = closed && p.correct === o.idx;
-      const bar = c.results ? `<span class="ct-bar"><i style="width:${pct(n, total)}%;background:${PAL[o.idx % PAL.length]}"></i></span><span class="ct-pc">${pct(n, total)}%</span>` : '';
+      const bar = c.results ? `<span class="ct-bar"><i style="width:${pct(n, total)}%;background:${col(p, o.idx)}"></i></span><span class="ct-pc">${pct(n, total)}%</span>` : '';
       const label = `<span class="ct-ol">${o.ref ? H.refLink(o.ref, o.label) : e(o.label)}${right ? ' <span class="ct-tag ct-done">Right answer</span>' : ''}${mine ? ' <span class="ct-tag">Your vote</span>' : ''}</span>`;
       return `<li class="ct-opt${mine ? ' ct-mine' : ''}">${c.vote ? `<button type="button" class="ct-pick" data-ct-vote="${o.idx}" aria-pressed="${mine}" title="${mine ? 'Your vote' : p.my_vote != null ? 'Change your vote to this' : 'Vote for this'}">${mine ? '●' : '○'}</button>` : ''}${label}${bar}</li>`;
     }).join('');
@@ -144,7 +165,7 @@
       ${p.note ? `<p class="ct-notep">${e(p.note)}</p>` : ''}
       ${S.msg ? `<div class="msg">${e(S.msg)}</div>` : ''}
       <ul class="ct-opts-list">${opts}</ul>
-      ${c.vote && p.my_vote == null ? '<p class="ct-note">Tap an option to vote. You can change your mind later; your history shows.</p>' : ''}
+      ${c.vote && p.my_vote == null ? `<p class="ct-note">${p.kind === 'scale' ? 'Tap a score' : 'Tap an option'} to vote. You can change your mind later; your history shows.</p>` : ''}
       ${!c.results ? `<div class="ct-cta">${H.joinHtml('results')}</div>` : ''}
       ${c.results ? respBlock(p) : ''}
       ${c.results ? cutBlock(p) : ''}
@@ -153,8 +174,8 @@
   }
 
   function respBlock(p) {
-    const r = S.resp, byIdx = new Map(p.options.map(o => [o.idx, o.label]));
-    const filt = `<div class="ct-chips"><button type="button" class="ct-chip${S.respOpt == null ? ' on' : ''}" data-ct-ropt="">Everyone</button>${p.options.map(o => `<button type="button" class="ct-chip${S.respOpt === o.idx ? ' on' : ''}" data-ct-ropt="${o.idx}">${e(o.label)}</button>`).join('')}</div>
+    const r = S.resp, byIdx = new Map(p.options.map(o => [o.idx, p.kind === 'scale' ? o.label + '/' + p.options.length : o.label]));
+    const filt = `<div class="ct-chips"><button type="button" class="ct-chip${S.respOpt == null ? ' on' : ''}" data-ct-ropt="">Everyone</button>${p.options.map(o => `<button type="button" class="ct-chip${S.respOpt === o.idx ? ' on' : ''}" data-ct-ropt="${o.idx}">${e(byIdx.get(o.idx))}</button>`).join('')}</div>
       ${S.respGroup ? `<p class="ct-note">Only ${e(S.respGroup.label)} · <button type="button" class="linky" data-ct-rgroup="">show everyone</button></p>` : ''}`;
     let list;
     if (r === 'loading' || r == null) list = '<p class="ct-note">Loading…</p>';
@@ -180,7 +201,7 @@
         const g = S.cut.groups || [];
         body = (g.length ? legend(p) + `<ul class="ct-cut">${g.map(x => { const t = x.n;
           return `<li${S.cut.private ? '' : ` data-ct-rgroup="${e(x.val)}" data-ct-rlabel="${e(H.groupLabel(S.cut.dim, x.val, x.label))}" class="ct-click" title="See who"`}><span class="ct-gl">${e(H.groupLabel(S.cut.dim, x.val, x.label))}</span>
-            <span class="ct-stack">${x.counts.filter(c => c.n).map(c => `<i style="width:${pct(c.n, t)}%;background:${PAL[c.idx % PAL.length]}" title="${e(p.options.find(o => o.idx === c.idx).label)}: ${pct(c.n, t)}%"></i>`).join('')}</span><span class="ct-n">${t}</span></li>`; }).join('')}</ul>` : '<p class="ct-note">No groups to show yet.</p>')
+            <span class="ct-stack">${x.counts.filter(c => c.n).map(c => `<i style="width:${pct(c.n, t)}%;background:${col(p, c.idx)}" title="${e(p.options.find(o => o.idx === c.idx).label)}: ${pct(c.n, t)}%"></i>`).join('')}</span><span class="ct-n">${p.kind === 'scale' ? `<strong>${fmtAvg(avgOf(x.counts))}</strong> · ` : ''}${t}</span></li>`; }).join('')}</ul>` : '<p class="ct-note">No groups to show yet.</p>')
           + (S.cut.private ? `<p class="ct-note">Built from answers people keep private: shown as totals only, and groups of fewer than ${S.cut.min_group} people are left out${S.cut.hidden_groups ? ` (${S.cut.hidden_groups} hidden)` : ''}.</p>` : '<p class="ct-note">Tap a group to see who in it voted what.</p>');
       }
     }
@@ -198,7 +219,8 @@
       const t = ev.target; let b;
       if (b = t.closest('[data-ct-open]')) { ev.preventDefault(); H.go('poll=' + b.dataset.ctOpen); return; }
       if (t.closest('[data-ct-home]')) { ev.preventDefault(); H.go('polls'); return; }
-      if (t.closest('[data-ct-new]')) { ev.preventDefault(); S.form = { q: '', note: '', ans: false, opts: ['', ''] }; H.go('polls-new'); return; }
+      if (t.closest('[data-ct-new]')) { ev.preventDefault(); S.form = { kind: 'choice', q: '', note: '', ans: false, opts: ['', ''], max: 10, low: '', high: '' }; H.go('polls-new'); return; }
+      if (b = t.closest('[data-ct-kind]')) { readForm(); S.form.kind = b.dataset.ctKind; H.render(); return; }
       if (t.closest('[data-ct-addopt]')) { ev.preventDefault(); readForm(); S.form.opts.push(''); H.render(); return; }
       if (b = t.closest('[data-ct-rmopt]')) { ev.preventDefault(); readForm(); S.form.opts.splice(+b.dataset.ctRmopt, 1); H.render(); return; }
       if (b = t.closest('[data-ct-vote]')) { ev.preventDefault(); if (S.busy) return; S.busy = true; S.msg = '';
@@ -224,15 +246,18 @@
     el.addEventListener('submit', async ev => {
       const f = ev.target.closest('[data-ct-form]'); if (!f) return; ev.preventDefault(); ev.stopImmediatePropagation(); if (S.busy) return;
       readForm(); const refs = new Map(H.refOptions().map(r => [r.label.toLowerCase(), r.ref]));
-      const opts = S.form.opts.map(s => s.trim()).filter(Boolean).map(s => { const r = refs.get(s.toLowerCase()); return r ? { ref: r } : { label: s }; });
+      const sc = S.form.kind === 'scale';
+      const opts = sc ? [] : S.form.opts.map(s => s.trim()).filter(Boolean).map(s => { const r = refs.get(s.toLowerCase()); return r ? { ref: r } : { label: s }; });
       if (S.form.q.trim().length < 5) { S.msg = 'The question needs 5 to 200 characters.'; return H.render(); }
-      if (opts.length < 2) { S.msg = 'A poll needs at least 2 options.'; return H.render(); }
+      if (!sc && opts.length < 2) { S.msg = 'A poll needs at least 2 options.'; return H.render(); }
       S.busy = true; S.msg = ''; H.render();
-      try { const sh = await H.rpc('ct_create', { p_question: S.form.q.trim(), p_note: S.form.note.trim(), p_options: opts, p_has_answer: S.form.ans });
+      try { const sh = await H.rpc('ct_create', { p_question: S.form.q.trim(), p_note: S.form.note.trim(), p_options: opts, p_has_answer: sc ? false : S.form.ans,
+          p_kind: S.form.kind, p_scale_max: sc ? S.form.max : null, p_low: sc ? S.form.low.trim() : '', p_high: sc ? S.form.high.trim() : '' });
         S.busy = false; S.form = null; S.lists = {}; DASH = null; S.person.clear(); H.go('poll=' + sh); }
       catch (x) { S.busy = false; S.msg = errText(x.message); H.render(); }
     }, true);
   }
+  document.addEventListener('change', ev => { if (ev.target.id === 'ct-max' && S.form) { readForm(); H.render(); } });
   function confirmLike() { return true; } /* moderation is reversible (Show again), so no browser dialog */
 
   /* ---------- on profiles ---------- */
@@ -243,7 +268,7 @@
     const made = r.made || [], votes = r.votes || [];
     if (!made.length && !votes.length) return '';
     return `<section class="ct-person">${made.length ? `<h3>Polls made <span class="cnt">${made.length}</span></h3><ul class="ct-plist">${made.map(m => `<li><button type="button" class="linky" data-ct-go="${e(m.short)}">${e(m.question)}</button></li>`).join('')}</ul>` : ''}
-      ${votes.length ? `<h3>How they voted <span class="cnt">${votes.length}</span></h3><ul class="ct-plist">${votes.slice(0, 10).map(v => `<li><button type="button" class="linky" data-ct-go="${e(v.short)}">${e(v.question)}</button> <span class="ct-arrow">→</span> ${e(v.answer)}${v.right === true ? ' <span class="ct-tag ct-done">Called it</span>' : v.right === false ? ' <span class="ct-tag">Missed</span>' : ''}</li>`).join('')}</ul>` : ''}</section>`;
+      ${votes.length ? `<h3>How they voted <span class="cnt">${votes.length}</span></h3><ul class="ct-plist">${votes.slice(0, 10).map(v => `<li><button type="button" class="linky" data-ct-go="${e(v.short)}">${e(v.question)}</button> <span class="ct-arrow">→</span> ${e(v.answer)}${v.of ? '/' + v.of : ''}${v.right === true ? ' <span class="ct-tag ct-done">Called it</span>' : v.right === false ? ' <span class="ct-tag">Missed</span>' : ''}</li>`).join('')}</ul>` : ''}</section>`;
   }
   /* on the host's dashboard: featured polls (marked when you haven't voted), your polls and your latest votes */
   let DASH = null;
@@ -258,7 +283,7 @@
     else if (d === 'failed') body = '<p class="ct-note">Couldn’t be loaded just now.</p>';
     else body = `${d.featured.length ? `<h4 class="ct-sub">Featured</h4><ul class="ct-plist">${d.featured.map(x => `<li><button type="button" class="linky" data-ct-go="${e(x.short)}">${e(x.question)}</button>${x.voted ? ' <span class="ct-tag">Voted</span>' : ' <span class="ct-tag ct-done">Vote</span>'}</li>`).join('')}</ul>` : ''}
       ${d.mine.length ? `<h4 class="ct-sub">Your polls</h4><ul class="ct-plist">${d.mine.map(x => `<li><button type="button" class="linky" data-ct-go="${e(x.short)}">${e(x.question)}</button>${x.total != null ? ` <span class="ct-n">${x.total} vote${x.total === 1 ? '' : 's'}</span>` : ''}</li>`).join('')}</ul>` : ''}
-      ${d.votes.length ? `<h4 class="ct-sub">Your latest votes</h4><ul class="ct-plist">${d.votes.slice(0, 3).map(v => `<li><button type="button" class="linky" data-ct-go="${e(v.short)}">${e(v.question)}</button> <span class="ct-arrow">→</span> ${e(v.answer)}${v.right === true ? ' <span class="ct-tag ct-done">Called it</span>' : v.right === false ? ' <span class="ct-tag">Missed</span>' : ''}</li>`).join('')}</ul>` : ''}
+      ${d.votes.length ? `<h4 class="ct-sub">Your latest votes</h4><ul class="ct-plist">${d.votes.slice(0, 3).map(v => `<li><button type="button" class="linky" data-ct-go="${e(v.short)}">${e(v.question)}</button> <span class="ct-arrow">→</span> ${e(v.answer)}${v.of ? '/' + v.of : ''}${v.right === true ? ' <span class="ct-tag ct-done">Called it</span>' : v.right === false ? ' <span class="ct-tag">Missed</span>' : ''}</li>`).join('')}</ul>` : ''}
       ${!d.featured.length && !d.mine.length && !d.votes.length ? '<p class="ct-note">Ask the yacht racing world anything, or vote in other people’s polls. Every vote is public.</p>' : ''}`;
     return body;
   }
