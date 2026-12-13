@@ -24,7 +24,7 @@ const FROM = Deno.env.get("WELCOME_FROM") || "Dave at The Dark Blue Book <no-rep
 const REPLY_TO = Deno.env.get("WELCOME_REPLY_TO") || "editor@darkbluebook.com";
 
 // the Google OAuth client (Web application). Not a secret: it's in every Google sign-in on the page.
-const GOOGLE_CID = Deno.env.get("GOOGLE_CLIENT_ID") || "";
+const GOOGLE_CID = Deno.env.get("GOOGLE_CLIENT_ID") || "769766068263-fkhet4o1k1428p37gbqeh2c06qnmra7g.apps.googleusercontent.com";
 
 async function googleUser(credential: string) {
   if (!GOOGLE_CID || !credential || credential.length > 4000) return null;

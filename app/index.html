@@ -1485,7 +1485,7 @@ async function sendReader(){const name=val('rs-name'),email=val('rs-email');
    Identity Services) hands the page a signed ID token; the reader Edge Function checks it with Google, then signs the person
    in, or (joining) makes the reader account, already confirmed. No email is sent either way. Supabase's own sign-up stays
    off: the function makes the account, like an emailed reader sign-up. Joining needs the 18+ and privacy tick first. */
-const GOOGLE_CID='',GSI_SRC='https://accounts.google.com/gsi/client';let GSI=null,G_INTENT='',G_BUSY=false;
+const GOOGLE_CID='769766068263-fkhet4o1k1428p37gbqeh2c06qnmra7g.apps.googleusercontent.com',GSI_SRC='https://accounts.google.com/gsi/client';let GSI=null,G_INTENT='',G_BUSY=false;
 function gsiBlock(intent){if(!GOOGLE_CID)return'';
   return`<div class="gsiblk"><div class="orline"><span>or</span></div>${intent==='join'?'<p class="hint gsihint">Skip the name and email: tick the 18+ box above, then use your Google account.</p>':''}<div class="gsiwrap${intent==='join'?' off':''}"><div class="gsi" data-gsi="${intent}"></div></div><div class="msg" id="gsi-box" hidden></div></div>`}
 function gsiLoad(){if(GSI)return GSI;GSI=new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.id)return ok();
