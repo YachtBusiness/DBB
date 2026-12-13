@@ -1038,10 +1038,10 @@ function formApply(){const edit=!!(ME&&ME.status!=='member');if(!draft){draft=ed
   panel.innerHTML=`<form id="fa" novalidate><div><h2>${edit?'Edit your application':'Apply to join'}</h2>
     <p class="note">${edit?'Change anything below and save. Editors see the latest version.':'The Dark Blue Book is a membership network for people involved in yacht racing and sailing. Basic membership is free, but not automatic: our team checks your yacht racing credentials, and we’ll email you when you’ve been accepted.'}</p></div>
     ${!edit&&refName()?`<p class="note invited">You were invited by <strong>${esc(refName())}</strong>. They’ll be credited when your application is accepted.</p>`:''}
-    <div class="msg" id="fa-box"${msg?'':' hidden'}>${esc(msg)}</div>
+    <div class="msg" id="fa-box"${msg?'':' hidden'}>${esc(msg)}</div>${!edit&&!auth?(d.gcred?`<div class="msg ok">Your Google account is connected. No confirm email needed: your application goes straight to the editors.</div>`:gsiBlock('apply')):''}
     <label>Your name<input id="ap-name" required maxlength="120" autocomplete="name" value="${esc(d.name)}"></label>
     <div id="fa-match">${matchBox()}</div>
-    ${edit?`<p class="who">Email: ${esc(d.email)} (your sign-in address, never shown)</p>`:`<label>Email<input id="ap-email" type="email" required maxlength="200" autocomplete="email" value="${esc(d.email)}"><span class="hint">You sign in with this. It’s never shown to anyone.</span></label>`}
+    ${edit?`<p class="who">Email: ${esc(d.email)} (your sign-in address, never shown)</p>`:`<label>Email<input id="ap-email" type="email" required maxlength="200" autocomplete="email" value="${esc(d.email)}"${d.gcred?' readonly':''}><span class="hint">${d.gcred?'From your Google account. You sign in with Google or this email. ':'You sign in with this. '}It’s never shown to anyone.</span></label>`}
     <label>Nationality<select id="ap-nationality" required>${opt('','Choose…',d.nationality)}${nat.map(([c,n])=>opt(c,n,d.nationality)).join('')}</select><span class="hint">The nation you sail or work for. One only; it’s shown on your profile.</span></label>
     <h3>Your roles in the sport</h3>
     <p class="who">At least one. Pick the team, club, organisation or event from the book, or type its name if it isn’t there.</p>
@@ -1076,8 +1076,11 @@ async function sendApplication(){collect();const d=draft,edit=!!(ME&&ME.status!=
   if(miss)return applyBox(miss);applyBox('');
   const btn=document.getElementById('fa-send');btn.disabled=true;btn.textContent=edit?'Saving…':'Sending…';
   try{if(edit){await rpc('update_application',{p:payload()});await loadMe();draft=null;msg='Your application is updated.';mode='account';return render()}
-    const r=await fetch(`${SB_URL}/functions/v1/apply`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:d.email,application:payload(),website:val('ap-web'),redirect:location.origin+location.pathname,ref:storedRef()||undefined})});
-    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error([j.error,j.detail,r.status].filter(Boolean).join(' '));
+    const r=await fetch(`${SB_URL}/functions/v1/apply`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:d.email,application:payload(),website:val('ap-web'),redirect:location.origin+location.pathname,ref:storedRef()||undefined,...(d.gcred?{google:d.gcred}:{})})});
+    const j=await r.json().catch(()=>({}));if(!r.ok){if(j.error==='google'){d.gcred=null;render();return applyBox('Your Google sign-in has expired. Use the Google button again, or enter your email.')}throw new Error([j.error,j.detail,r.status].filter(Boolean).join(' '))}
+    /* 0.7.1: applied with Google: no email; signed in, with the application already with the editors */
+    if(j.session&&j.session.access_token){draft=null;saveAuth({access_token:j.session.access_token,refresh_token:j.session.refresh_token,expires_at:Date.now()/1000+(+j.session.expires_in||3600)});
+      await checkAuth();msg=j.result==='exists'?'You’d already applied. Here’s where your application stands.':'Thanks: your application is with the editors. We’ll email you when you’re accepted.';mode='account';paint();render();syncHash();return}
     const em=d.email;draft=null;
     panel.innerHTML=`<div><h2>${j.result==='exists'?'You’ve already applied':'Check your email'}</h2><p class="note">${j.result==='exists'?`There’s already an application for ${esc(em)}. We’ve sent a sign-in link so you can see where it stands.`:j.lasts==='7d'?`We’ve sent a link to <strong>${esc(em)}</strong>. Open it to confirm your email; your application then goes to the editors.`:`We’ve sent a link to <strong>${esc(em)}</strong>. Open it on this device to confirm your email; your application then goes to the editors.`}${j.link==='rate_limited'||j.link==='failed'?' If it doesn’t arrive within a few minutes, use Sign in with the same email to get a fresh link.':''}</p><p class="who">${j.lasts==='7d'?'The link works for 7 days, on any device. Not there? Check spam, or use Sign in with the same email, which confirms it too.':'The link works once and expires after an hour. Not there? Check spam, or use Sign in to get another.'}</p><div class="acts"><button type="button" class="btn" data-cancel="1">Back to the map</button></div></div>`}
   catch(e){btn.disabled=false;btn.textContent=edit?'Save changes':'Apply';applyBox(applyErr(e.message))}}
@@ -1488,6 +1491,7 @@ async function sendReader(){const name=val('rs-name'),email=val('rs-email');
    off: the function makes the account, like an emailed reader sign-up. Joining needs the 18+ and privacy tick first. */
 const GOOGLE_CID='769766068263-fkhet4o1k1428p37gbqeh2c06qnmra7g.apps.googleusercontent.com',GSI_SRC='https://accounts.google.com/gsi/client';let GSI=null,G_INTENT='',G_BUSY=false;
 function gsiBlock(intent){if(!GOOGLE_CID)return'';
+  if(intent==='apply')return`<div class="gsiblk gsitop"><div class="gsiwrap"><div class="gsi" data-gsi="apply"></div></div><div class="msg" id="gsi-box" hidden></div><div class="orline"><span>or fill in your name and email</span></div></div>`;
   if(intent==='join')return`<div class="gsiblk gsitop"><div class="gsiwrap"><div class="gsi" data-gsi="join"></div></div><div class="msg" id="gsi-box" hidden></div><div class="orline"><span>or with your email</span></div></div>`;
   return`<div class="gsiblk"><div class="orline"><span>or</span></div><div class="gsiwrap"><div class="gsi" data-gsi="${intent}"></div></div><div class="msg" id="gsi-box" hidden></div></div>`}
 function gsiLoad(){if(GSI)return GSI;GSI=new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.id)return ok();
@@ -1515,6 +1519,8 @@ panel.addEventListener('submit',e=>{if(e.target.id!=='fgj')return;e.preventDefau
   if(G_PEND){G_INTENT='join';onGoogle({credential:G_PEND.cred})}},true);
 document.addEventListener('click',e=>{if(e.target.closest('[data-gjback]')){e.preventDefault();const back=G_PEND&&G_PEND.from;G_PEND=null;mode=back==='card'&&CARD.v?'card':'reader';render()}});
 async function onGoogle(resp){if(G_BUSY||!resp||!resp.credential)return;const intent=G_INTENT||'signin';
+  if(intent==='apply'&&mode==='apply'&&draft){collect();const p=gPayload(resp.credential);if(!p.email)return gsiBox('Google didn’t share an email. Please enter it by hand.');
+    draft.gcred=resp.credential;draft.email=String(p.email).toLowerCase();if(!draft.name&&p.name){draft.name=p.name}msg='';render();return}
   if(intent==='join'&&!(document.getElementById('rs-ok')||{}).checked){const p=gPayload(resp.credential);
     if(mode==='card'&&CARD.v)cardPend();G_PEND={cred:resp.credential,name:p.name||'',email:p.email||'',from:mode};msg='';mode='gjoin';render();return}
   G_BUSY=true;gsiBox('One moment…');

@@ -5,6 +5,9 @@
 // the email (public.confirm_application_token), doesn't sign anyone in, and works for 7 days on any device.
 // Without RESEND_API_KEY (the sandbox), or if Resend fails, it falls back to a one-hour sign-in link from
 // Supabase Auth; signing in confirms the application too (public.confirm_application).
+// 0.7.1 (D, 14 Dec 2026): {google: <ID token>} applies with a Google account. The token is checked with Google and its
+// email is used. Google has confirmed the email, so no confirm email is sent: the application goes straight to the
+// editors and the applicant is signed in (the session comes back). Already applied: signed in, no link sent.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
@@ -16,6 +19,20 @@ const PUBLIC = Deno.env.get("SUPABASE_ANON_KEY") || firstKey(Deno.env.get("SUPAB
 const RESEND = Deno.env.get("RESEND_API_KEY") || "";
 const FROM = Deno.env.get("WELCOME_FROM") || "Dave at The Dark Blue Book <no-reply@darkbluebook.com>";
 const REPLY_TO = Deno.env.get("WELCOME_REPLY_TO") || "editor@darkbluebook.com";
+
+// the Google OAuth client (Web application). Not a secret: it's in every Google sign-in on the page.
+const GOOGLE_CID = Deno.env.get("GOOGLE_CLIENT_ID") || "769766068263-fkhet4o1k1428p37gbqeh2c06qnmra7g.apps.googleusercontent.com";
+async function googleUser(credential: string) {
+  if (!GOOGLE_CID || !credential || credential.length > 4000) return null;
+  const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+  if (!r.ok) return null;
+  const t = await r.json().catch(() => null);
+  if (!t || t.aud !== GOOGLE_CID) return null;
+  if (!["accounts.google.com", "https://accounts.google.com"].includes(t.iss)) return null;
+  if (String(t.email_verified) !== "true" || !t.email) return null;
+  if (+t.exp * 1000 < Date.now()) return null;
+  return { email: String(t.email).trim().toLowerCase() };
+}
 
 const ALLOWED = [/^https:\/\/(app|preview|sandbox)\.darkbluebook\.com$/, /^https:\/\/([a-z0-9-]+\.)?dbb-2k3\.pages\.dev$/];
 const cors = (origin: string) => ({
@@ -79,6 +96,25 @@ function applyEmail(name: string, link: string) {
 }
 // ----
 
+// a session for this email, without sending anything (same as the reader function)
+async function sessionFor(email: string) {
+  const g = await svc("/auth/v1/admin/generate_link", { method: "POST", body: JSON.stringify({ type: "magiclink", email }) });
+  const gj = await g.json().catch(() => ({}));
+  const hashed = gj.hashed_token || (gj.properties && gj.properties.hashed_token);
+  if (!g.ok || !hashed) return null;
+  for (const type of ["email", "magiclink"]) {
+    const v = await fetch(`${URL_}/auth/v1/verify`, {
+      method: "POST", headers: { apikey: PUBLIC, "Content-Type": "application/json" },
+      body: JSON.stringify({ type, token_hash: hashed }),
+    });
+    if (v.ok) {
+      const s = await v.json().catch(() => ({}));
+      if (s.access_token) return { access_token: s.access_token, refresh_token: s.refresh_token, expires_in: s.expires_in || 3600 };
+    }
+  }
+  return null;
+}
+
 // the confirm link by email through Resend; falls back to a sign-in link
 async function sendConfirm(userId: string, email: string, name: string, redirect: string) {
   if (RESEND) {
@@ -104,13 +140,18 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: h });
   if (req.method !== "POST") return reply(405, { error: "method" });
 
-  let body: { email?: string; application?: Record<string, unknown>; website?: string; redirect?: string; ref?: string };
+  let body: { email?: string; application?: Record<string, unknown>; website?: string; redirect?: string; ref?: string; google?: string };
   try { body = await req.json(); } catch { return reply(400, { error: "bad_request" }); }
 
   // simple bots fill in the hidden field; pretend all went well
   if (body.website) return reply(200, { result: "sent" });
 
-  const email = String(body.email || "").trim().toLowerCase();
+  let g: { email: string } | null = null;
+  if (body.google) {
+    g = await googleUser(String(body.google));
+    if (!g) return reply(401, { error: "google" });
+  }
+  const email = g ? g.email : String(body.email || "").trim().toLowerCase();
   if (email.length > 200 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return reply(400, { error: "email" });
   let redirect = "https://app.darkbluebook.com/";
   try { const u = new URL(String(body.redirect || "")); if (ALLOWED.some((r) => r.test(u.origin))) redirect = u.origin + u.pathname; } catch { /* default */ }
@@ -118,7 +159,8 @@ Deno.serve(async (req) => {
   try {
     const found = await rpc("apply_lookup", { p_email: email });
     if (found && (found.status === "pending" || found.status === "member")) {
-      // already applied: send a sign-in link so they can see where things stand
+      // already applied: with Google, sign them in; otherwise send a sign-in link so they can see where things stand
+      if (g) return reply(200, { result: "exists", session: await sessionFor(email) });
       const link = await sendLink(email, redirect);
       return reply(200, { result: "exists", link });
     }
@@ -145,6 +187,13 @@ Deno.serve(async (req) => {
     // invited through a member's link: tie the application to them now (0.3.35); never blocks the application
     const ref = String(body.ref || "").toLowerCase();
     if (/^[a-z0-9]{8}$/.test(ref)) await rpc("apply_set_referrer", { p_user: userId, p_code: ref }).catch(() => {});
+
+    if (g) {
+      // Google has confirmed the email: the application goes straight to the editors, no email
+      const token = await rpc("application_token_new", { p_user: userId });
+      if (token) await rpc("confirm_application_token", { p_token: token });
+      return reply(200, { result: "confirmed", session: await sessionFor(email) });
+    }
 
     const how = await sendConfirm(userId, email, String((body.application || {}).name || ""), redirect);
     return reply(200, { result: "sent", link: how === "confirm_sent" ? "sent" : how, lasts: how === "confirm_sent" ? "7d" : "1h" });
