@@ -9,7 +9,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://app.darkbluebook.com/og.jpg">
 <title>The Dark Blue Book</title>
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="crosstabs/crosstabs.css?v=20261213q">
+<link rel="stylesheet" href="crosstabs/crosstabs.css?v=20261213r">
 <link rel="alternate" type="application/rss+xml" title="The Dark Blue Book: yacht racing news" href="/news.xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#12264d"><link rel="icon" href="/icons/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Dark Blue Book"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 /* Layout: one working screen. A chart table (the graph) with a reference page beside it, like a pilot book open next to the chart. */
@@ -401,7 +401,7 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 
 
 <!-- bump ?v= whenever the crosstabs module changes, so browsers fetch the new copy -->
-<script src="crosstabs/crosstabs.js?v=20261213q"></script>
+<script src="crosstabs/crosstabs.js?v=20261213r"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script>
 (function(){
@@ -687,7 +687,7 @@ function render(){navMark();
     h+=attOfGroup(e);h+=fanOfGroup(e);
     /* D, 13 Dec 2026: a member's polls at the bottom, below Fan of */
     /* D, 13 Dec 2026: organisations, teams, clubs and events show the polls posted as them */
-    if((e.type!=='person'||PROFILES.has(e.id))&&window.Crosstabs){const cb=Crosstabs.personBlock('e:'+e.id);if(cb)h+=`<details class="grp ctgrp"><summary><b style="border-color:var(--muted)"></b>Polls</summary>${cb}</details>`}
+    if((e.type!=='person'||PROFILES.has(e.id))&&window.Crosstabs){const cb=Crosstabs.personBlock('e:'+e.id,{page:e.type!=='person'});if(cb)h+=`<details class="grp ctgrp"><summary><b style="border-color:var(--muted)"></b>Polls</summary>${cb}</details>`}
     if(past.length)h+=`<details class="grp"><summary><b style="border-color:var(--muted)"></b>Past <span class="cnt">${past.length}</span></summary><ul class="rel">${past.map(l=>row(l,sel)).join('')}</ul></details>`;
     panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' \u00b7 '))}</span>`:''}${e.origin==='member'?'<span class="chip mem">added by member</span>':''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>${canEdit&&e.origin==='member'?`<div class="owner"><span>Added by a member${e.sectorNote?': “'+esc(e.sectorNote)+'”':''}. Check it, then</span><button type="button" class="btn" data-promote="entities" data-pid="${esc(e.id)}">Mark as checked</button></div>`:''}
       <h2>${esc(e.name)}</h2>${bmkButton(e)}${fanButton(e)}${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${profileBlock(e)}${pqOfBlock(e)}${e.type!=='org'?aboutBlock(e):''}${e.type!=='org'?notesBlock({entity:e.id}):''}${e.type!=='org'?newsBlock(e):''}${orgProfileBlock(e)}${e.type==='org'?aboutBlock(e):''}${e.type==='org'?notesBlock({entity:e.id}):''}${latestBlock(e)}${e.type==='org'?newsBlock(e):''}${jobsOrgBlock(e)}${m}
@@ -1414,7 +1414,7 @@ function publicEntry(e,tools,m){const mine=L.filter(l=>l.from===e.id||l.to===e.i
   if(p)bio=`<section class="prof">${avatar(p.photo_path,p.name)}<div class="pbody">${memberBadge(p)}${p.bio?`<p class="pbio">${esc(p.bio)}</p>`:''}</div></section>`;
   else if(e.type==='org'&&(e.logo||e.about))bio=`<section class="prof org">${e.logo?`<img class="logo" crossorigin="anonymous" src="${esc(logoUrl(e.logo))}" alt="${esc(e.name)} logo" loading="lazy">`:''}<div class="pbody">${e.about?`<p class="pbio">${esc(e.about)}</p>`:''}</div></section>`;
   panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' · '))}</span>`:''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>
-    <h2>${esc(e.name)}</h2>${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${fansBlock(e)}${offersCountBlock(e)}${bio}${m}${e.type!=='person'&&window.Crosstabs?Crosstabs.personBlock('e:'+e.id):''}
+    <h2>${esc(e.name)}</h2>${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${fansBlock(e)}${offersCountBlock(e)}${bio}${m}${e.type!=='person'&&window.Crosstabs?Crosstabs.personBlock('e:'+e.id,{page:true}):''}
     ${mine.length?`<ul class="pcnts">${cnts}</ul><div class="owner"><span>Join free to see who ${mine.length===1?'this link is':'these '+mine.length+' links are'} with, the roles, notes and sources. As a reader you’re in straight away, with no review.</span><button type="button" class="btn go" data-join="1">Join free</button><button type="button" class="btn" data-acct="1">Sign in</button></div>`:'<p class="note">No links recorded yet.</p>'}
     ${tools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>`}
 /* ---------- Join: Reader, Member, Paid member (0.3.59) ---------- */

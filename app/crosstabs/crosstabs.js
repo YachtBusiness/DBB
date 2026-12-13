@@ -389,7 +389,8 @@
   function confirmLike() { return true; } /* moderation is reversible (Show again), so no browser dialog */
 
   /* ---------- on profiles ---------- */
-  function personBlock(link) {
+  /* opts.page: an organisation, event… page rather than a person: the list is headed just Polls (D, 13 Dec 2026) */
+  function personBlock(link, opts) {
     if (!H || !link) return '';
     /* fetched again when older than a minute or when it failed (e.g. on first load before sign-in is ready), so a poll
        just posted or put on a page shows without a reload */
@@ -403,7 +404,7 @@
     const r = (S.person.get(link) || {}).r; if (!r || typeof r !== 'object') return '';
     const made = r.made || [], votes = r.votes || [];
     if (!made.length && !votes.length) return '';
-    return `<section class="ct-person">${made.length ? `<h3>Polls made <span class="cnt">${made.length}</span></h3><ul class="ct-plist">${made.map(m => `<li><button type="button" class="linky" data-ct-go="${e(m.short)}">${e(m.question)}</button></li>`).join('')}</ul>` : ''}
+    return `<section class="ct-person">${made.length ? `<h3>${opts && opts.page ? 'Polls' : 'Polls made'} <span class="cnt">${made.length}</span></h3><ul class="ct-plist">${made.map(m => `<li><button type="button" class="linky" data-ct-go="${e(m.short)}">${e(m.question)}</button></li>`).join('')}</ul>` : ''}
       ${votes.length ? `<h3>How they voted <span class="cnt">${votes.length}</span></h3><ul class="ct-plist">${votes.slice(0, 10).map(v => `<li><button type="button" class="linky" data-ct-go="${e(v.short)}">${e(v.question)}</button> <span class="ct-arrow">→</span> ${e(v.answer)}${v.of ? '/' + v.of : ''}${v.right === true ? ' <span class="ct-tag ct-done">Called it</span>' : v.right === false ? ' <span class="ct-tag">Missed</span>' : ''}</li>`).join('')}</ul>` : ''}</section>`;
   }
   /* on the host's dashboard: featured polls (marked when you haven't voted), your polls and your latest votes */
