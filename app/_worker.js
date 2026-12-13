@@ -219,6 +219,8 @@ async function pollPageHtml(hostname, base, code) {
   const p = await ctCall(hostname, 'ct_public', { p_short: code });
   if (!p) return null;
   const t = p.featured ? await ctCall(hostname, 'ct_teaser', { p_short: code }).catch(() => null) : null;
+  /* the most liked takes (D, 13 Dec 2026): visitors see the top 3 */
+  const takes = await ctCall(hostname, 'ct_takes', { p_short: code }).catch(() => null);
   const labels = p.options || [], closed = !!p.resolved_at, counts = p.counts, tot = counts ? counts.reduce((a, b) => a + b, 0) : 0;
   const desc = `${p.question} A poll on ${POLL_SITE.name}${p.author ? `, asked by ${p.author}` : ''}. ${closed ? `Closed: the answer was ${p.answer}.` : 'Vote, change your mind, and see how members and fans answered.'}`;
   /* overall results are public (D, 13 Dec 2026); who voted and the cuts are on the book */
@@ -235,6 +237,7 @@ ${closed ? `<div class="ans"><strong>Closed ${esc(pday(p.resolved_at))}.</strong
 ${p.note ? `<p>${esc(p.note)}</p>` : ''}
 ${opts}
 ${teaserHtml(t, p.kind, labels)}
+${Array.isArray(takes) && takes.length ? `<h2 style="font-size:18px;margin:22px 0 8px">Takes</h2>${takes.map((k) => `<blockquote style="margin:0 0 10px;padding:8px 12px;border-left:3px solid #c9d3e6"><p style="margin:0 0 4px">${esc(k.text)}</p><p class="m" style="margin:0">${esc((k.person && k.person.name) || '')} · ${esc(k.answer || '')} · ♥ ${k.likes}</p></blockquote>`).join('')}` : ''}
 <p><a class="app" href="${base}#poll=${esc(p.short)}">${closed ? 'See the results' : 'Vote'}</a><a class="app" href="${base}${POLL_SITE.join}">Join free</a></p>
 <p class="m">Every vote is public to signed-in readers and members, and you can change your mind: your history shows.</p>
 <footer>The book: <a href="${base}">app.darkbluebook.com</a> · <a href="${base}polls">All polls</a> · <a href="${base}privacy">Privacy</a></footer>
