@@ -81,3 +81,7 @@
 .ct-mini-off .ct-ms{gap:2px;background:transparent}.ct-mini-off .ct-ms i{flex:1;background:var(--ct-line)}
 .ct-mini-off .ct-mh i{background:var(--ct-line)}
 @media (max-width:560px){.ct-card{grid-template-columns:1fr;gap:6px}.ct-mini{max-width:220px}}
+/* closed polls */
+.ct-closedbar{margin:10px 0;padding:10px 12px;border-radius:8px;background:rgba(42,157,143,.10);border:1px solid #2a9d8f;font-size:14.5px;line-height:1.5}
+.ct-tag.ct-closedtag{border-color:var(--ct-ink);color:var(--ct-ink)}
+.ct-mt.ct-ans{color:#1f7a6f}

@@ -9,7 +9,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://app.darkbluebook.com/og.jpg">
 <title>The Dark Blue Book</title>
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="crosstabs/crosstabs.css?v=20261213d">
+<link rel="stylesheet" href="crosstabs/crosstabs.css?v=20261213e">
 <link rel="alternate" type="application/rss+xml" title="The Dark Blue Book: yacht racing news" href="/news.xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#12264d"><link rel="icon" href="/icons/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Dark Blue Book"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 /* Layout: one working screen. A chart table (the graph) with a reference page beside it, like a pilot book open next to the chart. */
@@ -401,7 +401,7 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 
 
 <!-- bump ?v= whenever the crosstabs module changes, so browsers fetch the new copy -->
-<script src="crosstabs/crosstabs.js?v=20261213d"></script>
+<script src="crosstabs/crosstabs.js?v=20261213e"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script>
 (function(){
@@ -585,7 +585,7 @@ function fromHash(){let id='';try{id=decodeURIComponent(location.hash.slice(1))}
   if(id==='account'||id==='invite'){if(id==='invite')try{history.replaceState(null,'','#account')}catch(e){}sel=null;editing=null;msg='';mode=!auth?'signin':hasHome()?'mine':'account';paint();render();if(typeof showPanel==='function')showPanel();return}
   /* 0.3.59: reader confirm link (confirms and signs in) and #join (the chooser) */
   if(id.startsWith('reader=')){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}sel=null;editing=null;msg='';mode='readerok';RCONF={state:'working'};paint();render();if(typeof showPanel==='function')showPanel();readerToken(id.slice(7));return}
-  if(id==='polls'||id==='polls-new'||/^poll=[a-z0-9]{8}$/.test(id)){sel=null;editing=null;msg='';if(window.Crosstabs&&Crosstabs.route(id)){mode='polls';paint();render();if(typeof showPanel==='function')showPanel();return}}
+  if(id==='polls'||id==='polls-new'||id==='polls-archive'||/^poll=[a-z0-9]{8}$/.test(id)){sel=null;editing=null;msg='';if(window.Crosstabs&&Crosstabs.route(id)){mode='polls';paint();render();if(typeof showPanel==='function')showPanel();return}}
   if(id.startsWith('p=')){sel=null;editing=null;msg='';mode='person';personOpen(id.slice(2).toLowerCase());paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id.startsWith('card=')){sel=null;editing=null;msg='';mode='card';cardOpen(id.slice(5).toLowerCase());paint();render();if(typeof showPanel==='function')showPanel();return}
   if(id==='join'){sel=null;editing=null;msg='';mode=auth?(hasHome()?'mine':'account'):'join';paint();render();if(typeof showPanel==='function')showPanel();return}

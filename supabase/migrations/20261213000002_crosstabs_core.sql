@@ -84,6 +84,7 @@ language sql stable security definer set search_path to '' as $$
        (select jsonb_agg(jsonb_build_object('idx', o.idx, 'n', (select count(*) from crosstabs.votes v where v.poll_id = p.id and v.idx = o.idx)) order by o.idx)
           from crosstabs.options o where o.poll_id = p.id) end,
     'my_vote', (select v.idx from crosstabs.votes v where v.poll_id = p.id and v.user_id = me),
+    'called', case when p.correct is not null and crosstabs_host.can_see_results(me) then (select count(*) from crosstabs.votes v where v.poll_id = p.id and v.idx = p.correct) end,
     'can', jsonb_build_object('vote', crosstabs_host.can_vote(me) and p.correct is null and not p.hidden,
                               'results', crosstabs_host.can_see_results(me), 'crosstab', crosstabs_host.can_crosstab(me),
                               'moderate', crosstabs_host.is_moderator(me), 'own', me is not null and p.author = me))
@@ -100,7 +101,8 @@ language sql stable security definer set search_path to '' as $$
 $$;
 grant execute on function public.ct_poll(text) to anon, authenticated;
 
--- lists: 'featured', 'latest', 'popular', 'answered' (has a right answer, resolved), 'by' (made by a person link), 'mine'
+-- lists: 'featured', 'latest', 'popular' (open polls only), 'answered' (closed: a right answer has been marked; newest first,
+-- page through it for the archive), 'by' (made by a person link), 'mine'
 create or replace function public.ct_list(p_kind text, p_person text default null, p_limit int default 20, p_offset int default 0)
 returns jsonb language sql stable security definer set search_path to '' as $$
   with me as (select (select auth.uid()) u),
@@ -108,14 +110,17 @@ returns jsonb language sql stable security definer set search_path to '' as $$
   ps as (
     select p.*, (select count(*) from crosstabs.votes v where v.poll_id = p.id) nv from crosstabs.polls p
      where not p.hidden
-       and case p_kind when 'featured' then p.featured_at is not null
+       and case p_kind when 'featured' then p.featured_at is not null and p.correct is null
+                       when 'latest' then p.correct is null
+                       when 'popular' then p.correct is null
                        when 'answered' then p.correct is not null
                        when 'by' then p.author = (select w from who)
                        when 'mine' then p.author = (select w from who)
                        else true end)
   select coalesce(jsonb_agg(t.j order by t.rn), '[]') from (
     select jsonb_build_object('short', ps.short, 'question', ps.question, 'created_at', ps.created_at, 'kind', ps.kind,
-             'featured', ps.featured_at is not null, 'resolved', ps.correct is not null,
+             'featured', ps.featured_at is not null, 'resolved', ps.correct is not null, 'resolved_at', ps.resolved_at,
+             'answer', (select o.label from crosstabs.options o where o.poll_id = ps.id and o.idx = ps.correct),
              'total', case when crosstabs_host.can_see_results((select u from me)) then ps.nv end,
              'labels', (select jsonb_agg(o.label order by o.idx) from crosstabs.options o where o.poll_id = ps.id),
              'counts', case when crosstabs_host.can_see_results((select u from me)) then

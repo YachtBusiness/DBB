@@ -35,13 +35,14 @@
   /* routing: returns true when the hash is ours */
   function route(hash) {
     if (hash === 'polls') { S.view = 'home'; S.msg = ''; loadHome(); return true; }
+    if (hash === 'polls-archive') { S.view = 'archive'; S.msg = ''; S.arch = []; S.archMore = true; loadArchive(); return true; }
     if (hash === 'polls-new') { S.view = 'new'; S.msg = ''; if (!S.form) S.form = { kind: 'choice', q: '', note: '', ans: false, opts: ['', ''], max: 10, low: '', high: '' }; return true; }
     if (/^poll=[a-z0-9]{8}$/.test(hash)) { const c = hash.slice(5); S.view = 'poll'; S.msg = '';
       if (S.short !== c) { S.short = c; S.poll = null; S.cut = null; S.dim = ''; S.resp = null; S.respOpt = null; S.respGroup = null; S.respAll = false; }
       loadPoll(); return true; }
     return false;
   }
-  const hash = () => S.view === 'poll' && S.short ? '#poll=' + S.short : S.view === 'new' ? '#polls-new' : '#polls';
+  const hash = () => S.view === 'poll' && S.short ? '#poll=' + S.short : S.view === 'new' ? '#polls-new' : S.view === 'archive' ? '#polls-archive' : '#polls';
   const e = t => H.esc(t == null ? '' : String(t));
   const pct = (n, t) => t ? Math.round(n / t * 100) : 0;
   const errText = m => { m = String(m || ''); return m.includes('ct_too_many') ? 'That’s the limit of new polls for today. Try again tomorrow.'
@@ -53,9 +54,15 @@
   /* ---------- loading ---------- */
   async function loadHome() {
     const kinds = ['featured', 'latest', 'popular', 'answered'];
-    await Promise.all(kinds.map(async k => { try { S.lists[k] = await H.rpc('ct_list', { p_kind: k, p_limit: k === 'latest' ? 30 : 10 }); } catch (x) { S.lists[k] = 'failed'; } }));
+    await Promise.all(kinds.map(async k => { try { S.lists[k] = await H.rpc('ct_list', { p_kind: k, p_limit: k === 'latest' ? 30 : k === 'answered' ? 5 : 10 }); } catch (x) { S.lists[k] = 'failed'; } }));
     if (H.signedIn()) { try { S.board = await H.rpc('ct_leaderboard', { p_limit: 10 }); } catch (x) { S.board = null; } } else S.board = null;
     if (S.view === 'home') H.render();
+  }
+  async function loadArchive() {
+    S.archBusy = true; H.render();
+    try { const r = await H.rpc('ct_list', { p_kind: 'answered', p_limit: 20, p_offset: (S.arch || []).length }); S.arch = (S.arch || []).concat(r); S.archMore = r.length === 20; }
+    catch (x) { S.archMore = false; S.msg = 'The archive couldn’t be loaded just now.'; }
+    S.archBusy = false; if (S.view === 'archive') H.render();
   }
   async function loadPoll() {
     S.pollState = 'loading';
@@ -96,13 +103,15 @@
       const mx = Math.max(...p.counts), avg = avgOf(p.counts.map((n, idx) => ({ idx, n })));
       return `<div class="ct-mini"><span class="ct-mh">${p.counts.map((n, i) => `<i style="height:${Math.max(4, Math.round(n / mx * 100))}%;background:${col(q, i)}"></i>`).join('')}</span><span class="ct-mt"><strong>${fmtAvg(avg)}</strong> / ${labels.length}</span></div>`;
     }
+    if (p.resolved && p.answer) { const ai = labels.indexOf(p.answer), sa = p.answer.length > 20 ? p.answer.slice(0, 19) + '…' : p.answer;
+      return `<div class="ct-mini"><span class="ct-ms">${p.counts.map((n, i) => n ? `<i style="width:${pct(n, t)}%;background:${i === ai ? '#2a9d8f' : 'var(--ct-line)'}"></i>` : '').join('')}</span><span class="ct-mt ct-ans" title="The answer: ${e(p.answer)}">✓ ${e(sa)} · ${pct(p.counts[ai] || 0, t)}% called it</span></div>`; }
     let top = 0; p.counts.forEach((n, i) => { if (n > p.counts[top]) top = i; });
     const lab = labels[top] || '', short = lab.length > 22 ? lab.slice(0, 21) + '…' : lab;
     return `<div class="ct-mini"><span class="ct-ms">${p.counts.map((n, i) => n ? `<i style="width:${pct(n, t)}%;background:${col(q, i)}" title="${e(labels[i])}: ${pct(n, t)}%"></i>` : '').join('')}</span><span class="ct-mt" title="${e(lab)}"><strong>${pct(p.counts[top], t)}%</strong> ${e(short)}</span></div>`;
   }
   function pollCard(p) {
     return `<li class="ct-card"><div class="ct-cardtxt"><button type="button" class="ct-q" data-ct-open="${e(p.short)}">${e(p.question)}</button>
-      <div class="ct-meta">${p.author ? `<span>by ${H.personLink(p.author)}</span>` : ''}<span>${e(H.fmtDate(p.created_at))}</span>${p.total != null ? `<span>${p.total} vote${p.total === 1 ? '' : 's'}</span>` : ''}${p.kind === 'scale' ? '<span class="ct-tag">Score</span>' : ''}${p.voted ? '<span class="ct-tag">You voted</span>' : ''}${p.resolved ? '<span class="ct-tag ct-done">Answered</span>' : ''}</div></div>
+      <div class="ct-meta">${p.author ? `<span>by ${H.personLink(p.author)}</span>` : ''}<span>${e(H.fmtDate(p.created_at))}</span>${p.total != null ? `<span>${p.total} vote${p.total === 1 ? '' : 's'}</span>` : ''}${p.kind === 'scale' ? '<span class="ct-tag">Score</span>' : ''}${p.voted ? '<span class="ct-tag">You voted</span>' : ''}${p.resolved ? `<span class="ct-tag ct-closedtag">Closed${p.resolved_at ? ' ' + e(H.fmtDate(p.resolved_at)) : ''}</span>` : ''}</div></div>
       <button type="button" class="ct-minib" data-ct-open="${e(p.short)}" aria-label="Open the poll">${mini(p)}</button></li>`;
   }
   function listBlock(title, k, empty) {
@@ -123,7 +132,7 @@
       <div class="ct-cols"><div>${listBlock('Featured', 'featured')}${listBlock('Latest', 'latest', 'No polls yet. Be the first.')}</div>
       <div>${listBlock('Most voted', 'popular')}${S.board && S.board.length ? `<section class="ct-sec"><h3>Who called it</h3><p class="ct-note">Most right answers on polls the editors have marked. Bragging rights only.</p>
         <ol class="ct-board">${S.board.map(b => `<li>${H.avatar(b.person.photo, b.person.name)}${H.personLink(b.person)}<span class="ct-n">${b.right} of ${b.of}</span></li>`).join('')}</ol></section>` : ''}
-      ${listBlock('Answered', 'answered')}</div></div></div>`;
+      ${listBlock('Recently closed', 'answered')}${Array.isArray(S.lists.answered) && S.lists.answered.length ? '<div class="acts"><button type="button" class="btn" data-ct-archive="1">The archive: all closed polls</button></div>' : ''}</div></div></div>`;
   }
 
   function newForm(el) {
@@ -182,6 +191,7 @@
     el.innerHTML = `<div class="ct ct-poll"><p class="ct-crumb"><button type="button" class="linky" data-ct-home="1">Polls</button>${p.featured ? ' · <span class="ct-tag">Featured</span>' : ''}${p.hidden ? ' · <span class="ct-tag ct-warn">Taken down</span>' : ''}</p>
       <h2>${e(p.question)}</h2>
       <div class="ct-meta">${p.author ? `<span>by ${H.personLink(p.author)}</span>` : ''}<span>${e(H.fmtDate(p.created_at))}</span>${c.results ? `<span>${total} vote${total === 1 ? '' : 's'}</span>` : ''}${closed ? `<span>Closed ${e(H.fmtDate(p.resolved_at))}</span>` : ''}</div>
+      ${closed ? `<div class="ct-closedbar"><strong>Closed ${e(H.fmtDate(p.resolved_at))}.</strong> The answer: <strong>${e((p.options.find(o => o.idx === p.correct) || {}).label)}</strong>${p.called != null && total ? ` · ${p.called} of ${total} called it (${pct(p.called, total)}%)` : ''}${p.my_vote != null ? (p.my_vote === p.correct ? ' · <span class="ct-tag ct-done">You called it</span>' : ' · <span class="ct-tag">You missed this one</span>') : ''} · <button type="button" class="linky" data-ct-archive="1">More closed polls</button></div>` : ''}
       ${p.note ? `<p class="ct-notep">${e(p.note)}</p>` : ''}
       ${S.msg ? `<div class="msg">${e(S.msg)}</div>` : ''}
       <ul class="ct-opts-list">${opts}</ul>
@@ -228,17 +238,28 @@
     return `<section class="ct-sec"><h3>Crosstabs</h3>${chips}${body}</section>`;
   }
 
-  function render(el) { if (!H) return; if (S.view === 'new') newForm(el); else if (S.view === 'poll') pollPage(el); else home(el); bind(el); }
+  function archive(el) {
+    const a = S.arch || [], byMonth = new Map();
+    a.forEach(p => { const d = new Date(p.resolved_at || p.created_at), k = d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); if (!byMonth.has(k)) byMonth.set(k, []); byMonth.get(k).push(p); });
+    el.innerHTML = `<div class="ct ct-arch"><p class="ct-crumb"><button type="button" class="linky" data-ct-home="1">Polls</button></p><h2>The archive</h2>
+      <p class="ct-note">Closed polls: the right answer has been marked, so voting has ended. Newest first.</p>${S.msg ? `<div class="msg">${e(S.msg)}</div>` : ''}
+      ${!a.length && !S.archBusy ? '<p class="ct-note">No closed polls yet.</p>' : ''}
+      ${[...byMonth].map(([m, ps]) => `<section class="ct-sec"><h3>${e(m)}</h3><ul class="ct-list">${ps.map(pollCard).join('')}</ul></section>`).join('')}
+      ${S.archBusy ? '<p class="ct-note">Loading…</p>' : S.archMore ? '<div class="acts"><button type="button" class="btn" data-ct-archmore="1">Show more</button></div>' : ''}</div>`;
+  }
+  function render(el) { if (!H) return; if (S.view === 'archive') archive(el); else if (S.view === 'new') newForm(el); else if (S.view === 'poll') pollPage(el); else home(el); bind(el); }
 
   /* ---------- events (bound once per container) ---------- */
   const bound = new WeakSet();
   function bind(el) {
     if (bound.has(el)) return; bound.add(el);
     el.addEventListener('click', async ev => {
-      if (!['home', 'poll', 'new'].includes(S.view) || !el.querySelector('.ct')) return;
+      if (!['home', 'poll', 'new', 'archive'].includes(S.view) || !el.querySelector('.ct')) return;
       const t = ev.target; let b;
       if (b = t.closest('[data-ct-open]')) { ev.preventDefault(); H.go('poll=' + b.dataset.ctOpen); return; }
       if (t.closest('[data-ct-home]')) { ev.preventDefault(); H.go('polls'); return; }
+      if (t.closest('[data-ct-archive]')) { ev.preventDefault(); H.go('polls-archive'); return; }
+      if (t.closest('[data-ct-archmore]')) { ev.preventDefault(); loadArchive(); return; }
       if (t.closest('[data-ct-new]')) { ev.preventDefault(); S.form = { kind: 'choice', q: '', note: '', ans: false, opts: ['', ''], max: 10, low: '', high: '' }; H.go('polls-new'); return; }
       if (b = t.closest('[data-ct-kind]')) { readForm(); S.form.kind = b.dataset.ctKind; H.render(); return; }
       if (t.closest('[data-ct-addopt]')) { ev.preventDefault(); readForm(); S.form.opts.push(''); H.render(); return; }
@@ -255,7 +276,7 @@
       if (b = t.closest('[data-ct-mod]')) { ev.preventDefault(); const a = b.dataset.ctMod; let idx = null;
         if (a === 'resolve') { const s = document.getElementById('ct-right'); idx = s && s.value !== '' ? +s.value : null; }
         if (a === 'hide' && !confirmLike()) return;
-        try { S.poll = await H.rpc('ct_moderate', { p_short: S.short, p_action: a, p_idx: idx }); S.msg = a === 'resolve' ? (idx == null ? 'Reopened.' : 'Right answer saved; the poll is closed.') : 'Saved.'; } catch (x) { S.msg = errText(x.message); }
+        try { S.poll = await H.rpc('ct_moderate', { p_short: S.short, p_action: a, p_idx: idx }); S.msg = a === 'resolve' ? (idx == null ? 'Reopened.' : 'Right answer saved; the poll is closed.') : 'Saved.'; S.lists = {}; DASH = null; } catch (x) { S.msg = errText(x.message); }
         H.render(); return; }
       if (t.closest('[data-ct-withdraw]')) { ev.preventDefault();
         try { S.poll = await H.rpc('ct_moderate', { p_short: S.short, p_action: 'withdraw', p_idx: null }); S.msg = 'Your poll is withdrawn: only you and the editors can see it now.'; } catch (x) { S.msg = errText(x.message); }
