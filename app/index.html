@@ -231,6 +231,7 @@ label input,label select,label textarea{padding:7px 9px;border:1px solid var(--l
 .chg h3 .cnt{color:var(--muted);font-weight:500;letter-spacing:0;text-transform:none}
 .chg .meta .by{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
 /* section headings: larger, on a grey band */
+.enav{position:sticky;top:-24px;z-index:3;display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 -4px;padding:8px 0;background:var(--surface);border-bottom:1px solid var(--line)}.enav button{font:inherit;font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}.enav button:hover{border-color:var(--navy,#12264d)}aside [data-nav],aside .ctgrp,aside .tld,aside section.prof,aside section.news,aside [data-fansgrp],aside section.att.fans,aside .ct-person{scroll-margin-top:56px}@media (max-width:860px){.enav{top:-16px}}
 h3,.grp summary,.tld summary{font-size:13px;letter-spacing:.07em;background:var(--wash);padding:8px 10px;border-radius:5px;margin:0 0 8px}
 .grp[open] summary,.tld[open] summary{margin-bottom:8px}
 .grp summary b,h3 b{width:16px;border-top-width:3px}
@@ -679,11 +680,11 @@ function render(){navMark();
   const ceTools=!canEdit&&CE&&sel&&E.get(sel)&&E.get(sel).type!=='group'?`<div class="acts ce"><span class="who">Community editor</span>${ceEnt(sel)?'<button type="button" class="btn" data-editent="1">Edit this entry</button>':''}<button type="button" class="btn" data-new="link">New link</button>${ceEnt(sel)?'':'<span class="who">This entry is owned or managed, so only its owners and the editors change it.</span>'}</div>`:'';
   const m=msg?`<div class="msg">${esc(msg)}</div>`:'';
   if(sel&&E.get(sel)&&E.get(sel).type==='group')return listMedia();
-  if(sel&&E.get(sel)&&!seesLinks())return publicEntry(E.get(sel),tools,m);
+  if(sel&&E.get(sel)&&!seesLinks()){publicEntry(E.get(sel),tools,m);return entryNav()}
   if(sel){const e=E.get(sel),mine=L.filter(l=>l.from===sel||l.to===sel).sort((a,b)=>(active(b)-active(a))||((yr(b.start)||0)-(yr(a.start)||0)));let h='';
     const past=mine.filter(ended),cur=mine.filter(l=>!ended(l));
     for(const c of ['ppl','spon','own','str']){const g=cur.filter(l=>(CATS[l.cat]?l.cat:'str')===c);
-      if(g.length)h+=`<details class="grp"${h?'':' open'}><summary><b style="border-color:var(--c-${c})"></b>${c==='ppl'&&e.type==='person'?'Role':CATS[c]} <span class="cnt">${g.length}</span></summary><ul class="rel">${g.map(l=>row(l,sel)).join('')}</ul></details>`}
+      if(g.length)h+=`<details class="grp"${h?'':' open data-nav="links"'}><summary><b style="border-color:var(--c-${c})"></b>${c==='ppl'&&e.type==='person'?'Role':CATS[c]} <span class="cnt">${g.length}</span></summary><ul class="rel">${g.map(l=>row(l,sel)).join('')}</ul></details>`}
     h+=attOfGroup(e);h+=fanOfGroup(e);
     /* D, 13 Dec 2026: a member's polls at the bottom, below Fan of */
     /* D, 13 Dec 2026: organisations, teams, clubs and events show the polls posted as them */
@@ -692,7 +693,7 @@ function render(){navMark();
     panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' \u00b7 '))}</span>`:''}${e.origin==='member'?'<span class="chip mem">added by member</span>':''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>${canEdit&&e.origin==='member'?`<div class="owner"><span>Added by a member${e.sectorNote?': “'+esc(e.sectorNote)+'”':''}. Check it, then</span><button type="button" class="btn" data-promote="entities" data-pid="${esc(e.id)}">Mark as checked</button></div>`:''}
       <h2>${esc(e.name)}</h2>${bmkButton(e)}${fanButton(e)}${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${profileBlock(e)}${pqOfBlock(e)}${e.type!=='org'?aboutBlock(e):''}${e.type!=='org'?notesBlock({entity:e.id}):''}${e.type!=='org'?newsBlock(e):''}${orgProfileBlock(e)}${e.type==='org'?aboutBlock(e):''}${e.type==='org'?notesBlock({entity:e.id}):''}${latestBlock(e)}${e.type==='org'?newsBlock(e):''}${jobsOrgBlock(e)}${m}
       ${offersGroups(e)}${h||'<p class="note">No links recorded yet.</p>'}${fansBlock(e)}${(t=>t?`<details class="tld"><summary>Timeline</summary>${t}</details>`:'')(timeline(mine,sel))}${tools}${ceTools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>${aboutFoot(e)}`;
-    return}
+    return entryNav()}
   const vis=new Set(visibleLinks().map(l=>l.id)),A=scope?L.filter(l=>vis.has(l.id)):L.filter(active);
   const un=A.filter(l=>!l.source).length;
   panel.innerHTML=`<p class="lede">A live, dynamic who’s who of the yacht racing business. Search or click through to see the connections.</p>
@@ -1423,6 +1424,17 @@ function publicEntry(e,tools,m){const mine=L.filter(l=>l.from===e.id||l.to===e.i
    ads (the hirer sees "Reader" beside their name if they click Apply now) and keep bookmarks and notes. Members apply as
    before and are listed. Paid tiers show as coming soon until payments ship. Database: readers table and the reader
    Edge Function (migration 20261205000001_readers.sql). */
+/* D, 13 Dec 2026: a sub-nav on entry pages to jump to a section (Polls especially). Built from what the page shows,
+   after each render, so it updates when polls or fans load; sticks to the top of the panel while scrolling. */
+function entryNav(){const q=s=>panel.querySelector(s),head=panel.firstElementChild;if(!head)return;
+  const items=[['About',q('section.prof')],['News',q('section.news:not(.latest)')],['Links',q('details[data-nav="links"]')],['Fans',q('[data-fansgrp]')||q('section.att.fans')],
+    ['Polls',q('details.ctgrp')||q('.ct-person')],['Timeline',q('details.tld')]].filter(x=>x[1]);
+  if(items.length<2)return;
+  const nav=document.createElement('nav');nav.className='enav';nav.setAttribute('aria-label','On this page');
+  nav.innerHTML=items.map(([l],i)=>`<button type="button" data-enav="${i}">${l}</button>`).join('');
+  nav.addEventListener('click',ev=>{const b=ev.target.closest('[data-enav]');if(!b)return;const t=items[+b.dataset.enav][1];
+    if(t.tagName==='DETAILS')t.open=true;t.scrollIntoView({behavior:'smooth',block:'start'})});
+  head.after(nav)}
 function hasHome(){return !!(ME&&ME.status==='member')||!!(READER&&READER.status==='reader')}
 function isReaderOnly(){return !(ME&&ME.status==='member')&&!!(READER&&READER.status==='reader')}
 var RCONF={state:''};
