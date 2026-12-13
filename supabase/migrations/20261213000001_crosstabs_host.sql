@@ -133,3 +133,9 @@ language sql stable security definer set search_path to '' as $$
       or exists (select 1 from public.members m where m.user_id = p_user and m.status = 'member' and m.tier = 'paid') $$;
 
 revoke all on all functions in schema crosstabs_host from public, anon, authenticated;
+
+-- pages a moderator can show a poll on: any entry but a person (D: polls about Ben Ainslie don't go on his profile)
+create or replace function crosstabs_host.page_ok(p_ref text) returns boolean
+language sql stable security definer set search_path to '' as $$
+  select exists (select 1 from public.entities e where e.id = p_ref and e.type not in ('person', 'group')) $$;
+revoke all on function crosstabs_host.page_ok(text) from public, anon, authenticated;

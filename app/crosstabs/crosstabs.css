@@ -108,3 +108,4 @@
 .ct-tz .ct-cut li{padding:5px 2px}
 .ct-code{width:100%;font:12.5px/1.4 var(--mono,ui-monospace,monospace);padding:8px;border:1px solid var(--ct-line);border-radius:8px;background:transparent;color:var(--ct-ink);resize:vertical}
 .ct-emb{border:1px solid var(--ct-line);border-radius:10px;padding:12px 14px}
+.ct-assign{display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin-top:8px}.ct-assign label{display:flex;flex-direction:column;font-size:13px;flex:1;min-width:200px}.ct-assign input{padding:6px 8px}

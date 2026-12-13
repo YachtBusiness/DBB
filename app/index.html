@@ -9,7 +9,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://app.darkbluebook.com/og.jpg">
 <title>The Dark Blue Book</title>
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="crosstabs/crosstabs.css?v=20261213l">
+<link rel="stylesheet" href="crosstabs/crosstabs.css?v=20261213m">
 <link rel="alternate" type="application/rss+xml" title="The Dark Blue Book: yacht racing news" href="/news.xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#12264d"><link rel="icon" href="/icons/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Dark Blue Book"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 /* Layout: one working screen. A chart table (the graph) with a reference page beside it, like a pilot book open next to the chart. */
@@ -401,7 +401,7 @@ label.btn{display:inline-block;flex-direction:row;color:#0e1d3a;font-size:14px}
 
 
 <!-- bump ?v= whenever the crosstabs module changes, so browsers fetch the new copy -->
-<script src="crosstabs/crosstabs.js?v=20261213l"></script>
+<script src="crosstabs/crosstabs.js?v=20261213m"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script>
 (function(){
@@ -2522,7 +2522,7 @@ async function ctRpc(name,args){const t=auth?await token():null;
   const txt=await r.text();if(!r.ok){let m=txt;try{m=JSON.parse(txt).message||txt}catch(e){}throw new Error(m)}return txt?JSON.parse(txt):null}
 /* shared links go to the public poll page (its own preview on LinkedIn, WhatsApp…), which links back into the app */
 const ctPollUrl=s=>(IS_SANDBOX||location.hostname!=='app.darkbluebook.com'?location.origin+'/':'https://app.darkbluebook.com/')+'polls/'+s;
-let CT_REFS=null;
+let CT_REFS=null,CT_PAGES=null;
 if(window.Crosstabs)Crosstabs.init({
   rpc:ctRpc,signedIn:()=>!!auth&&(hasHome()||canEdit),esc,fmtDate,
   avatar:(p,n)=>avatar(p,n,'ctav'),
@@ -2537,6 +2537,7 @@ if(window.Crosstabs)Crosstabs.init({
   upgradeHtml:()=>isReaderOnly()?'<p class="ct-note">Crosstabs will come with a Superfan membership. For now they’re open to paid members.</p>'
     :`<p class="ct-note">For paid members for now; a Superfan membership is coming.</p><div class="acts"><button type="button" class="btn go" data-tomine="1">Become a paid member</button></div>`,
   homeTitle:'Polls, Predictions and Punditry',
+  pageOptions:()=>CT_PAGES||(CT_PAGES=[...E.values()].filter(e=>e.type!=='person'&&e.type!=='group').map(e=>({ref:e.id,label:e.name})).sort((a,b)=>a.label.localeCompare(b.label))),
   shareUrl:ctPollUrl,
   embedUrl:s=>ctPollUrl(s)+'/embed',
   embedScript:()=>(IS_SANDBOX||location.hostname!=='app.darkbluebook.com'?location.origin+'/':'https://app.darkbluebook.com/')+'crosstabs/embed.js',

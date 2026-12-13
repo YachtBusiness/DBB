@@ -15,6 +15,7 @@
      groupLabel(dim, val, lbl)-> label for a group (e.g. a nationality code to its name)
      joinHtml(what)           -> HTML inviting a visitor to join / sign in (what = 'vote' | 'create' | 'results')
      upgradeHtml()            -> HTML for the paid crosstab offer (shown to people who can't cut results)
+     pageOptions()            -> [{ref, label}] pages an editor can show a poll on (optional; organisations, teams…)
      homeTitle                -> heading of the polls home page (optional; default 'Polls')
      shareUrl(short)          -> full address of a poll
      embedUrl(short)          -> address of the poll's embed page (for other websites)
@@ -226,7 +227,8 @@
     const mod = c.moderate ? `<div class="ct-mod"><strong>Editors</strong>
         <button type="button" class="btn" data-ct-mod="${p.featured ? 'unfeature' : 'feature'}">${p.featured ? 'Unfeature' : 'Feature'}</button>
         <button type="button" class="btn" data-ct-mod="${p.hidden ? 'unhide' : 'hide'}">${p.hidden ? 'Show again' : 'Take down'}</button>
-        ${p.has_answer ? `<select id="ct-right"><option value="">${closed ? 'Reopen (no right answer yet)' : 'Mark the right answer…'}</option>${p.options.map(o => `<option value="${o.idx}"${p.correct === o.idx ? ' selected' : ''}>${e(o.label)}</option>`).join('')}</select><button type="button" class="btn" data-ct-mod="resolve">Save</button>` : ''}</div>` : '';
+        ${p.has_answer ? `<select id="ct-right"><option value="">${closed ? 'Reopen (no right answer yet)' : 'Mark the right answer…'}</option>${p.options.map(o => `<option value="${o.idx}"${p.correct === o.idx ? ' selected' : ''}>${e(o.label)}</option>`).join('')}</select><button type="button" class="btn" data-ct-mod="resolve">Save</button>` : ''}
+        ${H.pageOptions ? `<div class="ct-assign"><label>Show on a page <input id="ct-page" list="ct-pages" placeholder="Organisation, team, club, event…" value="${e(p.page ? p.page.name : '')}"></label><datalist id="ct-pages">${H.pageOptions().map(r => `<option value="${e(r.label)}">`).join('')}</datalist><button type="button" class="btn" data-ct-assign="1">Save</button>${p.page ? '<button type="button" class="btn" data-ct-assign="off">Remove</button>' : ''}</div>` : ''}</div>` : '';
     el.innerHTML = `<div class="ct ct-poll"><p class="ct-crumb"><button type="button" class="linky" data-ct-home="1">Polls</button>${p.featured ? ' · <span class="ct-tag">Featured</span>' : ''}${p.hidden ? ' · <span class="ct-tag ct-warn">Taken down</span>' : ''}</p>
       <h2>${e(p.question)}</h2>
       <div class="ct-meta">${p.author ? `<span>by ${H.personLink(p.author)}</span>` : ''}<span>${e(H.fmtDate(p.created_at))}</span>${tot ? `<span>${total} vote${total === 1 ? '' : 's'}</span>` : ''}${closed ? `<span>Closed ${e(H.fmtDate(p.resolved_at))}</span>` : ''}</div>
@@ -236,6 +238,7 @@
       ${c.vote && (S.pending == null || p.my_vote == null) ? voteNote(p) : ''}
       <ul class="ct-opts-list">${opts}</ul>
       ${c.vote && S.pending != null && p.my_vote != null ? voteNote(p) : ''}
+      ${p.page && (!p.as_ref || p.page_ref !== p.as_ref) ? `<p class="ct-note">Shown on ${H.personLink(p.page)}’s page.</p>` : ''}
       ${p.posted_by ? `<p class="ct-note">Posted by ${H.personLink(p.posted_by)} for ${e(p.author ? p.author.name : '')}. Only its managers and the editors see this.</p>` : ''}
       ${!c.results ? `<div class="ct-cta">${H.joinHtml('results')}</div>` : ''}
       ${c.own ? embedBlock(p) : ''}
@@ -344,6 +347,12 @@
         if (a === 'resolve') { const s = document.getElementById('ct-right'); idx = s && s.value !== '' ? +s.value : null; }
         if (a === 'hide' && !confirmLike()) return;
         try { S.poll = await H.rpc('ct_moderate', { p_short: S.short, p_action: a, p_idx: idx }); S.msg = a === 'resolve' ? (idx == null ? 'Reopened.' : 'Right answer saved; the poll is closed.') : 'Saved.'; S.lists = {}; DASH = null; } catch (x) { S.msg = errText(x.message); }
+        H.render(); return; }
+      if (b = t.closest('[data-ct-assign]')) { ev.preventDefault(); let ref = null;
+        if (b.dataset.ctAssign !== 'off') { const v = (document.getElementById('ct-page').value || '').trim().toLowerCase();
+          const hit = v && H.pageOptions().find(r => r.label.toLowerCase() === v);
+          if (v && !hit) { S.msg = 'Pick a page from the list.'; H.render(); return; } ref = hit ? hit.ref : null; }
+        try { S.poll = await H.rpc('ct_assign', { p_short: S.short, p_ref: ref }); S.msg = ref ? 'Saved: the poll shows on that page.' : 'Removed from the page.'; S.person.clear(); } catch (x) { S.msg = errText(x.message); }
         H.render(); return; }
       if (t.closest('[data-ct-withdraw]')) { ev.preventDefault();
         try { S.poll = await H.rpc('ct_moderate', { p_short: S.short, p_action: 'withdraw', p_idx: null }); S.msg = 'Your poll is withdrawn: only you and the editors can see it now.'; } catch (x) { S.msg = errText(x.message); }
