@@ -3725,6 +3725,9 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'0.7.1',d:'2026-12-13',t:'Edit a poll',i:['Spotted a mistake in a poll? Whoever made it, its organisation’s managers and the editors can now edit it: Edit poll on the poll changes the question, the note and the answers.',
+   'Removing an answer also removes the votes for it, so those people can vote again. Edited polls say so.'],
+   e:['Database: ct_edit_poll, ct_edit_option, polls.edited_at (migration 20261213000006).']},
  {v:'0.7.0',d:'2026-12-13',t:'Polls, Predictions and Punditry',i:['Polls are here: Polls in the menu. Ask the yacht racing world anything, from who will win the next SailGP season to how you rate a new race format. Pick one of up to 20 answers, or score something from 1 to 5 or 1 to 10.',
    'Readers and members can vote and create polls. Every vote is public to anyone signed in, and you can change your mind: your earlier votes show too. Polls with a right answer close when the editors mark it, and Who called it ranks the people who got most right.',
    'Anyone can see the overall results, including visitors. Paid members can break any poll down by group (crosstabs): members and readers, fans of different teams and sailors, nationality, home club, age and gender. Age and gender are only shown as counts, for groups of 5 or more.',

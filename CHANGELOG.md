@@ -2,6 +2,11 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.7.1 (13 December 2026)
+
+- Edit a poll (D, 13 Dec): its managers and editors change the question, note, score labels and answers (rename, add, remove); removing an answer deletes its votes so those voters can vote again, and reopens the poll if it was the right answer; "Edited" shown (`ct_edit_poll`, `ct_edit_option`, `polls.edited_at`; migration 20261213000006).
+- Service worker cache `dbb-0.7.1`.
+
 ## 0.7.0 (13 December 2026)
 
 Crosstabs: Polls, Predictions and Punditry (D, 12–13 Dec 2026; spec `claude/fans-profiles-crosstabs.md`, feature 2). Built as a separate module so it can be cloned for other sites: site-independent core (schema `crosstabs`, `app/crosstabs/crosstabs.js` + `crosstabs.css`, `Crosstabs.init(host)`) and the book's adapter (schema `crosstabs_host`: who may vote, create, see results and crosstabs, moderate, post as a page and embed; people, pages and the groups polls can be cut by).
@@ -11,7 +16,6 @@ Crosstabs: Polls, Predictions and Punditry (D, 12–13 Dec 2026; spec `claude/fa
 - Organisations: owners and managers post as their organisation, team, club, event etc. (free); all its managers can manage the poll; who posted it is shown to them and editors only. Editors can show any poll on any number of non-person pages (`ct_assign`, table `crosstabs.poll_pages`, migration 20261213000003; the poll keeps its author).
 - Embeds (paid members and editors, for polls they manage): Embed this poll gives an iframe plus `/crosstabs/embed.js` (auto height); `/polls/<code>/embed` shows the question and overall result, links back to vote, cached 60 s, frameable by any site. Views and clicks counted by referring site (`embed_hits`, `ct_embed_stats`).
 - Any poll can be embedded by any paid member or editor (D, 13 Dec); once on, only editors switch embedding off; view and click counts for the poll's managers and editors. Duplicates: while typing a question, open polls sharing most of its words show as "This may already be a poll" (`ct_similar`, a warning, not a block). Search on the polls page (`ct_list` kind `search`: questions and answers). Duplicate a poll with the same answers. Polls on several pages (`crosstabs.poll_pages`). Up to 20 answers. Migrations 20261213000003–5.
-- Edit a poll (D, 13 Dec): its managers and editors change the question, note, score labels and answers (rename, add, remove); removing an answer deletes its votes so those voters can vote again, and reopens the poll if it was the right answer; "Edited" shown (`ct_edit_poll`, `ct_edit_option`, `polls.edited_at`; migration 20261213000006).
 - Public pages from the worker: `/polls` and `/polls/<code>` (own preview card; indexable only with enough votes, `index_min_votes`), in the sitemap.
 - Privacy notice: new section Polls. Service worker cache `dbb-0.7.0`; module files versioned with `?v=`.
 
