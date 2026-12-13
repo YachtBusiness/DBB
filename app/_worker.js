@@ -6,6 +6,7 @@
    /jobs      open job ads as plain HTML (0.3.40): the public teaser only (title, location, workplace, type, date),
               never the organisation, salary or how to apply, which are for signed-in members in the app
    /jobs/<8 hex>  one job ad's teaser (0.3.41), with its own title and share preview, linking to app#job-<8 hex>
+   /polls, /polls/<code>  public poll pages (crosstabs module, 13 Dec 2026; see the Crosstabs block below)
    Only these paths reach this worker (see _routes.json); everything else is served as static files.
    Live and preview read the live book; any other address reads the sandbox, as the app does. */
 const LIVE_HOSTS = ['app.darkbluebook.com', 'preview.dbb-2k3.pages.dev', 'dbb-2k3.pages.dev'];
@@ -99,11 +100,11 @@ ${arch}
 </main></body></html>`;
 }
 
-function sitemap(all) {
+function sitemap(all, polls) {
   const u = (p, f) => `<url><loc>${APP}${p}</loc><changefreq>${f}</changefreq></url>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[u('', 'daily'), u('news', 'daily'), ...months(all).map((m) => u(`news/${m}`, 'weekly')), u('jobs', 'daily'), u('privacy', 'monthly')].join('\n')}
+${[u('', 'daily'), u('news', 'daily'), ...months(all).map((m) => u(`news/${m}`, 'weekly')), u('jobs', 'daily'), u('polls', 'daily'), ...(polls || []).map((p) => u(`polls/${p.short}`, 'daily')), u('privacy', 'monthly')].join('\n')}
 </urlset>`;
 }
 
@@ -171,6 +172,87 @@ function goneHtml() {
 <main><h1>This job is no longer open</h1><p class="n">It may have been filled or taken down.</p><p><a class="app" href="${APP}jobs">See open jobs</a></p></main></body></html>`;
 }
 
+/* ---------- Crosstabs public pages (D, 13 Dec 2026) ----------
+   /polls          featured polls (with the crosstab taster), open polls and recently closed ones, for visitors and search
+   /polls/<code>   one poll: question, options, who asked it, the taster if featured, the answer once closed; links into the
+                   app (#poll=<code>) to vote and see results. Voters and results are never on these pages.
+   A poll page is indexable only once featured or with enough votes (ct_public.indexable); otherwise noindex.
+   Part of the crosstabs module: to clone it, copy this block and change POLL_SITE. */
+const POLL_SITE = { name: 'The Dark Blue Book', tagline: 'The who’s who of yacht racing', topic: 'yacht racing', join: '#join',
+  groupLabel: (dim, val, label) => label };
+const PAL = ['#1f4e8c', '#2a9d8f', '#e07a2e', '#b5406a', '#6a4c93', '#8ab17d', '#c9a227', '#4f6d7a', '#d1495b', '#00798c'];
+const pcol = (kind, i, n) => kind === 'scale' ? `hsl(${Math.round(i / Math.max(1, n - 1) * 125)},58%,45%)` : PAL[i % PAL.length];
+const POLL_STYLE = `<style>.opts{list-style:none;padding:0;margin:12px 0}.opts li{padding:8px 12px;margin:0 0 6px}.ans{background:rgba(42,157,143,.12);border:1px solid #2a9d8f;border-radius:8px;padding:10px 12px;margin:12px 0}
+.tz{margin:14px 0 4px}.tz table{width:100%;border-collapse:collapse}.tz td{padding:4px 0;font-size:14px;vertical-align:middle}.tz td.l{width:38%;padding-right:10px}.tz td.n{width:56px;text-align:right;color:var(--muted);font-size:13px;white-space:nowrap}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--line)}.bar i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--muted);margin:6px 0}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.scale{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}.scale span{min-width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;border:2px solid;font-weight:600}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:9px;padding:0 7px;color:var(--muted)}</style>`;
+
+async function ctCall(hostname, fn, args) {
+  const [url, key] = LIVE_HOSTS.includes(hostname) ? DB.live : DB.sandbox;
+  const r = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
+  if (!r.ok) throw new Error(fn + ' ' + r.status);
+  return r.json();
+}
+const pday = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+function teaserHtml(t, kind, labels) {
+  if (!t || !t.groups || !t.groups.length) return '';
+  const leg = kind === 'scale'
+    ? `<div class="leg"><span>1</span><span class="bar" style="width:150px;height:10px">${labels.map((_, i) => `<i style="flex:1;background:${pcol(kind, i, labels.length)}"></i>`).join('')}</span><span>${labels.length}</span></div>`
+    : `<div class="leg">${labels.map((l, i) => `<span><i style="background:${pcol(kind, i, labels.length)}"></i>${esc(l)}</span>`).join('')}</div>`;
+  const rows = t.groups.map((g) => {
+    const avg = kind === 'scale' && g.n ? (g.counts.reduce((a, c) => a + c.n * (c.idx + 1), 0) / g.n).toFixed(1) : '';
+    return `<tr><td class="l">${esc(POLL_SITE.groupLabel(t.dim, g.val, g.label))}</td><td><div class="bar">${g.counts.filter((c) => c.n).map((c) => `<i style="width:${Math.round(c.n / g.n * 100)}%;background:${pcol(kind, c.idx, labels.length)}"></i>`).join('')}</div></td><td class="n">${avg ? `<strong>${avg}</strong> · ` : ''}${g.n}</td></tr>`;
+  }).join('');
+  return `<div class="tz"><h3>Crosstab: ${esc(t.label)}</h3>${leg}<table>${rows}</table><p class="m">Members and superfans can cut every poll by fan group, nationality, age, gender and home club.</p></div>`;
+}
+function pollHead(title, desc, canon, noindex) {
+  return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(canon)}">${noindex ? '<meta name="robots" content="noindex">' : ''}
+<link rel="icon" href="/icons/icon-32.png" sizes="32x32"><meta name="theme-color" content="#12264d">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:url" content="${esc(canon)}"><meta property="og:image" content="${APP}og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+${STYLE}${POLL_STYLE}</head><body>
+<header><a href="${APP}"><div class="b">${esc(POLL_SITE.name)}</div><p>${esc(POLL_SITE.tagline)}</p></a></header><main>`;
+}
+async function pollPageHtml(hostname, base, code) {
+  const p = await ctCall(hostname, 'ct_public', { p_short: code });
+  if (!p) return null;
+  const t = p.featured ? await ctCall(hostname, 'ct_teaser', { p_short: code }).catch(() => null) : null;
+  const labels = p.options || [], closed = !!p.resolved_at;
+  const desc = `${p.question} A poll on ${POLL_SITE.name}${p.author ? `, asked by ${p.author}` : ''}. ${closed ? `Closed: the answer was ${p.answer}.` : 'Vote, change your mind, and see how members and fans answered.'}`;
+  const opts = p.kind === 'scale'
+    ? `<p>Score from 1 to ${labels.length}${p.low_label ? `: 1 = ${esc(p.low_label)}` : ''}${p.high_label ? `, ${labels.length} = ${esc(p.high_label)}` : ''}.</p><div class="scale">${labels.map((l, i) => `<span style="border-color:${pcol('scale', i, labels.length)}">${esc(l)}</span>`).join('')}</div>`
+    : `<ol class="opts">${labels.map((l) => `<li>${esc(l)}${closed && l === p.answer ? ' <span class="tag">The answer</span>' : ''}</li>`).join('')}</ol>`;
+  return pollHead(`${p.question} · Polls · ${POLL_SITE.name}`, desc, `${base}polls/${p.short}`, !p.indexable) + `
+<p class="n"><a href="${base}polls">Polls</a>${p.featured ? ' · <span class="tag">Featured</span>' : ''}</p>
+<h1>${esc(p.question)}</h1>
+<p class="m">${[p.author && `Asked by ${esc(p.author)}`, `<time datetime="${esc(p.created_at)}">${esc(pday(p.created_at))}</time>`, p.kind === 'scale' ? 'Score' : 'Pick one'].filter(Boolean).join(' · ')}</p>
+${closed ? `<div class="ans"><strong>Closed ${esc(pday(p.resolved_at))}.</strong> The answer: <strong>${esc(p.answer)}</strong>.</div>` : ''}
+${p.note ? `<p>${esc(p.note)}</p>` : ''}
+${opts}
+${teaserHtml(t, p.kind, labels)}
+<p><a class="app" href="${base}#poll=${esc(p.short)}">${closed ? 'See the results' : 'Vote'}</a><a class="app" href="${base}${POLL_SITE.join}">Join free</a></p>
+<p class="m">Every vote is public to signed-in readers and members, and you can change your mind: your history shows.</p>
+<footer>The book: <a href="${base}">app.darkbluebook.com</a> · <a href="${base}polls">All polls</a> · <a href="${base}privacy">Privacy</a></footer>
+</main></body></html>`;
+}
+async function pollsHtml(hostname, base) {
+  const [feat, latest, closed] = await Promise.all([ctCall(hostname, 'ct_list', { p_kind: 'featured', p_limit: 4 }), ctCall(hostname, 'ct_list', { p_kind: 'latest', p_limit: 30 }),
+    ctCall(hostname, 'ct_list', { p_kind: 'answered', p_limit: 10 })]);
+  const teasers = await Promise.all(feat.map((f) => ctCall(hostname, 'ct_teaser', { p_short: f.short }).catch(() => null)));
+  const li = (p) => `<li><h2><a href="${base}polls/${esc(p.short)}">${esc(p.question)}</a></h2><p class="m">${[p.author && esc(p.author.name), esc(pday(p.created_at)), p.kind === 'scale' ? 'Score' : '', p.resolved ? `Closed: ${esc(p.answer || '')}` : ''].filter(Boolean).join(' · ')}</p></li>`;
+  return pollHead(`${POLL_SITE.topic[0].toUpperCase() + POLL_SITE.topic.slice(1)} polls · ${POLL_SITE.name}`, `Polls on ${POLL_SITE.topic} from ${POLL_SITE.name}: who will win, how good was it, and what the people in the sport and its fans think. Every vote is public.`, `${base}polls`, false) + `
+<h1>Polls</h1>
+<p class="n">Ask the ${esc(POLL_SITE.topic)} world anything. Every vote is public to signed-in readers and members, and you can change your mind: your history shows. Results and who voted are in the app.</p>
+<p><a class="app" href="${base}#polls">Open the polls in the app</a><a class="app" href="${base}${POLL_SITE.join}">Join free</a></p>
+${feat.length ? `<h3>Featured</h3><ol>${feat.map((p, i) => `<li><h2><a href="${base}polls/${esc(p.short)}">${esc(p.question)}</a></h2><p class="m">${[p.author && esc(p.author.name), esc(pday(p.created_at)), p.kind === 'scale' ? 'Score' : 'Pick one'].filter(Boolean).join(' · ')}</p>${teaserHtml(teasers[i], p.kind, p.labels || [])}</li>`).join('')}</ol>` : ''}
+<h3>Open polls</h3><ol>${latest.filter((p) => !p.featured).map(li).join('') || '<li>No open polls yet.</li>'}</ol>
+${closed.length ? `<h3>Recently closed</h3><ol>${closed.map(li).join('')}</ol>` : ''}
+<footer>Updated ${esc(new Date().toUTCString())}. The book: <a href="${base}">app.darkbluebook.com</a> · <a href="${base}news">News</a> · <a href="${base}privacy">Privacy</a></footer>
+</main></body></html>`;
+}
+
 function rss(list) {
   const items = list.slice(0, 100).map((s) => {
     const names = s.ents.map((e) => e.name).join(', ');
@@ -194,7 +276,8 @@ export default {
     const path = u.pathname.replace(/\/+$/, '') || '/';
     const one = path.match(/^\/jobs\/([0-9a-f]{8})$/);
     const mon = path.match(/^\/news\/(20\d\d-(?:0[1-9]|1[0-2]))$/);
-    if (path !== '/news' && path !== '/news.xml' && path !== '/jobs' && path !== '/sitemap.xml' && !one && !mon) return env.ASSETS.fetch(request);
+    const poll = path.match(/^\/polls\/([a-z0-9]{8})$/);
+    if (path !== '/news' && path !== '/news.xml' && path !== '/jobs' && path !== '/sitemap.xml' && path !== '/polls' && !poll && !one && !mon) return env.ASSETS.fetch(request);
     const cache = caches.default, key = new Request(u.origin + path);
     const hit = await cache.match(key);
     if (hit) return hit;
@@ -209,6 +292,17 @@ export default {
         if (j) ctx.waitUntil(cache.put(key, res.clone()));
         return res;
       }
+      if (path === '/polls' || poll) {
+        /* links stay on the address the page was asked for (sandbox and preview link to themselves; live to the app) */
+        const base = u.hostname === 'app.darkbluebook.com' ? APP : u.origin + '/';
+        const page = poll ? await pollPageHtml(u.hostname, base, poll[1]) : await pollsHtml(u.hostname, base);
+        res = page ? new Response(page, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+          : new Response(pollHead('Poll not found · ' + POLL_SITE.name, 'This poll doesn’t exist or has been taken down.', base + 'polls', true) + `<h1>Poll not found</h1><p class="n">It doesn’t exist or has been taken down.</p><p><a class="app" href="${base}polls">See the polls</a></p></main></body></html>`, { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+        res.headers.set('Cache-Control', 'public, max-age=120');
+        if (u.hostname !== 'app.darkbluebook.com') res.headers.set('X-Robots-Tag', 'noindex');
+        if (page) ctx.waitUntil(cache.put(key, res.clone()));
+        return res;
+      }
       if (path === '/jobs') {
         res = new Response(jobsHtml(await jobs(u.hostname)), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
         res.headers.set('Cache-Control', 'public, max-age=600');
@@ -220,7 +314,7 @@ export default {
       res = path === '/news.xml'
         ? new Response(rss(list), { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } })
         : path === '/sitemap.xml'
-          ? new Response(sitemap(list), { headers: { 'Content-Type': 'application/xml; charset=utf-8' } })
+          ? new Response(sitemap(list, await ctCall(u.hostname, 'ct_indexable', {}).catch(() => [])), { headers: { 'Content-Type': 'application/xml; charset=utf-8' } })
           : mon && !months(list).includes(mon[1])
             ? new Response('No stories for that month.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
             : new Response(html(list, mon ? mon[1] : null), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
@@ -228,7 +322,7 @@ export default {
       if (u.hostname !== 'app.darkbluebook.com') res.headers.set('X-Robots-Tag', 'noindex'); // only the live address is indexed
       ctx.waitUntil(cache.put(key, res.clone()));
     } catch (e) {
-      res = new Response((path === '/jobs' ? 'The jobs' : 'The news') + ' could not be loaded just now. Please try again in a moment.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '60' } });
+      res = new Response((path === '/jobs' ? 'The jobs' : path.startsWith('/polls') ? 'The polls' : 'The news') + ' could not be loaded just now. Please try again in a moment.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '60' } });
     }
     return res;
   },

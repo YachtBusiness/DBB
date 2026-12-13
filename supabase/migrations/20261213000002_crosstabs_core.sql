@@ -276,6 +276,33 @@ language sql stable security definer set search_path to '' as $$
 $$;
 grant execute on function public.ct_teaser(text) to anon, authenticated;
 
+-- public pages (D, 13 Dec 2026): /polls and /polls/<code> are built on the server for visitors and search engines. They
+-- never show voters or results (apart from the featured taster). A poll page may be indexed once the poll is featured or
+-- has at least the host's index_min_votes; until then it carries "noindex" (anyone can create a poll, so spam or joke
+-- polls stay out of search engines).
+create or replace function crosstabs.indexable(p crosstabs.polls) returns boolean
+language sql stable security definer set search_path to '' as $$
+  select not p.hidden and (p.featured_at is not null
+    or (select count(*) from crosstabs.votes v where v.poll_id = p.id) >= coalesce(crosstabs_host.setting('index_min_votes')::int, 5))
+$$;
+create or replace function public.ct_public(p_short text) returns jsonb
+language sql stable security definer set search_path to '' as $$
+  select jsonb_build_object('short', p.short, 'question', p.question, 'note', p.note, 'kind', p.kind, 'low_label', p.low_label, 'high_label', p.high_label,
+           'created_at', p.created_at, 'featured', p.featured_at is not null, 'resolved_at', p.resolved_at,
+           'answer', (select o.label from crosstabs.options o where o.poll_id = p.id and o.idx = p.correct),
+           'author', case when p.author is not null then crosstabs_host.person(p.author)->>'name' end,
+           'options', (select jsonb_agg(o.label order by o.idx) from crosstabs.options o where o.poll_id = p.id),
+           'indexable', crosstabs.indexable(p))
+    from crosstabs.polls p where p.short = lower(btrim(p_short)) and not p.hidden
+$$;
+grant execute on function public.ct_public(text) to anon, authenticated;
+create or replace function public.ct_indexable() returns jsonb
+language sql stable security definer set search_path to '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('short', p.short, 'at', coalesce(p.resolved_at, p.created_at)) order by p.created_at desc), '[]')
+    from (select * from crosstabs.polls p where crosstabs.indexable(p) order by p.created_at desc limit 1000) p
+$$;
+grant execute on function public.ct_indexable() to anon, authenticated;
+
 -- moderators: feature / unfeature, hide / unhide, mark the right answer (closes the poll; null reopens it)
 create or replace function public.ct_moderate(p_short text, p_action text, p_idx int default null) returns jsonb
 language plpgsql security definer set search_path to '' as $$

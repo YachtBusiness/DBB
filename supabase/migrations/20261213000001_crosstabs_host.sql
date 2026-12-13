@@ -21,7 +21,8 @@ insert into crosstabs_host.settings values
   ('max_options', '10'),
   ('create_per_day', '5'),
   ('fan_groups', '12'),        -- the cut "Fan of" shows the biggest N fan groups
-  ('teaser_dim', 'role');      -- the one cut everyone (visitors too) sees on featured polls, as a taste of crosstabs
+  ('teaser_dim', 'role'),      -- the one cut everyone (visitors too) sees on featured polls, as a taste of crosstabs
+  ('index_min_votes', '5');    -- a poll's public page may be indexed by search engines once featured or with this many votes
 revoke all on crosstabs_host.settings from public, anon, authenticated;
 
 create or replace function crosstabs_host.setting(p_key text) returns text
