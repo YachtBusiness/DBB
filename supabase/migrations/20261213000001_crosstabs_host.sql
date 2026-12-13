@@ -59,6 +59,7 @@ language sql stable security definer set search_path to '' as $$
       where m.user_id = p_user and m.status = 'member'),
     (select jsonb_build_object('name', r.name, 'photo', r.photo_path, 'link', case when r.page_on and r.page_code is not null then 'p:' || r.page_code end)
        from public.readers r where r.user_id = p_user and r.status = 'reader'),
+    case when exists (select 1 from public.editors ed where ed.user_id = p_user) then jsonb_build_object('name', 'Editor', 'photo', null, 'link', null) end, -- D, 13 Dec: editor-only accounts
     jsonb_build_object('name', 'Former account', 'photo', null, 'link', null))
 $$;
 
