@@ -43,7 +43,7 @@
   function route(hash) {
     if (hash === 'polls') { S.view = 'home'; S.msg = ''; loadHome(); return true; }
     if (hash === 'polls-archive') { S.view = 'archive'; S.msg = ''; if (!S.archBusy) { S.arch = []; S.archMore = true; loadArchive(); } return true; }
-    if (hash === 'polls-new') { S.view = 'new'; S.msg = ''; if (!S.form) S.form = { kind: 'choice', q: '', note: '', ans: false, opts: ['', ''], max: 10, low: '', high: '', as: '' };
+    if (hash === 'polls-new') { S.view = 'new'; S.msg = ''; S.sim = null; if (S.form && S.form.q) setTimeout(() => runSimilar(S.form.q), 0); if (!S.form) S.form = { kind: 'choice', q: '', note: '', ans: false, opts: ['', ''], max: 10, low: '', high: '', as: '' };
       if (!S.pages && H.signedIn()) { S.pages = 'loading'; H.rpc('ct_my_pages', {}).then(r => { S.pages = r || []; H.render(); }).catch(() => { S.pages = []; }); } return true; }
     if (/^poll=[a-z0-9]{8}$/.test(hash)) { const c = hash.slice(5); S.view = 'poll'; S.msg = ''; S.pending = null;
       if (S.short !== c) { S.short = c; S.poll = null; S.cut = null; S.dim = ''; S.resp = null; S.respOpt = null; S.respGroup = null; S.respAll = false; }
@@ -78,7 +78,7 @@
     S.pollState = 'loading';
     try { S.poll = await H.rpc('ct_poll', { p_short: S.short }); S.pollState = S.poll ? 'ok' : 'missing'; } catch (x) { S.pollState = 'failed'; }
     if (S.poll && S.poll.can.results) loadResp();
-    S.embStats = null; if (S.poll && S.poll.can.own && S.poll.embed_on) H.rpc('ct_embed_stats', { p_short: S.short }).then(r => { S.embStats = r; H.render(); }).catch(() => { S.embStats = []; });
+    S.embStats = null; if (S.poll && S.poll.can.embed_stats && S.poll.embed_on) H.rpc('ct_embed_stats', { p_short: S.short }).then(r => { S.embStats = r; H.render(); }).catch(() => { S.embStats = []; });
     if (S.poll && S.poll.can.crosstab && !S.dims) { try { S.dims = await H.rpc('ct_dims', {}); } catch (x) { S.dims = []; } }
     if (S.view === 'poll') H.render();
   }
@@ -178,6 +178,18 @@
       ${listBlock('Recently closed', 'answered')}${Array.isArray(S.lists.answered) && S.lists.answered.length ? '<div class="acts"><button type="button" class="btn" data-ct-archive="1">The archive: all closed polls</button></div>' : ''}</div></div></div></div>`;
     if (hadFocus) { const i = el.querySelector('#ct-sq'); if (i) { i.focus(); const n = i.value.length; i.setSelectionRange(n, n); } }
   }
+  /* duplicates (D, 13 Dec 2026): while typing a question, open polls that look like the same question */
+  function simHtml() {
+    const l = S.sim; if (!Array.isArray(l) || !l.length) return '';
+    return `<div class="ct-sim"><strong>This may already be a poll.</strong> One poll per question keeps the votes together, so vote there if it’s the same:<ul>${l.map(x => `<li><button type="button" class="linky" data-ct-go="${e(x.short)}">${e(x.question)}</button></li>`).join('')}</ul></div>`;
+  }
+  let simTimer = null, simSeq = 0;
+  function runSimilar(q) {
+    clearTimeout(simTimer); const my = ++simSeq;
+    if (q.length < 10) { S.sim = null; const b = document.getElementById('ct-sim'); if (b) b.innerHTML = ''; return; }
+    simTimer = setTimeout(async () => { let r; try { r = await H.rpc('ct_similar', { p_question: q }); } catch (x) { r = null; }
+      if (my !== simSeq) return; S.sim = r; const b = document.getElementById('ct-sim'); if (b) b.innerHTML = simHtml(); }, 500);
+  }
   /* search (D, 13 Dec 2026): questions and answers, open and closed polls, newest first */
   function searchHtml() {
     if (!S.sq || S.sq.length < 2) return '';
@@ -211,6 +223,7 @@
           <label class="inl"><input type="radio" name="ct-kind" value="scale"${sc ? ' checked' : ''} data-ct-kind="scale"> <span><strong>Score</strong>: people rate it, e.g. 1 to 10</span></label></div>
         ${Array.isArray(S.pages) && S.pages.length ? `<label>Post as<select id="ct-as"><option value="">Yourself</option>${S.pages.map(pg => `<option value="${e(pg.ref)}"${f.as === pg.ref ? ' selected' : ''}>${e(pg.name)}</option>`).join('')}</select><span class="ct-note">As an owner or manager you can post as the organisation: the poll shows on its entry, and everyone who manages it can manage the poll.</span></label>` : ''}
         <label>Question<input id="ct-q" maxlength="200" required value="${e(f.q)}" placeholder="${sc ? 'How do you rate the new SailGP race weekend format?' : 'Who will win SailGP season 7?'}"></label>
+        <div id="ct-sim" aria-live="polite">${simHtml()}</div>
         <label>Note (optional)<textarea id="ct-note" maxlength="500" rows="2">${e(f.note)}</textarea></label>
         ${sc ? `<fieldset class="ct-opts"><legend>Score</legend>
           <label>From 1 to <select id="ct-max">${[10, 5].map(n => `<option value="${n}"${f.max === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -268,7 +281,7 @@
       ${(p.pages || []).filter(pg => pg.ref !== p.as_ref).length ? `<p class="ct-note">Also on ${p.pages.filter(pg => pg.ref !== p.as_ref).map(pg => H.personLink(pg)).join(', ')}</p>` : ''}
       ${p.posted_by ? `<p class="ct-note">Posted by ${H.personLink(p.posted_by)} for ${e(p.author ? p.author.name : '')}. Only its managers and the editors see this.</p>` : ''}
       ${!c.results ? `<div class="ct-cta">${H.joinHtml('results')}</div>` : ''}
-      ${c.own ? embedBlock(p) : ''}
+      ${c.embed || c.own ? embedBlock(p) : ''}
       ${c.results ? respBlock(p) : ''}
       ${c.results ? cutBlock(p) : ''}
       ${mod}
@@ -287,14 +300,14 @@
   /* embedding on other websites (D, 13 Dec 2026): a paid feature, for the poll's managers */
   function embedBlock(p) {
     if (!p.can.embed) return `<section class="ct-sec ct-emb"><h3>Embed this poll on your website</h3>${H.embedUpgradeHtml()}</section>`;
-    if (!p.embed_on) return `<section class="ct-sec ct-emb"><h3>Embed this poll on your website</h3><p class="ct-note">Show the question and the overall result on another site, such as your own website or blog. Readers click through to vote here; who voted and the crosstabs stay on the book.</p><div class="acts"><button type="button" class="btn go" data-ct-embed="on">Get the embed code</button></div></section>`;
+    if (!p.embed_on) return `<section class="ct-sec ct-emb"><h3>Embed this poll on your website</h3><p class="ct-note">Show the question and the overall result on another site, such as your own website or blog. Any poll can be embedded, not only your own. Readers click through to vote here; who voted and the crosstabs stay on the book.</p><div class="acts"><button type="button" class="btn go" data-ct-embed="on">Get the embed code</button></div></section>`;
     const code = `<iframe src="${H.embedUrl(p.short)}" data-ct-poll title="Poll: ${p.question.replace(/"/g, '&quot;')}" loading="lazy" style="width:100%;max-width:640px;height:420px;border:0"></iframe><script async src="${H.embedScript()}"></scr` + `ipt>`;
     const st = S.embStats;
     return `<section class="ct-sec ct-emb"><h3>Embed this poll on your website</h3><p class="ct-note">Paste this where the poll should appear (in WordPress, use a Custom HTML block). It shows the question and the overall result; clicks open the poll here to vote.</p>
       <textarea class="ct-code" readonly rows="4" id="ct-embcode">${e(code)}</textarea>
-      <div class="acts"><button type="button" class="btn go" data-ct-embcopy="1">Copy the code</button><a class="btn" href="${e(H.embedUrl(p.short))}" target="_blank" rel="noopener">Preview</a><button type="button" class="btn" data-ct-embed="off">Turn embedding off</button></div>
-      <h4 class="ct-sub">Where it’s been seen</h4>${!Array.isArray(st) ? '<p class="ct-note">Loading…</p>' : !st.length ? '<p class="ct-note">No views from other websites yet.</p>'
-        : `<ul class="ct-plist">${st.map(x => `<li>${e(x.site)}: ${x.views} view${x.views === 1 ? '' : 's'}, ${x.clicks} click${x.clicks === 1 ? '' : 's'} through</li>`).join('')}</ul>`}</section>`;
+      <div class="acts"><button type="button" class="btn go" data-ct-embcopy="1">Copy the code</button><a class="btn" href="${e(H.embedUrl(p.short))}" target="_blank" rel="noopener">Preview</a>${p.can.embed_off ? '<button type="button" class="btn" data-ct-embed="off" title="Editors only: it stops working on every site it’s on">Turn embedding off</button>' : ''}</div>
+      ${!p.can.embed_stats ? '' : `<h4 class="ct-sub">Where it’s been seen</h4>${!Array.isArray(st) ? '<p class="ct-note">Loading…</p>' : !st.length ? '<p class="ct-note">No views from other websites yet.</p>'
+        : `<ul class="ct-plist">${st.map(x => `<li>${e(x.site)}: ${x.views} view${x.views === 1 ? '' : 's'}, ${x.clicks} click${x.clicks === 1 ? '' : 's'} through</li>`).join('')}</ul>`}`}</section>`;
   }
   function respBlock(p) {
     const r = S.resp, byIdx = new Map(p.options.map(o => [o.idx, p.kind === 'scale' ? o.label + '/' + p.options.length : o.label]));
@@ -346,7 +359,7 @@
   const bound = new WeakSet();
   function bind(el) {
     if (bound.has(el)) return; bound.add(el);
-    el.addEventListener('input', ev => { if (ev.target.id === 'ct-sq') runSearch(ev.target.value.trim()); });
+    el.addEventListener('input', ev => { if (ev.target.id === 'ct-sq') runSearch(ev.target.value.trim()); else if (ev.target.id === 'ct-q') runSimilar(ev.target.value.trim()); });
     el.addEventListener('click', async ev => {
       if (!['home', 'poll', 'new', 'archive'].includes(S.view) || !el.querySelector('.ct')) return;
       const t = ev.target; let b;
