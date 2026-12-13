@@ -2533,7 +2533,7 @@ if(window.Crosstabs)Crosstabs.init({
   refLink:(ref,label)=>E.has(ref)?`<button type="button" class="ent" data-go="${esc(ref)}">${esc(label)}</button>`:esc(label),
   refOptions:()=>CT_REFS||(CT_REFS=[...E.values()].filter(e=>e.type!=='group').map(e=>({ref:e.id,label:e.name})).sort((a,b)=>a.label.localeCompare(b.label))),
   groupLabel:(dim,val,label)=>dim==='nationality'?nationName(val):label,
-  joinHtml:what=>`<p>${what==='create'?'Sign in to create a poll.':what==='results'?'Join free to vote, see the results and who voted what.':'Join free to vote in polls and see who voted what.'}</p><div class="acts"><button type="button" class="btn go" data-join="1">Join free</button><button type="button" class="btn" data-acct="1">Sign in</button></div>`,
+  joinHtml:what=>`<p>${what==='create'?'Sign in to create a poll.':what==='results'?'Join free to vote and see who voted what.':'Join free to vote in polls and see who voted what.'}</p><div class="acts"><button type="button" class="btn go" data-join="1">Join free</button><button type="button" class="btn" data-acct="1">Sign in</button></div>`,
   upgradeHtml:()=>isReaderOnly()?'<p class="ct-note">Crosstabs will come with a Superfan membership. For now they’re open to paid members.</p>'
     :`<p class="ct-note">For paid members for now; a Superfan membership is coming.</p><div class="acts"><button type="button" class="btn go" data-tomine="1">Become a paid member</button></div>`,
   homeTitle:'Polls, Predictions and Punditry',

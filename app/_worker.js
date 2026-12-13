@@ -247,7 +247,7 @@ async function pollsHtml(hostname, base) {
   const li = (p) => `<li><h2><a href="${base}polls/${esc(p.short)}">${esc(p.question)}</a></h2><p class="m">${[p.author && esc(p.author.name), esc(pday(p.created_at)), p.kind === 'scale' ? 'Score' : '', p.resolved ? `Closed: ${esc(p.answer || '')}` : ''].filter(Boolean).join(' · ')}</p></li>`;
   return pollHead(`${POLL_SITE.topic[0].toUpperCase() + POLL_SITE.topic.slice(1)} polls · ${POLL_SITE.name}`, `Polls on ${POLL_SITE.topic} from ${POLL_SITE.name}: who will win, how good was it, and what the people in the sport and its fans think. Every vote is public.`, `${base}polls`, false) + `
 <h1>${esc(POLL_SITE.title || 'Polls')}</h1>
-<p class="n">Ask the ${esc(POLL_SITE.topic)} world anything. Every vote is public to signed-in readers and members, and you can change your mind: your history shows. Results and who voted are in the app.</p>
+<p class="n">Ask the ${esc(POLL_SITE.topic)} world anything. Every vote is public to signed-in readers and members, and you can change your mind: your history shows. Who voted what, and results by group, are in the app.</p>
 <p><a class="app" href="${base}#polls">Open the polls in the app</a><a class="app" href="${base}${POLL_SITE.join}">Join free</a></p>
 ${feat.length ? `<h3>Featured</h3><ol>${feat.map((p, i) => `<li><h2><a href="${base}polls/${esc(p.short)}">${esc(p.question)}</a></h2><p class="m">${[p.author && esc(p.author.name), esc(pday(p.created_at)), p.kind === 'scale' ? 'Score' : 'Pick one'].filter(Boolean).join(' · ')}</p>${teaserHtml(teasers[i], p.kind, p.labels || [])}</li>`).join('')}</ol>` : ''}
 <h3>Open polls</h3><ol>${latest.filter((p) => !p.featured).map(li).join('') || '<li>No open polls yet.</li>'}</ol>
