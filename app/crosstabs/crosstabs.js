@@ -35,7 +35,7 @@
   /* routing: returns true when the hash is ours */
   function route(hash) {
     if (hash === 'polls') { S.view = 'home'; S.msg = ''; loadHome(); return true; }
-    if (hash === 'polls-archive') { S.view = 'archive'; S.msg = ''; S.arch = []; S.archMore = true; loadArchive(); return true; }
+    if (hash === 'polls-archive') { S.view = 'archive'; S.msg = ''; if (!S.archBusy) { S.arch = []; S.archMore = true; loadArchive(); } return true; }
     if (hash === 'polls-new') { S.view = 'new'; S.msg = ''; if (!S.form) S.form = { kind: 'choice', q: '', note: '', ans: false, opts: ['', ''], max: 10, low: '', high: '' }; return true; }
     if (/^poll=[a-z0-9]{8}$/.test(hash)) { const c = hash.slice(5); S.view = 'poll'; S.msg = '';
       if (S.short !== c) { S.short = c; S.poll = null; S.cut = null; S.dim = ''; S.resp = null; S.respOpt = null; S.respGroup = null; S.respAll = false; }
@@ -59,8 +59,8 @@
     if (S.view === 'home') H.render();
   }
   async function loadArchive() {
-    S.archBusy = true; H.render();
-    try { const r = await H.rpc('ct_list', { p_kind: 'answered', p_limit: 20, p_offset: (S.arch || []).length }); S.arch = (S.arch || []).concat(r); S.archMore = r.length === 20; }
+    if (S.archBusy) return; S.archBusy = true; H.render();
+    try { const r = await H.rpc('ct_list', { p_kind: 'answered', p_limit: 20, p_offset: (S.arch || []).length }); const have = new Set((S.arch || []).map(x => x.short)); S.arch = (S.arch || []).concat(r.filter(x => !have.has(x.short))); S.archMore = r.length === 20; }
     catch (x) { S.archMore = false; S.msg = 'The archive couldn’t be loaded just now.'; }
     S.archBusy = false; if (S.view === 'archive') H.render();
   }
