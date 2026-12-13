@@ -2,6 +2,12 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
 
+## 0.7.2 (13 December 2026)
+
+- Other: say what (D, 13 Dec): an optional Other answer on pick-one polls (`options.is_other`, kept last); voting Other needs a write-in (2–40, no links, `crosstabs.other_text`), private to the poll's managers and editors (`ct_others`, grouped); Make it an answer (`ct_edit_option` promote) moves everyone who wrote it onto the new answer, with history; Add an Other answer in Edit poll (add_other).
+- Takes (D, 13 Dec): one take per voter per poll (2–140, no links, no replies; `crosstabs.takes`), written by paid members and editors (`crosstabs_host.can_take`, the crosstabs switch); likes and reports by anyone signed in (`take_likes`, `take_reports`, `ct_take_act`); hidden after 3 reports (`take_hide_reports`), editors hide or show; 20 new a day; visitors see the top 3 (app and /polls/<code>); poll managers or editors switch takes off (`ct_takes_set`). Privacy notice: Polls section updated.
+- Service worker cache `dbb-0.7.2`. Migration 20261213000007.
+
 ## 0.7.1 (13 December 2026)
 
 - Edit a poll (D, 13 Dec): its managers and editors change the question, note, score labels and answers (rename, add, remove); removing an answer deletes its votes so those voters can vote again, and reopens the poll if it was the right answer; "Edited" shown (`ct_edit_poll`, `ct_edit_option`, `polls.edited_at`; migration 20261213000006).

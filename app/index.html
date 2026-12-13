@@ -3727,6 +3727,9 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'0.7.2',d:'2026-12-13',t:'Other answers and takes on polls',i:['Polls can have an Other answer: vote Other and say what. Only the poll’s owner and the editors see what you wrote, and they can turn a popular one into a real answer, with everyone who wrote it moved onto it.',
+   'Takes: paid members can add a one-line take to their vote, shown with their name and answer. Anyone signed in can like a take or report it; no replies. The most liked takes show first, and visitors see the top three.'],
+   e:['Database: options.is_other, other_text, takes, take_likes, take_reports; ct_vote takes p_other, ct_others, ct_take_set, ct_takes, ct_take_act, ct_takes_set; ct_edit_option add_other and promote (migration 20261213000007).']},
  {v:'0.7.1',d:'2026-12-13',t:'Edit a poll',i:['Spotted a mistake in a poll? Whoever made it, its organisation’s managers and the editors can now edit it: Edit poll on the poll changes the question, the note and the answers.',
    'Removing an answer also removes the votes for it, so those people can vote again. Edited polls say so.'],
    e:['Database: ct_edit_poll, ct_edit_option, polls.edited_at (migration 20261213000006).']},
