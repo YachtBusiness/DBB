@@ -1,0 +1,285 @@
+-- Crosstabs core (D, 13 Dec 2026): polls where every vote is visible, results can be cut by group, and people can
+-- change their vote with the history kept. Inspired by Bolt (c. 1999–2000). Site-independent: everything about the
+-- host site comes from schema crosstabs_host (see ..._crosstabs_host.sql). The app reaches this only through the
+-- public ct_* functions below; the tables are not exposed.
+--
+-- Rules built in (D, 13 Dec 2026): pick one option; no end date (a poll stays open until a moderator marks the right
+-- answer, which closes it); no comments; votes can be changed and the history is kept and shown; no rewards for being
+-- right, but a leaderboard of correct calls on polls a moderator has resolved; editors feature polls (their own or
+-- anyone's); a poll shows on its author's profile, not on the profiles of people it is about.
+
+create schema if not exists crosstabs;
+revoke all on schema crosstabs from public, anon, authenticated;
+
+create table crosstabs.polls (
+  id uuid primary key default gen_random_uuid(),
+  short text not null unique check (short ~ '^[a-z0-9]{8}$'),
+  author uuid references auth.users(id) on delete set null,
+  question text not null check (char_length(btrim(question)) between 5 and 200),
+  note text not null default '' check (char_length(note) <= 500),
+  has_answer boolean not null default false,          -- a question with a right answer (who will win…)
+  correct smallint,                                   -- set by a moderator; closes the poll
+  resolved_at timestamptz, resolved_by uuid references auth.users(id) on delete set null,
+  featured_at timestamptz,                            -- featured on the Polls page by a moderator
+  hidden boolean not null default false,              -- hidden by a moderator (or the author withdrew it)
+  created_at timestamptz not null default now()
+);
+create index polls_author on crosstabs.polls(author, created_at desc);
+create index polls_recent on crosstabs.polls(created_at desc) where not hidden;
+
+create table crosstabs.options (
+  poll_id uuid not null references crosstabs.polls(id) on delete cascade,
+  idx smallint not null check (idx between 0 and 49),
+  label text not null check (char_length(btrim(label)) between 1 and 80),
+  ref text,                                           -- something on the host site this option is (an entry in the book)
+  primary key (poll_id, idx)
+);
+
+create table crosstabs.votes (
+  poll_id uuid not null references crosstabs.polls(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  idx smallint not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (poll_id, user_id)
+);
+create index votes_user on crosstabs.votes(user_id, updated_at desc);
+
+create table crosstabs.vote_history (
+  poll_id uuid not null references crosstabs.polls(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  idx smallint not null,
+  at timestamptz not null default now()
+);
+create index vote_history_pu on crosstabs.vote_history(poll_id, user_id, at);
+
+revoke all on all tables in schema crosstabs from public, anon, authenticated;
+
+create or replace function crosstabs.new_short() returns text
+language plpgsql set search_path to '' as $$
+declare c text;
+begin
+  loop c := lower(substr(translate(encode(extensions.gen_random_bytes(10), 'base64'), '+/=OoIl01', ''), 1, 8));
+    exit when length(c) = 8 and not exists (select 1 from crosstabs.polls where short = c); end loop;
+  return c;
+end $$;
+
+-- a poll as the caller may see it
+create or replace function crosstabs.poll_json(p crosstabs.polls, me uuid) returns jsonb
+language sql stable security definer set search_path to '' as $$
+  select jsonb_build_object(
+    'short', p.short, 'question', p.question, 'note', p.note, 'has_answer', p.has_answer,
+    'correct', p.correct, 'resolved_at', p.resolved_at, 'featured', p.featured_at is not null, 'hidden', p.hidden,
+    'created_at', p.created_at, 'author', case when p.author is not null then crosstabs_host.person(p.author) end,
+    'options', (select jsonb_agg(jsonb_build_object('idx', o.idx, 'label', o.label, 'ref', o.ref) order by o.idx) from crosstabs.options o where o.poll_id = p.id),
+    'total', case when crosstabs_host.can_see_results(me) then (select count(*) from crosstabs.votes v where v.poll_id = p.id) end,
+    'counts', case when crosstabs_host.can_see_results(me) then
+       (select jsonb_agg(jsonb_build_object('idx', o.idx, 'n', (select count(*) from crosstabs.votes v where v.poll_id = p.id and v.idx = o.idx)) order by o.idx)
+          from crosstabs.options o where o.poll_id = p.id) end,
+    'my_vote', (select v.idx from crosstabs.votes v where v.poll_id = p.id and v.user_id = me),
+    'can', jsonb_build_object('vote', crosstabs_host.can_vote(me) and p.correct is null and not p.hidden,
+                              'results', crosstabs_host.can_see_results(me), 'crosstab', crosstabs_host.can_crosstab(me),
+                              'moderate', crosstabs_host.is_moderator(me), 'own', me is not null and p.author = me))
+$$;
+
+-- ---------- what the app calls ----------
+
+-- a poll
+create or replace function public.ct_poll(p_short text) returns jsonb
+language sql stable security definer set search_path to '' as $$
+  select crosstabs.poll_json(p, (select auth.uid())) from crosstabs.polls p
+   where p.short = lower(btrim(p_short))
+     and (not p.hidden or p.author = (select auth.uid()) or crosstabs_host.is_moderator((select auth.uid())))
+$$;
+grant execute on function public.ct_poll(text) to anon, authenticated;
+
+-- lists: 'featured', 'latest', 'popular', 'answered' (has a right answer, resolved), 'by' (made by a person link), 'mine'
+create or replace function public.ct_list(p_kind text, p_person text default null, p_limit int default 20, p_offset int default 0)
+returns jsonb language sql stable security definer set search_path to '' as $$
+  with me as (select (select auth.uid()) u),
+  who as (select case when p_kind = 'by' then crosstabs_host.person_user(p_person) when p_kind = 'mine' then (select u from me) end w),
+  ps as (
+    select p.*, (select count(*) from crosstabs.votes v where v.poll_id = p.id) nv from crosstabs.polls p
+     where not p.hidden
+       and case p_kind when 'featured' then p.featured_at is not null
+                       when 'answered' then p.correct is not null
+                       when 'by' then p.author = (select w from who)
+                       when 'mine' then p.author = (select w from who)
+                       else true end)
+  select coalesce(jsonb_agg(t.j order by t.rn), '[]') from (
+    select jsonb_build_object('short', ps.short, 'question', ps.question, 'created_at', ps.created_at,
+             'featured', ps.featured_at is not null, 'resolved', ps.correct is not null,
+             'total', case when crosstabs_host.can_see_results((select u from me)) then ps.nv end,
+             'author', case when ps.author is not null then crosstabs_host.person(ps.author) end,
+             'voted', exists (select 1 from crosstabs.votes v where v.poll_id = ps.id and v.user_id = (select u from me))) j,
+           row_number() over (order by case when p_kind = 'popular' then ps.nv end desc nulls last,
+             case p_kind when 'featured' then ps.featured_at when 'answered' then ps.resolved_at else ps.created_at end desc) rn
+      from ps order by rn
+     limit least(greatest(coalesce(p_limit, 20), 1), 100) offset greatest(coalesce(p_offset, 0), 0)) t
+$$;
+grant execute on function public.ct_list(text, text, int, int) to anon, authenticated;
+
+-- create a poll: question, optional note, 2 to max_options options ([{label, ref}]), has a right answer or not
+create or replace function public.ct_create(p_question text, p_note text, p_options jsonb, p_has_answer boolean default false)
+returns text language plpgsql security definer set search_path to '' as $$
+declare me uuid := (select auth.uid()); q text := btrim(coalesce(p_question, '')); n text := btrim(coalesce(p_note, ''));
+        pid uuid; sh text; o jsonb; i int := 0; lbl text; rf text; mx int := crosstabs_host.setting('max_options')::int;
+begin
+  if not crosstabs_host.can_create(me) then raise exception 'ct_not_allowed' using errcode = '42501'; end if;
+  if (select count(*) from crosstabs.polls where author = me and created_at > now() - interval '1 day')
+     >= crosstabs_host.setting('create_per_day')::int then raise exception 'ct_too_many' using errcode = 'P0001'; end if;
+  if char_length(q) < 5 or char_length(q) > 200 then raise exception 'ct_question' using errcode = 'P0001'; end if;
+  if char_length(n) > 500 then raise exception 'ct_note' using errcode = 'P0001'; end if;
+  if not crosstabs_host.text_ok(q) or not crosstabs_host.text_ok(n) then raise exception 'ct_text' using errcode = 'P0001'; end if;
+  if jsonb_typeof(p_options) <> 'array' or jsonb_array_length(p_options) < 2 or jsonb_array_length(p_options) > mx then
+    raise exception 'ct_options' using errcode = 'P0001'; end if;
+  sh := crosstabs.new_short();
+  insert into crosstabs.polls (short, author, question, note, has_answer) values (sh, me, q, n, coalesce(p_has_answer, false)) returning id into pid;
+  for o in select * from jsonb_array_elements(p_options) loop
+    lbl := btrim(coalesce(o->>'label', '')); rf := nullif(btrim(coalesce(o->>'ref', '')), '');
+    if rf is not null then lbl := coalesce(crosstabs_host.ref_label(rf), ''); if lbl = '' then raise exception 'ct_ref' using errcode = 'P0001'; end if; end if;
+    if char_length(lbl) < 1 or char_length(lbl) > 80 then raise exception 'ct_option' using errcode = 'P0001'; end if;
+    if rf is null and not crosstabs_host.text_ok(lbl) then raise exception 'ct_text' using errcode = 'P0001'; end if;
+    if exists (select 1 from crosstabs.options where poll_id = pid and lower(label) = lower(lbl)) then raise exception 'ct_duplicate' using errcode = 'P0001'; end if;
+    insert into crosstabs.options (poll_id, idx, label, ref) values (pid, i, lbl, rf);
+    i := i + 1;
+  end loop;
+  return sh;
+end $$;
+revoke execute on function public.ct_create(text, text, jsonb, boolean) from public, anon;
+grant execute on function public.ct_create(text, text, jsonb, boolean) to authenticated;
+
+-- vote, or change your vote (history kept). Closed once a moderator marks the right answer.
+create or replace function public.ct_vote(p_short text, p_idx int) returns jsonb
+language plpgsql security definer set search_path to '' as $$
+declare me uuid := (select auth.uid()); p crosstabs.polls; cur int;
+begin
+  if not crosstabs_host.can_vote(me) then raise exception 'ct_not_allowed' using errcode = '42501'; end if;
+  select * into p from crosstabs.polls where short = lower(btrim(p_short)) and not hidden;
+  if not found then raise exception 'ct_poll' using errcode = 'P0001'; end if;
+  if p.correct is not null then raise exception 'ct_closed' using errcode = 'P0001'; end if;
+  if not exists (select 1 from crosstabs.options where poll_id = p.id and idx = p_idx) then raise exception 'ct_option' using errcode = 'P0001'; end if;
+  select idx into cur from crosstabs.votes where poll_id = p.id and user_id = me;
+  if cur is distinct from p_idx then
+    insert into crosstabs.votes (poll_id, user_id, idx) values (p.id, me, p_idx)
+    on conflict (poll_id, user_id) do update set idx = excluded.idx, updated_at = now();
+    insert into crosstabs.vote_history (poll_id, user_id, idx) values (p.id, me, p_idx);
+  end if;
+  return crosstabs.poll_json(p, me);
+end $$;
+revoke execute on function public.ct_vote(text, int) from public, anon;
+grant execute on function public.ct_vote(text, int) to authenticated;
+
+-- who voted (newest first), optionally only one option, optionally one public group (never a private one)
+create or replace function public.ct_respondents(p_short text, p_idx int default null, p_dim text default null, p_val text default null,
+                                                 p_limit int default 20, p_offset int default 0)
+returns jsonb language plpgsql stable security definer set search_path to '' as $$
+declare me uuid := (select auth.uid()); pid uuid; r jsonb;
+begin
+  if not crosstabs_host.can_see_results(me) then raise exception 'ct_not_allowed' using errcode = '42501'; end if;
+  select id into pid from crosstabs.polls where short = lower(btrim(p_short)) and not hidden;
+  if pid is null then raise exception 'ct_poll' using errcode = 'P0001'; end if;
+  if p_dim is not null and coalesce((select private from crosstabs_host.dims() d where d.dim = p_dim), true) then
+    raise exception 'ct_private_group' using errcode = 'P0001'; end if;
+  select coalesce(jsonb_agg(x order by x->>'at' desc), '[]') into r from (
+    select jsonb_build_object('person', crosstabs_host.person(v.user_id), 'idx', v.idx, 'at', v.updated_at,
+             'history', (select jsonb_agg(jsonb_build_object('idx', h.idx, 'at', h.at) order by h.at) from crosstabs.vote_history h
+                          where h.poll_id = pid and h.user_id = v.user_id)) x
+      from crosstabs.votes v
+     where v.poll_id = pid and (p_idx is null or v.idx = p_idx)
+       and (p_dim is null or exists (select 1 from crosstabs_host.groups(v.user_id) g where g.dim = p_dim and g.val = p_val))
+     order by v.updated_at desc
+     limit least(greatest(coalesce(p_limit, 20), 1), 200) offset greatest(coalesce(p_offset, 0), 0)) t(x);
+  return r;
+end $$;
+revoke execute on function public.ct_respondents(text, int, text, text, int, int) from public, anon;
+grant execute on function public.ct_respondents(text, int, text, text, int, int) to authenticated;
+
+-- the groups results can be cut by
+create or replace function public.ct_dims() returns jsonb
+language sql stable security definer set search_path to '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('dim', dim, 'label', label, 'private', private) order by sort), '[]') from crosstabs_host.dims()
+$$;
+grant execute on function public.ct_dims() to anon, authenticated;
+
+-- the crosstab: for one kind of group, each group's votes per option. Superfans only. Groups built from private
+-- answers are hidden below min_group people; "Fan of" shows only the biggest groups.
+create or replace function public.ct_crosstab(p_short text, p_dim text) returns jsonb
+language plpgsql stable security definer set search_path to '' as $$
+declare me uuid := (select auth.uid()); pid uuid; priv boolean; mn int := crosstabs_host.setting('min_group')::int;
+        topn int := crosstabs_host.setting('fan_groups')::int; r jsonb;
+begin
+  if not crosstabs_host.can_crosstab(me) then raise exception 'ct_not_allowed' using errcode = '42501'; end if;
+  select id into pid from crosstabs.polls where short = lower(btrim(p_short)) and not hidden;
+  if pid is null then raise exception 'ct_poll' using errcode = 'P0001'; end if;
+  select d.private into priv from crosstabs_host.dims() d where d.dim = p_dim;
+  if priv is null then raise exception 'ct_dim' using errcode = 'P0001'; end if;
+  with g as (select v.idx, gr.val, gr.label from crosstabs.votes v cross join lateral crosstabs_host.groups(v.user_id) gr
+              where v.poll_id = pid and gr.dim = p_dim),
+       t as (select val, min(label) label, count(*) n from g group by val),
+       keep as (select * from t where (not priv or n >= mn) order by n desc, label limit case when p_dim = 'fan' then topn else 200 end)
+  select jsonb_build_object('dim', p_dim, 'private', priv, 'min_group', mn,
+           'hidden_groups', (select count(*) from t) - (select count(*) from keep),
+           'groups', coalesce((select jsonb_agg(jsonb_build_object('val', k.val, 'label', k.label, 'n', k.n,
+                        'counts', (select jsonb_agg(jsonb_build_object('idx', o.idx, 'n', (select count(*) from g where g.val = k.val and g.idx = o.idx)) order by o.idx)
+                                     from crosstabs.options o where o.poll_id = pid)) order by k.n desc, k.label) from keep k), '[]'))
+    into r;
+  return r;
+end $$;
+revoke execute on function public.ct_crosstab(text, text) from public, anon;
+grant execute on function public.ct_crosstab(text, text) to authenticated;
+
+-- moderators: feature / unfeature, hide / unhide, mark the right answer (closes the poll; null reopens it)
+create or replace function public.ct_moderate(p_short text, p_action text, p_idx int default null) returns jsonb
+language plpgsql security definer set search_path to '' as $$
+declare me uuid := (select auth.uid()); p crosstabs.polls;
+begin
+  select * into p from crosstabs.polls where short = lower(btrim(p_short));
+  if not found then raise exception 'ct_poll' using errcode = 'P0001'; end if;
+  if p_action = 'withdraw' and p.author = me then
+    update crosstabs.polls set hidden = true where id = p.id;
+  elsif not crosstabs_host.is_moderator(me) then raise exception 'ct_not_allowed' using errcode = '42501';
+  elsif p_action = 'feature' then update crosstabs.polls set featured_at = now() where id = p.id;
+  elsif p_action = 'unfeature' then update crosstabs.polls set featured_at = null where id = p.id;
+  elsif p_action = 'hide' then update crosstabs.polls set hidden = true, featured_at = null where id = p.id;
+  elsif p_action = 'unhide' then update crosstabs.polls set hidden = false where id = p.id;
+  elsif p_action = 'resolve' then
+    if not p.has_answer then raise exception 'ct_no_answer' using errcode = 'P0001'; end if;
+    if p_idx is not null and not exists (select 1 from crosstabs.options where poll_id = p.id and idx = p_idx) then raise exception 'ct_option' using errcode = 'P0001'; end if;
+    update crosstabs.polls set correct = p_idx, resolved_at = case when p_idx is null then null else now() end,
+                               resolved_by = case when p_idx is null then null else me end where id = p.id;
+  else raise exception 'ct_action' using errcode = 'P0001'; end if;
+  select * into p from crosstabs.polls where id = p.id;
+  return crosstabs.poll_json(p, me);
+end $$;
+revoke execute on function public.ct_moderate(text, text, int) from public, anon;
+grant execute on function public.ct_moderate(text, text, int) to authenticated;
+
+-- leaderboard: people with the most correct final votes on polls a moderator has resolved (bragging rights only)
+create or replace function public.ct_leaderboard(p_limit int default 20) returns jsonb
+language sql stable security definer set search_path to '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('person', crosstabs_host.person(t.user_id), 'right', t.right_n, 'of', t.of_n) order by t.right_n desc, t.of_n), '[]')
+    from (select v.user_id, count(*) filter (where v.idx = p.correct) right_n, count(*) of_n
+            from crosstabs.votes v join crosstabs.polls p on p.id = v.poll_id and p.correct is not null and not p.hidden
+           where crosstabs_host.can_see_results((select auth.uid()))
+           group by v.user_id having count(*) filter (where v.idx = p.correct) > 0
+           order by 2 desc, 3 limit least(greatest(coalesce(p_limit, 20), 1), 100)) t
+$$;
+revoke execute on function public.ct_leaderboard(int) from public, anon;
+grant execute on function public.ct_leaderboard(int) to authenticated;
+
+-- a person's polls (anyone) and votes (signed in), for their profile; p_person is the host's person link
+create or replace function public.ct_person(p_person text) returns jsonb
+language sql stable security definer set search_path to '' as $$
+  with u as (select crosstabs_host.person_user(p_person) uid)
+  select jsonb_build_object(
+    'made', coalesce((select jsonb_agg(jsonb_build_object('short', p.short, 'question', p.question, 'created_at', p.created_at) order by p.created_at desc)
+                        from crosstabs.polls p where p.author = (select uid from u) and not p.hidden), '[]'),
+    'votes', case when crosstabs_host.can_see_results((select auth.uid())) then
+               coalesce((select jsonb_agg(jsonb_build_object('short', p.short, 'question', p.question, 'answer', o.label, 'at', v.updated_at,
+                                   'right', case when p.correct is null then null else v.idx = p.correct end) order by v.updated_at desc)
+                           from crosstabs.votes v join crosstabs.polls p on p.id = v.poll_id and not p.hidden
+                           join crosstabs.options o on o.poll_id = p.id and o.idx = v.idx
+                          where v.user_id = (select uid from u)), '[]') end)
+$$;
+grant execute on function public.ct_person(text) to anon, authenticated;
