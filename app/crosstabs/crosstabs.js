@@ -47,7 +47,7 @@
       if (!S.pages && H.signedIn()) { S.pages = 'loading'; H.rpc('ct_my_pages', {}).then(r => { S.pages = r || []; H.render(); }).catch(() => { S.pages = []; }); } return true; }
     if (/^poll=[a-z0-9]{8}$/.test(hash)) { const c = hash.slice(5); S.view = 'poll'; S.msg = ''; S.pending = null;
       if (S.short !== c) { S.short = c; S.poll = null; S.cut = null; S.dim = ''; S.resp = null; S.respOpt = null; S.respGroup = null; S.respAll = false; }
-      loadPoll(); return true; }
+      S.editing = false; S.rmIdx = null; loadPoll(); return true; }
     return false;
   }
   const hash = () => S.view === 'poll' && S.short ? '#poll=' + S.short : S.view === 'new' ? '#polls-new' : S.view === 'archive' ? '#polls-archive' : '#polls';
@@ -243,6 +243,25 @@
     else { f.ans = !!(document.getElementById('ct-ans') || {}).checked; f.opts = f.opts.map((_, i) => v('ct-o' + i)); }
   }
 
+  /* editing a poll (D, 13 Dec 2026): its managers and editors fix the question, note, score labels and answers */
+  function editView(el) {
+    const p = S.poll, sc = p.kind === 'scale', cnt = new Map((p.counts || []).map(x => [x.idx, x.n])), refs = H.refOptions(), n = p.options.length;
+    el.innerHTML = `<div class="ct ct-edit"><h2>Edit poll</h2>
+      <p class="ct-note">Fix a mistake. Everyone who voted sees the poll as it is now, marked Edited.</p>
+      ${S.msg ? `<div class="msg">${e(S.msg)}</div>` : ''}
+      <div class="ct-form"><label>Question<input id="ce-q" maxlength="200" value="${e(p.question)}"></label>
+        <label>Note (optional)<textarea id="ce-note" maxlength="500" rows="3">${e(p.note || '')}</textarea></label>
+        ${sc ? `<label>1 means<input id="ce-low" maxlength="40" value="${e(p.low_label || '')}"></label><label>${n} means<input id="ce-high" maxlength="40" value="${e(p.high_label || '')}"></label>` : ''}
+        <div class="acts"><button type="button" class="btn go" data-ce-save="1">Save changes</button></div></div>
+      ${sc ? `<p class="ct-note">A score poll keeps its 1 to ${n} range.</p>` : `<section class="ct-sec"><h3>Answers</h3>
+        <ul class="ct-elist">${p.options.map(o => { const v = cnt.get(o.idx) || 0;
+          return `<li><input data-ce-label="${o.idx}" maxlength="80" value="${e(o.label)}" list="ce-refs" aria-label="Answer"><button type="button" class="btn" data-ce-rename="${o.idx}">Save</button>
+            ${S.rmIdx === o.idx ? `<span class="ct-confirm">${v ? `Remove it and its ${v} vote${v === 1 ? '' : 's'}? Those voters can vote again.` : 'Remove this answer?'} <button type="button" class="btn go" data-ce-remove="${o.idx}">Yes, remove</button><button type="button" class="btn" data-ce-rmcancel="1">Keep it</button></span>`
+              : n > 2 ? `<button type="button" class="btn" data-ce-rmask="${o.idx}">Remove${v ? ` (${v} vote${v === 1 ? '' : 's'})` : ''}</button>` : ''}</li>`; }).join('')}</ul>
+        ${n < maxOpt() ? `<div class="ct-assignrow"><label>Add an answer<input id="ce-add" maxlength="80" list="ce-refs" placeholder="Type, or pick a sailor, team or event"></label><button type="button" class="btn" data-ce-add="1">Add</button></div>` : `<p class="ct-note">That’s the most answers a poll can have (${maxOpt()}).</p>`}
+        <datalist id="ce-refs">${refs.map(r => `<option value="${e(r.label)}">`).join('')}</datalist></section>`}
+      <div class="acts"><button type="button" class="btn" data-ce-done="1">Done</button></div></div>`;
+  }
   function pollPage(el) {
     if (S.pollState === 'loading' && !S.poll) { el.innerHTML = '<div class="ct"><p class="ct-note">Loading…</p></div>'; return; }
     if (!S.poll) { el.innerHTML = `<div class="ct"><h2>Poll not found</h2><p class="ct-note">${S.pollState === 'failed' ? 'It couldn’t be loaded just now.' : 'This poll doesn’t exist or has been taken down.'}</p><div class="acts"><button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`; return; }
@@ -271,7 +290,7 @@
           <div class="ct-assignrow"><label>Show on another page <input id="ct-page" list="ct-pages" placeholder="Organisation, team, club, event…"></label><datalist id="ct-pages">${H.pageOptions().map(r => `<option value="${e(r.label)}">`).join('')}</datalist><button type="button" class="btn" data-ct-assign="1">Add</button></div></div>` : ''}</div>` : '';
     el.innerHTML = `<div class="ct ct-poll"><p class="ct-crumb"><button type="button" class="linky" data-ct-home="1">Polls</button>${p.featured ? ' · <span class="ct-tag">Featured</span>' : ''}${p.hidden ? ' · <span class="ct-tag ct-warn">Taken down</span>' : ''}</p>
       <h2>${e(p.question)}</h2>
-      <div class="ct-meta">${p.author ? `<span>by ${H.personLink(p.author)}</span>` : ''}<span>${e(H.fmtDate(p.created_at))}</span>${tot ? `<span>${total} vote${total === 1 ? '' : 's'}</span>` : ''}${closed ? `<span>Closed ${e(H.fmtDate(p.resolved_at))}</span>` : ''}</div>
+      <div class="ct-meta">${p.author ? `<span>by ${H.personLink(p.author)}</span>` : ''}<span>${e(H.fmtDate(p.created_at))}</span>${p.edited_at ? `<span title="Edited ${e(H.fmtDate(p.edited_at))}">Edited</span>` : ''}${tot ? `<span>${total} vote${total === 1 ? '' : 's'}</span>` : ''}${closed ? `<span>Closed ${e(H.fmtDate(p.resolved_at))}</span>` : ''}</div>
       ${closed ? `<div class="ct-closedbar"><strong>Closed ${e(H.fmtDate(p.resolved_at))}.</strong> The answer: <strong>${e((p.options.find(o => o.idx === p.correct) || {}).label)}</strong>${p.called != null && total ? ` · ${p.called} of ${total} called it (${pct(p.called, total)}%)` : ''}${p.my_vote != null ? (p.my_vote === p.correct ? ' · <span class="ct-tag ct-done">You called it</span>' : ' · <span class="ct-tag">You missed this one</span>') : ''} · <button type="button" class="linky" data-ct-archive="1">More closed polls</button></div>` : ''}
       ${p.note ? `<p class="ct-notep">${e(p.note)}</p>` : ''}
       ${S.msg ? `<div class="msg">${e(S.msg)}</div>` : ''}
@@ -285,7 +304,7 @@
       ${c.results ? respBlock(p) : ''}
       ${c.results ? cutBlock(p) : ''}
       ${mod}
-      <div class="acts"><button type="button" class="btn" data-ct-copy="1">Copy link</button>${H.signedIn() ? '<button type="button" class="btn" data-ct-dup="1" title="A new poll with the same answers, to edit before you post it">Duplicate</button>' : ''}${c.own && !p.hidden ? `<button type="button" class="btn" data-ct-withdraw="1">${p.as_ref ? 'Withdraw this poll' : 'Withdraw my poll'}</button>` : ''}${H.signedIn() ? '<button type="button" class="btn" data-ct-report="1">Report this poll</button>' : ''}<button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`;
+      <div class="acts"><button type="button" class="btn" data-ct-copy="1">Copy link</button>${H.signedIn() ? '<button type="button" class="btn" data-ct-dup="1" title="A new poll with the same answers, to edit before you post it">Duplicate</button>' : ''}${c.edit ? '<button type="button" class="btn" data-ct-editon="1">Edit poll</button>' : ''}${c.own && !p.hidden ? `<button type="button" class="btn" data-ct-withdraw="1">${p.as_ref ? 'Withdraw this poll' : 'Withdraw my poll'}</button>` : ''}${H.signedIn() ? '<button type="button" class="btn" data-ct-report="1">Report this poll</button>' : ''}<button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`;
   }
 
   /* D, 13 Dec 2026: make it clear you can change your vote, and that every change is recorded */
@@ -353,7 +372,7 @@
       ${[...byMonth].map(([m, ps]) => `<section class="ct-sec"><h3>${e(m)}</h3><ul class="ct-list">${ps.map(pollCard).join('')}</ul></section>`).join('')}
       ${S.archBusy ? '<p class="ct-note">Loading…</p>' : S.archMore ? '<div class="acts"><button type="button" class="btn" data-ct-archmore="1">Show more</button></div>' : ''}</div>`;
   }
-  function render(el) { if (!H) return; if (S.view === 'archive') archive(el); else if (S.view === 'new') newForm(el); else if (S.view === 'poll') pollPage(el); else home(el); bind(el); }
+  function render(el) { if (!H) return; if (S.view === 'archive') archive(el); else if (S.view === 'new') newForm(el); else if (S.view === 'poll') (S.editing && S.poll && S.poll.can.edit ? editView(el) : pollPage(el)); else home(el); bind(el); }
 
   /* ---------- events (bound once per container) ---------- */
   const bound = new WeakSet();
@@ -408,6 +427,22 @@
         S.form = { kind: sc ? 'scale' : 'choice', q: p.question, note: p.note || '', ans: !!p.has_answer, opts: sc ? ['', ''] : p.options.map(o => o.label),
                    max: sc ? p.options.length : 10, low: p.low_label || '', high: p.high_label || '', as: '' };
         S.msg = ''; H.go('polls-new'); setTimeout(() => { const q = document.getElementById('ct-q'); if (q) { q.focus(); q.select(); } }, 50); return; }
+      if (t.closest('[data-ct-editon]')) { ev.preventDefault(); S.editing = true; S.rmIdx = null; S.msg = ''; H.render(); window.scrollTo(0, 0); return; }
+      if (t.closest('[data-ce-done]')) { ev.preventDefault(); S.editing = false; S.rmIdx = null; S.msg = ''; S.person.clear(); H.render(); return; }
+      if (b = t.closest('[data-ce-rmask]')) { ev.preventDefault(); S.rmIdx = +b.dataset.ceRmask; H.render(); return; }
+      if (t.closest('[data-ce-rmcancel]')) { ev.preventDefault(); S.rmIdx = null; H.render(); return; }
+      if ((b = t.closest('[data-ce-save]')) || (b = t.closest('[data-ce-rename]')) || (b = t.closest('[data-ce-remove]')) || (b = t.closest('[data-ce-add]'))) { ev.preventDefault();
+        const v = id => { const x = document.getElementById(id); return x ? x.value.trim() : ''; };
+        const refOf = l => { const r = H.refOptions().find(o => o.label.toLowerCase() === l.toLowerCase()); return r ? r.ref : null; };
+        try {
+          if (b.dataset.ceSave) S.poll = await H.rpc('ct_edit_poll', { p_short: S.short, p_question: v('ce-q'), p_note: v('ce-note'), p_low: v('ce-low'), p_high: v('ce-high') }), S.msg = 'Saved.';
+          else if (b.dataset.ceRename != null) { const i = +b.dataset.ceRename, l = (el.querySelector(`[data-ce-label="${i}"]`).value || '').trim();
+            S.poll = await H.rpc('ct_edit_option', { p_short: S.short, p_action: 'rename', p_idx: i, p_label: l, p_ref: refOf(l) }); S.msg = 'Answer saved.'; }
+          else if (b.dataset.ceRemove != null) { S.poll = await H.rpc('ct_edit_option', { p_short: S.short, p_action: 'remove', p_idx: +b.dataset.ceRemove }); S.rmIdx = null; S.msg = 'Answer removed.'; }
+          else { const l = v('ce-add'); if (!l) { S.msg = 'Type the answer to add.'; H.render(); return; }
+            S.poll = await H.rpc('ct_edit_option', { p_short: S.short, p_action: 'add', p_label: l, p_ref: refOf(l) }); S.msg = 'Answer added.'; }
+        } catch (x) { S.msg = errText(x.message); }
+        H.render(); return; }
       if (t.closest('[data-ct-copy]')) { ev.preventDefault(); try { await navigator.clipboard.writeText(H.shareUrl(S.short)); S.msg = 'Link copied.'; } catch (x) { S.msg = H.shareUrl(S.short); } H.render(); return; }
       if (t.closest('[data-ct-report]')) { ev.preventDefault(); H.report(S.short); return; }
     });
