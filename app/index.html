@@ -854,7 +854,7 @@ async function sendLink(){const email=val('fs-email');if(!email)return;
   const r=await fetch(`${SB_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(location.origin+location.pathname)}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,create_user:false})}).catch(()=>null);
   if(r&&r.ok){panel.innerHTML=`<div><h2>Check your email</h2><p class="note">If ${esc(email)} has an account, a sign-in link is on its way. It works once and expires after an hour.</p><div class="acts"><button type="button" class="btn" data-cancel="1">Back</button></div></div>`;return}
   let t='';try{const j=await r.json();t=j.msg||j.error_description||j.message||''}catch(e){}msg=r&&r.status===429?'Too many sign-in emails. Wait a few minutes and try again.':/signups? not allowed|not found|not authori[sz]ed/i.test(t)?'There’s no account for '+email+'. To join, apply below; you’ll confirm your email as part of it.':'The link could not be sent. Please try again in a moment.'+(t?' ('+t+')':'');render()}
-async function signOut(){if(!(await notesBeforeSignOut()))return;const t=auth&&auth.access_token;saveAuth(null);canEdit=false;who='';uid='';ME=null;READER=null;MYATT=null;ATT_WHO=new Map();ATT_OF=new Map();MYFANS=null;FANS_OF=new Map();FAN_OF=new Map();PQ=null;MYANS=null;PQ_EDIT=false;PQ_MSG='';PQ_OF=new Map();MYPOINTS=null;ATT_FORM=null;OFFERS=null;OFFER_FORM=null;MSGS=null;MSG_NEW=null;THREAD=null;MSG_UNREAD=0;MSG_UNREAD_AT=0;OFFER_COUNTS=null;msg='Signed out.';
+async function signOut(){if(!(await notesBeforeSignOut()))return;const t=auth&&auth.access_token;saveAuth(null);canEdit=false;who='';uid='';ME=null;READER=null;MYATT=null;ATT_WHO=new Map();ATT_OF=new Map();MYFANS=null;FANS_OF=new Map();FAN_OF=new Map();if(window.Crosstabs){Crosstabs.dashReset();Crosstabs.forget()}PQ=null;MYANS=null;PQ_EDIT=false;PQ_MSG='';PQ_OF=new Map();MYPOINTS=null;ATT_FORM=null;OFFERS=null;OFFER_FORM=null;MSGS=null;MSG_NEW=null;THREAD=null;MSG_UNREAD=0;MSG_UNREAD_AT=0;OFFER_COUNTS=null;msg='Signed out.';
   if(t)fetch(`${SB_URL}/auth/v1/logout`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}}).catch(()=>{});
   await checkAuth();mode='view';editing=null;paint();render()}
 const umenu=()=>document.getElementById('umenu');
@@ -2534,7 +2534,8 @@ if(window.Crosstabs)Crosstabs.init({
   shareUrl:ctPollUrl,
   report:s=>{rkind='feedback';rlink='';mode='report';msg='';render();showPanel();const t=document.getElementById('fr-msg');if(t&&!t.value){t.value='About the poll '+ctPollUrl(s)+' : ';t.focus()}},
   go:h=>{location.hash=h},
-  render:()=>{if(mode==='polls'||mode==='person'||(mode==='view'&&sel))render()}});
+  render:()=>{if(mode==='polls'||mode==='person'||mode==='mine'||(mode==='view'&&sel))render()}});
+document.addEventListener('click',e=>{if(!e.target.closest('[data-ctnew]'))return;e.preventDefault();location.hash='polls-new'});
 document.addEventListener('click',e=>{if(!e.target.closest('[data-polls]'))return;e.preventDefault();const m=$('#menu');if(m){m.hidden=true;$('#menuBtn').setAttribute('aria-expanded','false')}location.hash='polls'});
 /* ---------- Reader profile page (D, 12 Dec 2026) ----------
    Readers get a profile link, <app>#p=<code>: photo, name, bio, public About you answers and what they're a fan of.
@@ -3564,6 +3565,8 @@ function listMine(){if(!auth||!hasHome()){mode=auth?'account':'signin';return re
       ${recent.length?`<ul class="rel">${(MINE_OPEN.has('notes')?recent:recent.slice(0,3)).map(n=>noteItem(n,true)).join('')}</ul>`:'<p class="note">No notes yet. Use + Note at the bottom right, on any page: a note made on an entry shows there, for you only.</p>'}
       ${recent.length>3?`<div class="acts"><button type="button" class="btn" data-mineopen="notes">${MINE_OPEN.has('notes')?'Show fewer':'Show all '+recent.length}</button></div>`:''}</section>`)}
   /* 0.6.6 (D, 11 Dec 2026): the member's card, a QR code for events */
+  /* D, 13 Dec 2026: polls on the Dashboard */
+  if(window.Crosstabs)tiles.push(`<section class="dt" id="mine-polls" data-nav="Polls"><h3>Polls</h3>${Crosstabs.dashBlock(isReaderOnly()?(READER&&READER.page_code?'p:'+READER.page_code:''):(ME&&ME.entity_id?'e:'+ME.entity_id:''))}<div class="acts"><button type="button" class="btn go" data-polls="1">All polls</button><button type="button" class="btn" data-ctnew="1">Create a poll</button></div></section>`);
   tiles.push(fanTile());
   if(!RD)tiles.push(cardTile());
   /* D, 2 Dec 2026: points kept small for now: balance and one line, history on request */

@@ -202,7 +202,7 @@
       if (t.closest('[data-ct-addopt]')) { ev.preventDefault(); readForm(); S.form.opts.push(''); H.render(); return; }
       if (b = t.closest('[data-ct-rmopt]')) { ev.preventDefault(); readForm(); S.form.opts.splice(+b.dataset.ctRmopt, 1); H.render(); return; }
       if (b = t.closest('[data-ct-vote]')) { ev.preventDefault(); if (S.busy) return; S.busy = true; S.msg = '';
-        try { S.poll = await H.rpc('ct_vote', { p_short: S.short, p_idx: +b.dataset.ctVote }); S.cut = null; S.dim = ''; loadResp(); } catch (x) { S.msg = errText(x.message); }
+        try { S.poll = await H.rpc('ct_vote', { p_short: S.short, p_idx: +b.dataset.ctVote }); DASH = null; S.person.clear(); S.cut = null; S.dim = ''; loadResp(); } catch (x) { S.msg = errText(x.message); }
         S.busy = false; H.render(); return; }
       if (b = t.closest('[data-ct-ropt]')) { ev.preventDefault(); S.respOpt = b.dataset.ctRopt === '' ? null : +b.dataset.ctRopt; S.respAll = false; loadResp(); return; }
       if (b = t.closest('[data-ct-rgroup]')) { ev.preventDefault(); const v = b.dataset.ctRgroup;
@@ -229,7 +229,7 @@
       if (opts.length < 2) { S.msg = 'A poll needs at least 2 options.'; return H.render(); }
       S.busy = true; S.msg = ''; H.render();
       try { const sh = await H.rpc('ct_create', { p_question: S.form.q.trim(), p_note: S.form.note.trim(), p_options: opts, p_has_answer: S.form.ans });
-        S.busy = false; S.form = null; S.lists = {}; H.go('poll=' + sh); }
+        S.busy = false; S.form = null; S.lists = {}; DASH = null; S.person.clear(); H.go('poll=' + sh); }
       catch (x) { S.busy = false; S.msg = errText(x.message); H.render(); }
     }, true);
   }
@@ -245,10 +245,28 @@
     return `<section class="ct-person">${made.length ? `<h3>Polls made <span class="cnt">${made.length}</span></h3><ul class="ct-plist">${made.map(m => `<li><button type="button" class="linky" data-ct-go="${e(m.short)}">${e(m.question)}</button></li>`).join('')}</ul>` : ''}
       ${votes.length ? `<h3>How they voted <span class="cnt">${votes.length}</span></h3><ul class="ct-plist">${votes.slice(0, 10).map(v => `<li><button type="button" class="linky" data-ct-go="${e(v.short)}">${e(v.question)}</button> <span class="ct-arrow">→</span> ${e(v.answer)}${v.right === true ? ' <span class="ct-tag ct-done">Called it</span>' : v.right === false ? ' <span class="ct-tag">Missed</span>' : ''}</li>`).join('')}</ul>` : ''}</section>`;
   }
+  /* on the host's dashboard: featured polls (marked when you haven't voted), your polls and your latest votes */
+  let DASH = null;
+  function dashBlock(link) {
+    if (!H) return '';
+    if (DASH === null) { DASH = 'loading';
+      Promise.all([H.rpc('ct_list', { p_kind: 'featured', p_limit: 3 }), H.rpc('ct_list', { p_kind: 'mine', p_limit: 5 }), link ? H.rpc('ct_person', { p_person: link }) : Promise.resolve(null)])
+        .then(([f, m, pr]) => { DASH = { featured: f || [], mine: m || [], votes: (pr && pr.votes) || [] }; H.render(); })
+        .catch(() => { DASH = 'failed'; H.render(); }); }
+    const d = DASH; let body;
+    if (d === 'loading') body = '<p class="ct-note">Loading…</p>';
+    else if (d === 'failed') body = '<p class="ct-note">Couldn’t be loaded just now.</p>';
+    else body = `${d.featured.length ? `<h4 class="ct-sub">Featured</h4><ul class="ct-plist">${d.featured.map(x => `<li><button type="button" class="linky" data-ct-go="${e(x.short)}">${e(x.question)}</button>${x.voted ? ' <span class="ct-tag">Voted</span>' : ' <span class="ct-tag ct-done">Vote</span>'}</li>`).join('')}</ul>` : ''}
+      ${d.mine.length ? `<h4 class="ct-sub">Your polls</h4><ul class="ct-plist">${d.mine.map(x => `<li><button type="button" class="linky" data-ct-go="${e(x.short)}">${e(x.question)}</button>${x.total != null ? ` <span class="ct-n">${x.total} vote${x.total === 1 ? '' : 's'}</span>` : ''}</li>`).join('')}</ul>` : ''}
+      ${d.votes.length ? `<h4 class="ct-sub">Your latest votes</h4><ul class="ct-plist">${d.votes.slice(0, 3).map(v => `<li><button type="button" class="linky" data-ct-go="${e(v.short)}">${e(v.question)}</button> <span class="ct-arrow">→</span> ${e(v.answer)}${v.right === true ? ' <span class="ct-tag ct-done">Called it</span>' : v.right === false ? ' <span class="ct-tag">Missed</span>' : ''}</li>`).join('')}</ul>` : ''}
+      ${!d.featured.length && !d.mine.length && !d.votes.length ? '<p class="ct-note">Ask the yacht racing world anything, or vote in other people’s polls. Every vote is public.</p>' : ''}`;
+    return body;
+  }
+  function dashReset() { DASH = null; }
   function forget(link) { if (link) S.person.delete(link); else S.person.clear(); }
 
   /* links to polls from anywhere on the host page (profiles) */
   document.addEventListener('click', ev => { const b = ev.target.closest('[data-ct-go]'); if (!b || !H) return; ev.preventDefault(); H.go('poll=' + b.dataset.ctGo); });
 
-  window.Crosstabs = { init, route, hash, render, personBlock, forget, active: v => S.view === v };
+  window.Crosstabs = { init, route, hash, render, personBlock, forget, dashBlock, dashReset, active: v => S.view === v };
 })();
