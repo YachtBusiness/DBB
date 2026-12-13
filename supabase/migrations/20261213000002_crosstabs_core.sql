@@ -84,6 +84,7 @@ language sql stable security definer set search_path to '' as $$
        (select jsonb_agg(jsonb_build_object('idx', o.idx, 'n', (select count(*) from crosstabs.votes v where v.poll_id = p.id and v.idx = o.idx)) order by o.idx)
           from crosstabs.options o where o.poll_id = p.id) end,
     'my_vote', (select v.idx from crosstabs.votes v where v.poll_id = p.id and v.user_id = me),
+    'my_history', (select jsonb_agg(jsonb_build_object('idx', h.idx, 'at', h.at) order by h.at) from crosstabs.vote_history h where h.poll_id = p.id and h.user_id = me),
     'called', case when p.correct is not null and crosstabs_host.can_see_results(me) then (select count(*) from crosstabs.votes v where v.poll_id = p.id and v.idx = p.correct) end,
     'can', jsonb_build_object('vote', crosstabs_host.can_vote(me) and p.correct is null and not p.hidden,
                               'results', crosstabs_host.can_see_results(me), 'crosstab', crosstabs_host.can_crosstab(me),

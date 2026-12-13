@@ -37,7 +37,7 @@
     if (hash === 'polls') { S.view = 'home'; S.msg = ''; loadHome(); return true; }
     if (hash === 'polls-archive') { S.view = 'archive'; S.msg = ''; if (!S.archBusy) { S.arch = []; S.archMore = true; loadArchive(); } return true; }
     if (hash === 'polls-new') { S.view = 'new'; S.msg = ''; if (!S.form) S.form = { kind: 'choice', q: '', note: '', ans: false, opts: ['', ''], max: 10, low: '', high: '' }; return true; }
-    if (/^poll=[a-z0-9]{8}$/.test(hash)) { const c = hash.slice(5); S.view = 'poll'; S.msg = '';
+    if (/^poll=[a-z0-9]{8}$/.test(hash)) { const c = hash.slice(5); S.view = 'poll'; S.msg = ''; S.pending = null;
       if (S.short !== c) { S.short = c; S.poll = null; S.cut = null; S.dim = ''; S.resp = null; S.respOpt = null; S.respGroup = null; S.respAll = false; }
       loadPoll(); return true; }
     return false;
@@ -194,8 +194,9 @@
       ${closed ? `<div class="ct-closedbar"><strong>Closed ${e(H.fmtDate(p.resolved_at))}.</strong> The answer: <strong>${e((p.options.find(o => o.idx === p.correct) || {}).label)}</strong>${p.called != null && total ? ` · ${p.called} of ${total} called it (${pct(p.called, total)}%)` : ''}${p.my_vote != null ? (p.my_vote === p.correct ? ' · <span class="ct-tag ct-done">You called it</span>' : ' · <span class="ct-tag">You missed this one</span>') : ''} · <button type="button" class="linky" data-ct-archive="1">More closed polls</button></div>` : ''}
       ${p.note ? `<p class="ct-notep">${e(p.note)}</p>` : ''}
       ${S.msg ? `<div class="msg">${e(S.msg)}</div>` : ''}
+      ${c.vote && (S.pending == null || p.my_vote == null) ? voteNote(p) : ''}
       <ul class="ct-opts-list">${opts}</ul>
-      ${c.vote && p.my_vote == null ? `<p class="ct-note">${p.kind === 'scale' ? 'Tap a score' : 'Tap an option'} to vote. You can change your mind later; your history shows.</p>` : ''}
+      ${c.vote && S.pending != null && p.my_vote != null ? voteNote(p) : ''}
       ${!c.results ? `<div class="ct-cta">${H.joinHtml('results')}</div>` : ''}
       ${c.results ? respBlock(p) : ''}
       ${c.results ? cutBlock(p) : ''}
@@ -203,6 +204,15 @@
       <div class="acts"><button type="button" class="btn" data-ct-copy="1">Copy link</button>${c.own && !p.hidden ? '<button type="button" class="btn" data-ct-withdraw="1">Withdraw my poll</button>' : ''}${H.signedIn() ? '<button type="button" class="btn" data-ct-report="1">Report this poll</button>' : ''}<button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`;
   }
 
+  /* D, 13 Dec 2026: make it clear you can change your vote, and that every change is recorded */
+  const optLabel = (p, idx) => { const o = p.options.find(x => x.idx === idx); return o ? (p.kind === 'scale' ? o.label + '/' + p.options.length : o.label) : ''; };
+  function voteNote(p) {
+    if (S.pending != null && p.my_vote != null && S.pending !== p.my_vote) return `<div class="ct-confirm" role="alert"><p>Change your vote from <strong>${e(optLabel(p, p.my_vote))}</strong> to <strong>${e(optLabel(p, S.pending))}</strong>? Your earlier vote stays on the record and is shown with your name.</p>
+      <div class="acts"><button type="button" class="btn go" data-ct-confirm="1">Change my vote</button><button type="button" class="btn" data-ct-keep="1">Keep ${e(optLabel(p, p.my_vote))}</button></div></div>`;
+    if (p.my_vote == null) return `<p class="ct-rule">${p.kind === 'scale' ? 'Tap a score' : 'Tap an option'} to vote. You can change your vote while the poll is open, but <strong>every change is recorded</strong> and shown with your name.</p>`;
+    const h = p.my_history || [];
+    return `<p class="ct-rule">Your vote: <strong>${e(optLabel(p, p.my_vote))}</strong>${h.length ? ` (${e(H.fmtDate(h[h.length - 1].at))})` : ''}.${h.length > 1 ? ` Your record: ${h.map(x => `${e(optLabel(p, x.idx))} (${e(H.fmtDate(x.at))})`).join(' → ')}.` : ''} Changed your mind? Tap another ${p.kind === 'scale' ? 'score' : 'option'}; your earlier votes stay on the record.</p>`;
+  }
   function respBlock(p) {
     const r = S.resp, byIdx = new Map(p.options.map(o => [o.idx, p.kind === 'scale' ? o.label + '/' + p.options.length : o.label]));
     const filt = `<div class="ct-chips"><button type="button" class="ct-chip${S.respOpt == null ? ' on' : ''}" data-ct-ropt="">Everyone</button>${p.options.map(o => `<button type="button" class="ct-chip${S.respOpt === o.idx ? ' on' : ''}" data-ct-ropt="${o.idx}">${e(byIdx.get(o.idx))}</button>`).join('')}</div>
@@ -264,8 +274,12 @@
       if (b = t.closest('[data-ct-kind]')) { readForm(); S.form.kind = b.dataset.ctKind; H.render(); return; }
       if (t.closest('[data-ct-addopt]')) { ev.preventDefault(); readForm(); S.form.opts.push(''); H.render(); return; }
       if (b = t.closest('[data-ct-rmopt]')) { ev.preventDefault(); readForm(); S.form.opts.splice(+b.dataset.ctRmopt, 1); H.render(); return; }
-      if (b = t.closest('[data-ct-vote]')) { ev.preventDefault(); if (S.busy) return; S.busy = true; S.msg = '';
-        try { S.poll = await H.rpc('ct_vote', { p_short: S.short, p_idx: +b.dataset.ctVote }); DASH = null; S.person.clear(); S.cut = null; S.dim = ''; loadResp(); } catch (x) { S.msg = errText(x.message); }
+      if (t.closest('[data-ct-keep]')) { ev.preventDefault(); S.pending = null; H.render(); return; }
+      if ((b = t.closest('[data-ct-vote]')) && S.poll && S.poll.my_vote != null && +b.dataset.ctVote !== S.poll.my_vote && S.pending !== +b.dataset.ctVote) { ev.preventDefault(); S.pending = +b.dataset.ctVote; H.render(); return; }
+      if ((b = t.closest('[data-ct-vote]')) && S.poll && +b.dataset.ctVote === S.poll.my_vote) { ev.preventDefault(); S.pending = null; H.render(); return; }
+      if ((b = t.closest('[data-ct-vote]')) || t.closest('[data-ct-confirm]')) { ev.preventDefault(); if (S.busy) return; S.busy = true; S.msg = '';
+        const idx = b ? +b.dataset.ctVote : S.pending; const changed = S.poll && S.poll.my_vote != null; S.pending = null;
+        try { S.poll = await H.rpc('ct_vote', { p_short: S.short, p_idx: idx }); if (changed) S.msg = 'Vote changed. Your earlier vote stays on the record.'; DASH = null; S.person.clear(); S.cut = null; S.dim = ''; loadResp(); } catch (x) { S.msg = errText(x.message); }
         S.busy = false; H.render(); return; }
       if (b = t.closest('[data-ct-ropt]')) { ev.preventDefault(); S.respOpt = b.dataset.ctRopt === '' ? null : +b.dataset.ctRopt; S.respAll = false; loadResp(); return; }
       if (b = t.closest('[data-ct-rgroup]')) { ev.preventDefault(); const v = b.dataset.ctRgroup;
