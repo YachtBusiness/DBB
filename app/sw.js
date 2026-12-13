@@ -17,6 +17,9 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;c
       .catch(()=>caches.match(key).then(m=>m||caches.match('/')).then(m=>m||new Response('Offline, and the book has not been saved on this device yet.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}}))));return}
   if((u.origin===location.origin&&/^\/(fonts|icons|vendor)\/|^\/manifest\.webmanifest$/.test(u.pathname))||r.url===D3){
     e.respondWith(caches.match(r.url===D3?D3:u.pathname).then(m=>m||fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r.url===D3?D3:u.pathname,cp))}return res})));return}
+  /* the crosstabs module: network first (it changes between releases), saved copy offline */
+  if(u.origin===location.origin&&u.pathname.startsWith('/crosstabs/')){
+    e.respondWith(timeout(fetch(r),6000).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(u.pathname,cp))}return res}).catch(()=>caches.match(u.pathname)));return}
   if(u.pathname.includes('/storage/v1/object/public/')){
     e.respondWith(caches.open(IMG).then(c=>c.match(r).then(m=>{const net=fetch(r).then(res=>{if(res.ok){c.put(r,res.clone()).then(()=>trim(c,300))}return res}).catch(()=>m);return m||net})));return}
 });

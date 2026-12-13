@@ -1,0 +1,254 @@
+/* Crosstabs: polls with visible voters, vote history and results cut by group (D, 13 Dec 2026).
+   A self-contained module so it can be cloned for other sites. It knows nothing about The Dark Blue Book: the host page
+   passes in everything site-specific through Crosstabs.init(host), and the database side is the `crosstabs` schema with
+   the public ct_* functions, plus the host's own `crosstabs_host` adapter schema.
+
+   The host object:
+     rpc(name, args)          -> Promise of the result (signed in if the visitor is), throws Error(message) on failure
+     signedIn()               -> boolean
+     esc(text)                -> HTML-escaped text
+     fmtDate(iso)             -> "13 Dec 2026"
+     avatar(photo, name)      -> HTML for a small round photo or initials
+     personLink(person)       -> HTML: the person's name, linked to their page if person.link is set
+     refLink(ref, label)      -> HTML: an option linked to the thing it is (an entry in the book), or plain text
+     refOptions()             -> [{ref, label}] things an option can link to (for the create form's suggestions)
+     groupLabel(dim, val, lbl)-> label for a group (e.g. a nationality code to its name)
+     joinHtml(what)           -> HTML inviting a visitor to join / sign in (what = 'vote' | 'create' | 'results')
+     upgradeHtml()            -> HTML for the paid crosstab offer (shown to people who can't cut results)
+     shareUrl(short)          -> full address of a poll
+     report(short)            -> open the host's report form about a poll
+     go(hash)                 -> navigate within the host (e.g. 'polls', 'poll=abcd1234')
+     render()                 -> ask the host to redraw (the host then calls Crosstabs.render(el) for poll pages)
+   Pages: #polls (home), #poll=<code> (a poll), #polls-new (create). Profiles: Crosstabs.personBlock(personLink). */
+(function () {
+  'use strict';
+  const PAL = ['#1f4e8c', '#2a9d8f', '#e07a2e', '#b5406a', '#6a4c93', '#8ab17d', '#c9a227', '#4f6d7a', '#d1495b', '#00798c'];
+  let H = null;
+  const S = { view: 'home', short: '', poll: null, pollState: '', lists: {}, board: null, dims: null, dim: '', cut: null, cutState: '',
+    resp: null, respFor: '', respOpt: null, respGroup: null, respAll: false, msg: '', busy: false, form: null, person: new Map() };
+
+  function init(host) { H = host; }
+  /* routing: returns true when the hash is ours */
+  function route(hash) {
+    if (hash === 'polls') { S.view = 'home'; S.msg = ''; loadHome(); return true; }
+    if (hash === 'polls-new') { S.view = 'new'; S.msg = ''; if (!S.form) S.form = { q: '', note: '', ans: false, opts: ['', ''] }; return true; }
+    if (/^poll=[a-z0-9]{8}$/.test(hash)) { const c = hash.slice(5); S.view = 'poll'; S.msg = '';
+      if (S.short !== c) { S.short = c; S.poll = null; S.cut = null; S.dim = ''; S.resp = null; S.respOpt = null; S.respGroup = null; S.respAll = false; }
+      loadPoll(); return true; }
+    return false;
+  }
+  const hash = () => S.view === 'poll' && S.short ? '#poll=' + S.short : S.view === 'new' ? '#polls-new' : '#polls';
+  const e = t => H.esc(t == null ? '' : String(t));
+  const pct = (n, t) => t ? Math.round(n / t * 100) : 0;
+  const errText = m => { m = String(m || ''); return m.includes('ct_too_many') ? 'That’s the limit of new polls for today. Try again tomorrow.'
+    : m.includes('ct_text') ? 'No web addresses, email addresses or HTML in polls.' : m.includes('ct_duplicate') ? 'Two options are the same.'
+    : m.includes('ct_question') ? 'The question needs 5 to 200 characters.' : m.includes('ct_options') ? 'A poll needs 2 to 10 options.'
+    : m.includes('ct_closed') ? 'This poll is closed: the answer has been marked.' : m.includes('ct_not_allowed') ? 'Sign in to do that.'
+    : 'That didn’t work just now. Try again.'; };
+
+  /* ---------- loading ---------- */
+  async function loadHome() {
+    const kinds = ['featured', 'latest', 'popular', 'answered'];
+    await Promise.all(kinds.map(async k => { try { S.lists[k] = await H.rpc('ct_list', { p_kind: k, p_limit: k === 'latest' ? 30 : 10 }); } catch (x) { S.lists[k] = 'failed'; } }));
+    if (H.signedIn()) { try { S.board = await H.rpc('ct_leaderboard', { p_limit: 10 }); } catch (x) { S.board = null; } } else S.board = null;
+    if (S.view === 'home') H.render();
+  }
+  async function loadPoll() {
+    S.pollState = 'loading';
+    try { S.poll = await H.rpc('ct_poll', { p_short: S.short }); S.pollState = S.poll ? 'ok' : 'missing'; } catch (x) { S.pollState = 'failed'; }
+    if (S.poll && S.poll.can.results) loadResp();
+    if (S.poll && S.poll.can.crosstab && !S.dims) { try { S.dims = await H.rpc('ct_dims', {}); } catch (x) { S.dims = []; } }
+    if (S.view === 'poll') H.render();
+  }
+  async function loadResp() {
+    const key = [S.short, S.respOpt, S.respGroup && S.respGroup.dim, S.respGroup && S.respGroup.val, S.respAll].join('|');
+    S.respFor = key; S.resp = 'loading';
+    try { const r = await H.rpc('ct_respondents', { p_short: S.short, p_idx: S.respOpt, p_dim: S.respGroup ? S.respGroup.dim : null,
+      p_val: S.respGroup ? S.respGroup.val : null, p_limit: S.respAll ? 200 : 5 }); if (S.respFor === key) S.resp = r; }
+    catch (x) { if (S.respFor === key) S.resp = 'failed'; }
+    if (S.view === 'poll') H.render();
+  }
+  async function loadCut(dim) {
+    S.dim = dim; S.cut = null; S.cutState = 'loading'; H.render();
+    try { S.cut = await H.rpc('ct_crosstab', { p_short: S.short, p_dim: dim }); S.cutState = 'ok'; } catch (x) { S.cutState = 'failed'; }
+    if (S.view === 'poll') H.render();
+  }
+
+  /* ---------- pieces ---------- */
+  const legend = p => `<div class="ct-legend">${p.options.map(o => `<span><i style="background:${PAL[o.idx % PAL.length]}"></i>${e(o.label)}</span>`).join('')}</div>`;
+  function pollCard(p) {
+    return `<li class="ct-card"><button type="button" class="ct-q" data-ct-open="${e(p.short)}">${e(p.question)}</button>
+      <div class="ct-meta">${p.author ? `<span>by ${H.personLink(p.author)}</span>` : ''}<span>${e(H.fmtDate(p.created_at))}</span>${p.total != null ? `<span>${p.total} vote${p.total === 1 ? '' : 's'}</span>` : ''}${p.voted ? '<span class="ct-tag">You voted</span>' : ''}${p.resolved ? '<span class="ct-tag ct-done">Answered</span>' : ''}</div></li>`;
+  }
+  function listBlock(title, k, empty) {
+    const l = S.lists[k];
+    if (l === 'failed') return `<section class="ct-sec"><h3>${title}</h3><p class="ct-note">Couldn’t be loaded just now.</p></section>`;
+    if (!Array.isArray(l)) return `<section class="ct-sec"><h3>${title}</h3><p class="ct-note">Loading…</p></section>`;
+    if (!l.length) return empty ? `<section class="ct-sec"><h3>${title}</h3><p class="ct-note">${empty}</p></section>` : '';
+    return `<section class="ct-sec"><h3>${title}</h3><ul class="ct-list">${l.map(pollCard).join('')}</ul></section>`;
+  }
+
+  /* ---------- pages ---------- */
+  function home(el) {
+    const signed = H.signedIn();
+    el.innerHTML = `<div class="ct ct-home"><div class="ct-top"><div><h2>Polls</h2><p class="ct-note">Ask the yacht racing world anything. Every vote is public, and you can change your mind: your history shows.</p></div>
+      ${signed ? '<button type="button" class="btn go" data-ct-new="1">Create a poll</button>' : ''}</div>
+      ${signed ? '' : `<div class="ct-cta">${H.joinHtml('vote')}</div>`}
+      ${S.msg ? `<div class="msg">${e(S.msg)}</div>` : ''}
+      <div class="ct-cols"><div>${listBlock('Featured', 'featured')}${listBlock('Latest', 'latest', 'No polls yet. Be the first.')}</div>
+      <div>${listBlock('Most voted', 'popular')}${S.board && S.board.length ? `<section class="ct-sec"><h3>Who called it</h3><p class="ct-note">Most right answers on polls the editors have marked. Bragging rights only.</p>
+        <ol class="ct-board">${S.board.map(b => `<li>${H.avatar(b.person.photo, b.person.name)}${H.personLink(b.person)}<span class="ct-n">${b.right} of ${b.of}</span></li>`).join('')}</ol></section>` : ''}
+      ${listBlock('Answered', 'answered')}</div></div></div>`;
+  }
+
+  function newForm(el) {
+    const f = S.form, signed = H.signedIn(), refs = H.refOptions();
+    if (!signed) { el.innerHTML = `<div class="ct"><h2>Create a poll</h2><div class="ct-cta">${H.joinHtml('create')}</div><div class="acts"><button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`; return; }
+    el.innerHTML = `<div class="ct ct-new"><h2>Create a poll</h2><p class="ct-note">Serious or silly. Pick-one answers, no end date. Everyone can see who voted what, so keep it about the sport, not personal.</p>
+      ${S.msg ? `<div class="msg">${e(S.msg)}</div>` : ''}
+      <form data-ct-form="1">
+        <label>Question<input id="ct-q" maxlength="200" required value="${e(f.q)}" placeholder="Who will win SailGP season 7?"></label>
+        <label>Note (optional)<textarea id="ct-note" maxlength="500" rows="2">${e(f.note)}</textarea></label>
+        <fieldset class="ct-opts"><legend>Options (2 to 10)</legend>
+          ${f.opts.map((v, i) => `<div class="ct-optrow"><input id="ct-o${i}" list="ct-refs" maxlength="80" value="${e(v)}" placeholder="Option ${i + 1}: type, or pick a sailor, team or event from the book">${f.opts.length > 2 ? `<button type="button" class="btn" data-ct-rmopt="${i}" aria-label="Remove option ${i + 1}">×</button>` : ''}</div>`).join('')}
+          <datalist id="ct-refs">${refs.map(r => `<option value="${e(r.label)}">`).join('')}</datalist>
+          ${f.opts.length < 10 ? '<button type="button" class="btn" data-ct-addopt="1">Add an option</button>' : ''}</fieldset>
+        <label class="inl"><input type="checkbox" id="ct-ans"${f.ans ? ' checked' : ''}> <span>This question will have a right answer (e.g. who wins). The editors mark it when it’s known, which closes the poll and counts towards Who called it.</span></label>
+        <div class="acts"><button class="btn go"${S.busy ? ' disabled' : ''}>${S.busy ? 'Creating…' : 'Create the poll'}</button><button type="button" class="btn" data-ct-home="1">Cancel</button></div>
+      </form></div>`;
+  }
+  function readForm() {
+    const f = S.form; const v = id => (document.getElementById(id) || {}).value || '';
+    f.q = v('ct-q'); f.note = v('ct-note'); f.ans = !!(document.getElementById('ct-ans') || {}).checked;
+    f.opts = f.opts.map((_, i) => v('ct-o' + i));
+  }
+
+  function pollPage(el) {
+    if (S.pollState === 'loading' && !S.poll) { el.innerHTML = '<div class="ct"><p class="ct-note">Loading…</p></div>'; return; }
+    if (!S.poll) { el.innerHTML = `<div class="ct"><h2>Poll not found</h2><p class="ct-note">${S.pollState === 'failed' ? 'It couldn’t be loaded just now.' : 'This poll doesn’t exist or has been taken down.'}</p><div class="acts"><button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`; return; }
+    const p = S.poll, c = p.can, total = p.total || 0, counts = new Map((p.counts || []).map(x => [x.idx, x.n]));
+    const closed = p.correct != null;
+    const opts = p.options.map(o => {
+      const n = counts.get(o.idx) || 0, mine = p.my_vote === o.idx, right = closed && p.correct === o.idx;
+      const bar = c.results ? `<span class="ct-bar"><i style="width:${pct(n, total)}%;background:${PAL[o.idx % PAL.length]}"></i></span><span class="ct-pc">${pct(n, total)}%</span>` : '';
+      const label = `<span class="ct-ol">${o.ref ? H.refLink(o.ref, o.label) : e(o.label)}${right ? ' <span class="ct-tag ct-done">Right answer</span>' : ''}${mine ? ' <span class="ct-tag">Your vote</span>' : ''}</span>`;
+      return `<li class="ct-opt${mine ? ' ct-mine' : ''}">${c.vote ? `<button type="button" class="ct-pick" data-ct-vote="${o.idx}" aria-pressed="${mine}" title="${mine ? 'Your vote' : p.my_vote != null ? 'Change your vote to this' : 'Vote for this'}">${mine ? '●' : '○'}</button>` : ''}${label}${bar}</li>`;
+    }).join('');
+    const mod = c.moderate ? `<div class="ct-mod"><strong>Editors</strong>
+        <button type="button" class="btn" data-ct-mod="${p.featured ? 'unfeature' : 'feature'}">${p.featured ? 'Unfeature' : 'Feature'}</button>
+        <button type="button" class="btn" data-ct-mod="${p.hidden ? 'unhide' : 'hide'}">${p.hidden ? 'Show again' : 'Take down'}</button>
+        ${p.has_answer ? `<select id="ct-right"><option value="">${closed ? 'Reopen (no right answer yet)' : 'Mark the right answer…'}</option>${p.options.map(o => `<option value="${o.idx}"${p.correct === o.idx ? ' selected' : ''}>${e(o.label)}</option>`).join('')}</select><button type="button" class="btn" data-ct-mod="resolve">Save</button>` : ''}</div>` : '';
+    el.innerHTML = `<div class="ct ct-poll"><p class="ct-crumb"><button type="button" class="linky" data-ct-home="1">Polls</button>${p.featured ? ' · <span class="ct-tag">Featured</span>' : ''}${p.hidden ? ' · <span class="ct-tag ct-warn">Taken down</span>' : ''}</p>
+      <h2>${e(p.question)}</h2>
+      <div class="ct-meta">${p.author ? `<span>by ${H.personLink(p.author)}</span>` : ''}<span>${e(H.fmtDate(p.created_at))}</span>${c.results ? `<span>${total} vote${total === 1 ? '' : 's'}</span>` : ''}${closed ? `<span>Closed ${e(H.fmtDate(p.resolved_at))}</span>` : ''}</div>
+      ${p.note ? `<p class="ct-notep">${e(p.note)}</p>` : ''}
+      ${S.msg ? `<div class="msg">${e(S.msg)}</div>` : ''}
+      <ul class="ct-opts-list">${opts}</ul>
+      ${c.vote && p.my_vote == null ? '<p class="ct-note">Tap an option to vote. You can change your mind later; your history shows.</p>' : ''}
+      ${!c.results ? `<div class="ct-cta">${H.joinHtml('results')}</div>` : ''}
+      ${c.results ? respBlock(p) : ''}
+      ${c.results ? cutBlock(p) : ''}
+      ${mod}
+      <div class="acts"><button type="button" class="btn" data-ct-copy="1">Copy link</button>${c.own && !p.hidden ? '<button type="button" class="btn" data-ct-withdraw="1">Withdraw my poll</button>' : ''}${H.signedIn() ? '<button type="button" class="btn" data-ct-report="1">Report this poll</button>' : ''}<button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`;
+  }
+
+  function respBlock(p) {
+    const r = S.resp, byIdx = new Map(p.options.map(o => [o.idx, o.label]));
+    const filt = `<div class="ct-chips"><button type="button" class="ct-chip${S.respOpt == null ? ' on' : ''}" data-ct-ropt="">Everyone</button>${p.options.map(o => `<button type="button" class="ct-chip${S.respOpt === o.idx ? ' on' : ''}" data-ct-ropt="${o.idx}">${e(o.label)}</button>`).join('')}</div>
+      ${S.respGroup ? `<p class="ct-note">Only ${e(S.respGroup.label)} · <button type="button" class="linky" data-ct-rgroup="">show everyone</button></p>` : ''}`;
+    let list;
+    if (r === 'loading' || r == null) list = '<p class="ct-note">Loading…</p>';
+    else if (r === 'failed') list = '<p class="ct-note">Couldn’t be loaded just now.</p>';
+    else if (!r.length) list = '<p class="ct-note">No votes here yet.</p>';
+    else list = `<ul class="ct-resp">${r.map(x => {
+      const hist = (x.history || []).slice(0, -1);
+      return `<li>${H.avatar(x.person.photo, x.person.name)}<div><div>${H.personLink(x.person)} <span class="ct-arrow">→</span> <strong>${e(byIdx.get(x.idx))}</strong> <span class="ct-when">${e(H.fmtDate(x.at))}</span></div>
+        ${hist.length ? `<div class="ct-hist">Before: ${hist.map(h => `${e(byIdx.get(h.idx))} (${e(H.fmtDate(h.at))})`).join(' → ')}</div>` : ''}</div></li>`; }).join('')}</ul>
+      ${!S.respAll && r.length >= 5 ? '<div class="acts"><button type="button" class="btn" data-ct-rall="1">Show all</button></div>' : ''}`;
+    return `<section class="ct-sec"><h3>Who voted</h3>${filt}${list}</section>`;
+  }
+
+  function cutBlock(p) {
+    if (!p.can.crosstab) return `<section class="ct-sec ct-lock"><h3>Crosstabs</h3><p class="ct-note">See how members, fans of each team, nationalities, age groups and home clubs voted, side by side.</p>${H.upgradeHtml()}</section>`;
+    const dims = Array.isArray(S.dims) ? S.dims : [];
+    const chips = `<div class="ct-chips">${dims.map(d => `<button type="button" class="ct-chip${S.dim === d.dim ? ' on' : ''}" data-ct-dim="${e(d.dim)}">${e(d.label)}</button>`).join('')}</div>`;
+    let body = '<p class="ct-note">Pick a way to cut the results.</p>';
+    if (S.dim) {
+      if (S.cutState === 'loading') body = '<p class="ct-note">Loading…</p>';
+      else if (S.cutState === 'failed' || !S.cut) body = '<p class="ct-note">Couldn’t be loaded just now.</p>';
+      else {
+        const g = S.cut.groups || [];
+        body = (g.length ? legend(p) + `<ul class="ct-cut">${g.map(x => { const t = x.n;
+          return `<li${S.cut.private ? '' : ` data-ct-rgroup="${e(x.val)}" data-ct-rlabel="${e(H.groupLabel(S.cut.dim, x.val, x.label))}" class="ct-click" title="See who"`}><span class="ct-gl">${e(H.groupLabel(S.cut.dim, x.val, x.label))}</span>
+            <span class="ct-stack">${x.counts.filter(c => c.n).map(c => `<i style="width:${pct(c.n, t)}%;background:${PAL[c.idx % PAL.length]}" title="${e(p.options.find(o => o.idx === c.idx).label)}: ${pct(c.n, t)}%"></i>`).join('')}</span><span class="ct-n">${t}</span></li>`; }).join('')}</ul>` : '<p class="ct-note">No groups to show yet.</p>')
+          + (S.cut.private ? `<p class="ct-note">Built from answers people keep private: shown as totals only, and groups of fewer than ${S.cut.min_group} people are left out${S.cut.hidden_groups ? ` (${S.cut.hidden_groups} hidden)` : ''}.</p>` : '<p class="ct-note">Tap a group to see who in it voted what.</p>');
+      }
+    }
+    return `<section class="ct-sec"><h3>Crosstabs</h3>${chips}${body}</section>`;
+  }
+
+  function render(el) { if (!H) return; if (S.view === 'new') newForm(el); else if (S.view === 'poll') pollPage(el); else home(el); bind(el); }
+
+  /* ---------- events (bound once per container) ---------- */
+  const bound = new WeakSet();
+  function bind(el) {
+    if (bound.has(el)) return; bound.add(el);
+    el.addEventListener('click', async ev => {
+      if (!['home', 'poll', 'new'].includes(S.view) || !el.querySelector('.ct')) return;
+      const t = ev.target; let b;
+      if (b = t.closest('[data-ct-open]')) { ev.preventDefault(); H.go('poll=' + b.dataset.ctOpen); return; }
+      if (t.closest('[data-ct-home]')) { ev.preventDefault(); H.go('polls'); return; }
+      if (t.closest('[data-ct-new]')) { ev.preventDefault(); S.form = { q: '', note: '', ans: false, opts: ['', ''] }; H.go('polls-new'); return; }
+      if (t.closest('[data-ct-addopt]')) { ev.preventDefault(); readForm(); S.form.opts.push(''); H.render(); return; }
+      if (b = t.closest('[data-ct-rmopt]')) { ev.preventDefault(); readForm(); S.form.opts.splice(+b.dataset.ctRmopt, 1); H.render(); return; }
+      if (b = t.closest('[data-ct-vote]')) { ev.preventDefault(); if (S.busy) return; S.busy = true; S.msg = '';
+        try { S.poll = await H.rpc('ct_vote', { p_short: S.short, p_idx: +b.dataset.ctVote }); S.cut = null; S.dim = ''; loadResp(); } catch (x) { S.msg = errText(x.message); }
+        S.busy = false; H.render(); return; }
+      if (b = t.closest('[data-ct-ropt]')) { ev.preventDefault(); S.respOpt = b.dataset.ctRopt === '' ? null : +b.dataset.ctRopt; S.respAll = false; loadResp(); return; }
+      if (b = t.closest('[data-ct-rgroup]')) { ev.preventDefault(); const v = b.dataset.ctRgroup;
+        S.respGroup = v ? { dim: S.dim, val: v, label: b.dataset.ctRlabel || v } : null; S.respAll = false; loadResp();
+        const w = el.querySelector('.ct-resp, .ct-sec h3'); if (w && v) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      if (t.closest('[data-ct-rall]')) { ev.preventDefault(); S.respAll = true; loadResp(); return; }
+      if (b = t.closest('[data-ct-dim]')) { ev.preventDefault(); loadCut(b.dataset.ctDim); return; }
+      if (b = t.closest('[data-ct-mod]')) { ev.preventDefault(); const a = b.dataset.ctMod; let idx = null;
+        if (a === 'resolve') { const s = document.getElementById('ct-right'); idx = s && s.value !== '' ? +s.value : null; }
+        if (a === 'hide' && !confirmLike()) return;
+        try { S.poll = await H.rpc('ct_moderate', { p_short: S.short, p_action: a, p_idx: idx }); S.msg = a === 'resolve' ? (idx == null ? 'Reopened.' : 'Right answer saved; the poll is closed.') : 'Saved.'; } catch (x) { S.msg = errText(x.message); }
+        H.render(); return; }
+      if (t.closest('[data-ct-withdraw]')) { ev.preventDefault();
+        try { S.poll = await H.rpc('ct_moderate', { p_short: S.short, p_action: 'withdraw', p_idx: null }); S.msg = 'Your poll is withdrawn: only you and the editors can see it now.'; } catch (x) { S.msg = errText(x.message); }
+        H.render(); return; }
+      if (t.closest('[data-ct-copy]')) { ev.preventDefault(); try { await navigator.clipboard.writeText(H.shareUrl(S.short)); S.msg = 'Link copied.'; } catch (x) { S.msg = H.shareUrl(S.short); } H.render(); return; }
+      if (t.closest('[data-ct-report]')) { ev.preventDefault(); H.report(S.short); return; }
+    });
+    el.addEventListener('submit', async ev => {
+      const f = ev.target.closest('[data-ct-form]'); if (!f) return; ev.preventDefault(); ev.stopImmediatePropagation(); if (S.busy) return;
+      readForm(); const refs = new Map(H.refOptions().map(r => [r.label.toLowerCase(), r.ref]));
+      const opts = S.form.opts.map(s => s.trim()).filter(Boolean).map(s => { const r = refs.get(s.toLowerCase()); return r ? { ref: r } : { label: s }; });
+      if (S.form.q.trim().length < 5) { S.msg = 'The question needs 5 to 200 characters.'; return H.render(); }
+      if (opts.length < 2) { S.msg = 'A poll needs at least 2 options.'; return H.render(); }
+      S.busy = true; S.msg = ''; H.render();
+      try { const sh = await H.rpc('ct_create', { p_question: S.form.q.trim(), p_note: S.form.note.trim(), p_options: opts, p_has_answer: S.form.ans });
+        S.busy = false; S.form = null; S.lists = {}; H.go('poll=' + sh); }
+      catch (x) { S.busy = false; S.msg = errText(x.message); H.render(); }
+    }, true);
+  }
+  function confirmLike() { return true; } /* moderation is reversible (Show again), so no browser dialog */
+
+  /* ---------- on profiles ---------- */
+  function personBlock(link) {
+    if (!H || !link) return '';
+    if (!S.person.has(link)) { S.person.set(link, 'loading'); H.rpc('ct_person', { p_person: link }).then(r => { S.person.set(link, r); H.render(); }).catch(() => S.person.set(link, 'failed')); }
+    const r = S.person.get(link); if (!r || typeof r !== 'object') return '';
+    const made = r.made || [], votes = r.votes || [];
+    if (!made.length && !votes.length) return '';
+    return `<section class="ct-person">${made.length ? `<h3>Polls made <span class="cnt">${made.length}</span></h3><ul class="ct-plist">${made.map(m => `<li><button type="button" class="linky" data-ct-go="${e(m.short)}">${e(m.question)}</button></li>`).join('')}</ul>` : ''}
+      ${votes.length ? `<h3>How they voted <span class="cnt">${votes.length}</span></h3><ul class="ct-plist">${votes.slice(0, 10).map(v => `<li><button type="button" class="linky" data-ct-go="${e(v.short)}">${e(v.question)}</button> <span class="ct-arrow">→</span> ${e(v.answer)}${v.right === true ? ' <span class="ct-tag ct-done">Called it</span>' : v.right === false ? ' <span class="ct-tag">Missed</span>' : ''}</li>`).join('')}</ul>` : ''}</section>`;
+  }
+  function forget(link) { if (link) S.person.delete(link); else S.person.clear(); }
+
+  /* links to polls from anywhere on the host page (profiles) */
+  document.addEventListener('click', ev => { const b = ev.target.closest('[data-ct-go]'); if (!b || !H) return; ev.preventDefault(); H.go('poll=' + b.dataset.ctGo); });
+
+  window.Crosstabs = { init, route, hash, render, personBlock, forget, active: v => S.view === v };
+})();

@@ -1,0 +1,53 @@
+/* Crosstabs module styles. Uses the host's colours where it has them (--navy, --line, --muted, --ink, --surface),
+   with fallbacks so the module works on another site. Every class starts with ct-. */
+.ct{--ct-accent:var(--navy,#14325c);--ct-line:var(--line,#dde3ea);--ct-muted:var(--muted,#667085);--ct-ink:var(--ink,#1b2430);--ct-surface:var(--surface,#fff);max-width:1100px}
+.ct h2{margin:0 0 4px}.ct h3{margin:0 0 8px}
+.ct-note{color:var(--ct-muted);font-size:14px;margin:4px 0 8px}
+.ct-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+.ct-cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px;align-items:start}
+@media (max-width:860px){.ct-cols{grid-template-columns:1fr;gap:12px}}
+.ct-sec{margin:18px 0}
+.ct-list{list-style:none;margin:0;padding:0}
+.ct-card{padding:10px 0;border-bottom:1px solid var(--ct-line)}
+.ct-q{all:unset;cursor:pointer;font-weight:600;color:var(--ct-accent);font-size:16px;line-height:1.3}
+.ct-q:hover{text-decoration:underline}
+.ct-meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--ct-muted);margin-top:3px}
+.ct-tag{display:inline-block;font-size:11.5px;padding:0 7px;border-radius:9px;border:1px solid var(--ct-line);color:var(--ct-muted);line-height:18px}
+.ct-tag.ct-done{border-color:#2a9d8f;color:#1f7a6f}.ct-tag.ct-warn{border-color:#d1495b;color:#b23345}
+.ct-cta{margin:10px 0;padding:12px 14px;border:1px solid var(--ct-line);border-radius:10px}
+.ct-crumb{margin:0 0 6px;font-size:14px}
+.ct-notep{white-space:pre-wrap;margin:8px 0}
+.ct-opts-list{list-style:none;margin:12px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ct-opt{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(80px,38%) 42px;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--ct-line);border-radius:8px}
+.ct-opt.ct-mine{border-color:var(--ct-accent)}
+.ct-pick{all:unset;cursor:pointer;font-size:20px;line-height:1;color:var(--ct-accent);width:24px;text-align:center}
+.ct-ol{min-width:0}
+.ct-bar{height:10px;background:var(--ct-line);border-radius:5px;overflow:hidden}.ct-bar i{display:block;height:100%}
+.ct-pc{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.ct-opt:not(:has(.ct-pick)){grid-template-columns:minmax(0,1fr) minmax(80px,38%) 42px}
+.ct-opt:not(:has(.ct-bar)){grid-template-columns:auto minmax(0,1fr)}
+.ct-opt:not(:has(.ct-pick)):not(:has(.ct-bar)){grid-template-columns:1fr}
+@media (max-width:560px){.ct-opt{grid-template-columns:auto minmax(0,1fr) 42px}.ct-opt .ct-bar{grid-column:2/3;grid-row:2}}
+.ct-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.ct-chip{font:inherit;font-size:13px;padding:4px 11px;border-radius:999px;border:1px solid var(--ct-line);background:transparent;color:var(--ct-ink);cursor:pointer}
+.ct-chip.on{background:var(--ct-accent);border-color:var(--ct-accent);color:#fff}
+.ct-resp{list-style:none;margin:0;padding:0}
+.ct-resp li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--ct-line)}
+.ct-arrow{color:var(--ct-muted)}.ct-when{font-size:12.5px;color:var(--ct-muted);margin-left:4px}
+.ct-hist{font-size:12.5px;color:var(--ct-muted);margin-top:2px}
+.ct-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--ct-muted);margin:4px 0 8px}
+.ct-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.ct-cut{list-style:none;margin:0;padding:0}
+.ct-cut li{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr) 36px;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--ct-line)}
+.ct-cut li.ct-click{cursor:pointer}.ct-cut li.ct-click:hover{background:rgba(0,0,0,.03)}
+.ct-gl{font-size:14px;line-height:1.25}
+.ct-stack{display:flex;height:18px;border-radius:4px;overflow:hidden;background:var(--ct-line)}.ct-stack i{display:block;height:100%}
+.ct-n{text-align:right;font-size:13px;color:var(--ct-muted);font-variant-numeric:tabular-nums}
+.ct-board{margin:0;padding-left:20px}.ct-board li{display:flex;align-items:center;gap:8px;padding:4px 0}.ct-board .ct-n{margin-left:auto}
+.ct-mod{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0;padding:10px 12px;border:1px dashed var(--ct-line);border-radius:8px}
+.ct-mod select{width:auto;max-width:100%}
+.ct-new label{display:block;margin:0 0 12px}
+.ct-opts{border:0;padding:0;margin:0 0 12px}.ct-opts legend{font-weight:600;margin-bottom:6px;padding:0}
+.ct-optrow{display:flex;gap:8px;margin-bottom:6px}.ct-optrow input{flex:1;min-width:0}
+.ct-person{margin-top:18px}.ct-plist{margin:0 0 12px;padding-left:18px}.ct-plist li{margin:3px 0}
+.ct-lock .ct-note{margin-bottom:10px}
