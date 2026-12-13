@@ -7,6 +7,10 @@
 //           confirms too (public.reader_confirm_self, called by the app).
 //   confirm {token}: confirms the reader (public.reader_confirm_token, single use, 7 days) and signs them in: a one-time
 //           magic-link token is generated for their email and verified here, and the session goes back to the app.
+//   google  {credential, intent: 'join'|'signin', news, agreed} (0.7.1): a Google ID token from Google's button on the page.
+//           Checked with Google (our client ID, verified email). Anyone with an account (reader, member, applicant, editor)
+//           is signed in. Otherwise intent 'signin' answers no_account; intent 'join' (with the 18+/privacy tick) makes the
+//           account and the reader, already confirmed, and signs them in. Nothing is emailed.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
@@ -18,6 +22,22 @@ const PUBLIC = Deno.env.get("SUPABASE_ANON_KEY") || firstKey(Deno.env.get("SUPAB
 const RESEND = Deno.env.get("RESEND_API_KEY") || "";
 const FROM = Deno.env.get("WELCOME_FROM") || "Dave at The Dark Blue Book <no-reply@darkbluebook.com>";
 const REPLY_TO = Deno.env.get("WELCOME_REPLY_TO") || "editor@darkbluebook.com";
+
+// the Google OAuth client (Web application). Not a secret: it's in every Google sign-in on the page.
+const GOOGLE_CID = Deno.env.get("GOOGLE_CLIENT_ID") || "";
+
+async function googleUser(credential: string) {
+  if (!GOOGLE_CID || !credential || credential.length > 4000) return null;
+  const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+  if (!r.ok) return null;
+  const t = await r.json().catch(() => null);
+  if (!t || t.aud !== GOOGLE_CID) return null;
+  if (!["accounts.google.com", "https://accounts.google.com"].includes(t.iss)) return null;
+  if (String(t.email_verified) !== "true" || !t.email) return null;
+  if (+t.exp * 1000 < Date.now()) return null;
+  const name = String(t.name || [t.given_name, t.family_name].filter(Boolean).join(" ") || "").trim();
+  return { email: String(t.email).trim().toLowerCase(), name };
+}
 
 const ALLOWED = [/^https:\/\/app\.darkbluebook\.com$/, /^https:\/\/([a-z0-9-]+\.)?dbb-2k3\.pages\.dev$/];
 const cors = (origin: string) => ({
@@ -125,6 +145,7 @@ Deno.serve(async (req) => {
 
   // card (0.6.6): a note written on a member's card before signing up {code, id, body}; held until the reader is signed in
   let body: { action?: string; name?: string; email?: string; news?: boolean; website?: string; redirect?: string; token?: string;
+    credential?: string; intent?: string; agreed?: boolean;
     card?: { code?: string; id?: string; body?: string } };
   try { body = await req.json(); } catch { return reply(400, { error: "bad_request" }); }
 
@@ -134,6 +155,37 @@ Deno.serve(async (req) => {
       if (!c || c.result !== "confirmed") return reply(200, { result: "invalid" });
       const session = await sessionFor(c.email);
       return reply(200, { result: "confirmed", first_name: c.first_name || "", session });
+    }
+
+    if (body.action === "google") {
+      const g = await googleUser(String(body.credential || ""));
+      if (!g) return reply(401, { error: "google" });
+      const found = await rpc("apply_lookup", { p_email: g.email });
+      if (found && found.user_id) {
+        // already has an account (reader, member, applicant or editor): sign in. An unconfirmed reader is confirmed by the app.
+        const session = await sessionFor(g.email);
+        return session ? reply(200, { result: "signed_in", session }) : reply(500, { error: "session" });
+      }
+      if (body.intent !== "join") return reply(200, { result: "no_account", email: g.email });
+      if (!body.agreed) return reply(400, { error: "agreed" });
+      const name = g.name.length >= 2 ? g.name.slice(0, 120) : g.email.split("@")[0];
+      const r = await svc("/auth/v1/admin/users", { method: "POST", body: JSON.stringify({ email: g.email, email_confirm: true, user_metadata: { full_name: name, via: "google" } }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.id) return reply(500, { error: "account", detail: j.msg || j.message || r.status });
+      const userId: string = j.id;
+      try {
+        await rpc("reader_signup", { p_user: userId, p_name: name, p_news: !!body.news });
+        // Google has confirmed the email, so the reader is confirmed straight away
+        const token = await rpc("reader_token_new", { p_user: userId });
+        await rpc("reader_confirm_token", { p_token: token });
+      } catch (e) {
+        await svc(`/auth/v1/admin/users/${userId}`, { method: "DELETE" }).catch(() => {});
+        const m = String((e as Error).message || "");
+        const code = (m.match(/(readers_rate_limit|readers_name_check|reader_[a-z_]+)/) || [""])[0];
+        return reply(code === "readers_rate_limit" ? 429 : 400, { error: code || "invalid", detail: m.slice(0, 300) });
+      }
+      const session = await sessionFor(g.email);
+      return reply(200, { result: "joined", session });
     }
 
     if (body.action !== "signup") return reply(400, { error: "action" });
