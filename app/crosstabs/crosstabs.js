@@ -164,16 +164,40 @@
 
   /* ---------- pages ---------- */
   function home(el) {
-    const signed = H.signedIn();
+    const signed = H.signedIn(), hadFocus = document.activeElement && document.activeElement.id === 'ct-sq';
     el.innerHTML = `<div class="ct ct-home"><div class="ct-top"><div><h2>${e(H.homeTitle || 'Polls')}</h2><p class="ct-note">Ask the yacht racing world anything. Every vote is public, and you can change your mind: your history shows.</p></div>
       ${signed ? '<button type="button" class="btn go" data-ct-new="1">Create a poll</button>' : ''}</div>
       ${signed ? '' : `<div class="ct-cta">${H.joinHtml('vote')}</div>`}
       ${S.msg ? `<div class="msg">${e(S.msg)}</div>` : ''}
-      ${featBlock()}
+      <div class="ct-search"><input type="search" id="ct-sq" placeholder="Search polls: a question, team, sailor, event…" aria-label="Search polls" value="${e(S.sq || '')}" autocomplete="off"></div>
+      <div id="ct-sres">${searchHtml()}</div>
+      <div id="ct-hmain"${S.sq && S.sq.length >= 2 ? ' hidden' : ''}>${featBlock()}
       <div class="ct-cols"><div>${listBlock('Latest', 'latest', 'No polls yet. Be the first.')}</div>
       <div>${listBlock('Most voted', 'popular')}${S.board && S.board.length ? `<section class="ct-sec"><h3>Who called it</h3><p class="ct-note">Most right answers on polls the editors have marked. Bragging rights only.</p>
         <ol class="ct-board">${S.board.map(b => `<li>${H.avatar(b.person.photo, b.person.name)}${H.personLink(b.person)}<span class="ct-n">${b.right} of ${b.of}</span></li>`).join('')}</ol></section>` : ''}
-      ${listBlock('Recently closed', 'answered')}${Array.isArray(S.lists.answered) && S.lists.answered.length ? '<div class="acts"><button type="button" class="btn" data-ct-archive="1">The archive: all closed polls</button></div>' : ''}</div></div></div>`;
+      ${listBlock('Recently closed', 'answered')}${Array.isArray(S.lists.answered) && S.lists.answered.length ? '<div class="acts"><button type="button" class="btn" data-ct-archive="1">The archive: all closed polls</button></div>' : ''}</div></div></div></div>`;
+    if (hadFocus) { const i = el.querySelector('#ct-sq'); if (i) { i.focus(); const n = i.value.length; i.setSelectionRange(n, n); } }
+  }
+  /* search (D, 13 Dec 2026): questions and answers, open and closed polls, newest first */
+  function searchHtml() {
+    if (!S.sq || S.sq.length < 2) return '';
+    if (S.sBusy && !Array.isArray(S.sres)) return '<p class="ct-note">Searching…</p>';
+    if (S.sres === 'failed') return '<p class="ct-note">Search didn’t work just now. Try again.</p>';
+    const l = S.sres || [];
+    return `<section class="ct-sec"><h3>${l.length ? `${l.length}${l.length === 50 ? '+' : ''} poll${l.length === 1 ? '' : 's'} for “${e(S.sq)}”` : `No polls for “${e(S.sq)}”`}</h3>${l.length ? `<ul class="ct-list">${l.map(pollCard).join('')}</ul>` : '<p class="ct-note">Try a shorter word, or a team or sailor’s name.</p>'}</section>`;
+  }
+  let sTimer = null, sSeq = 0;
+  function runSearch(q) {
+    S.sq = q; const hm = document.getElementById('ct-hmain'), box = document.getElementById('ct-sres');
+    if (hm) hm.hidden = q.length >= 2;
+    clearTimeout(sTimer);
+    if (q.length < 2) { S.sres = null; if (box) box.innerHTML = ''; return; }
+    S.sBusy = true; S.sres = null; if (box) box.innerHTML = searchHtml();
+    const my = ++sSeq;
+    sTimer = setTimeout(async () => {
+      let r; try { r = await H.rpc('ct_list', { p_kind: 'search', p_person: q, p_limit: 50 }); } catch (x) { r = 'failed'; }
+      if (my !== sSeq) return; S.sres = r; S.sBusy = false; const b = document.getElementById('ct-sres'); if (b) b.innerHTML = searchHtml();
+    }, 300);
   }
 
   function newForm(el) {
@@ -322,6 +346,7 @@
   const bound = new WeakSet();
   function bind(el) {
     if (bound.has(el)) return; bound.add(el);
+    el.addEventListener('input', ev => { if (ev.target.id === 'ct-sq') runSearch(ev.target.value.trim()); });
     el.addEventListener('click', async ev => {
       if (!['home', 'poll', 'new', 'archive'].includes(S.view) || !el.querySelector('.ct')) return;
       const t = ev.target; let b;
