@@ -106,3 +106,5 @@
 .ct-histo-s{height:90px}
 .ct-tz{margin-top:10px;padding-top:8px;border-top:1px dashed var(--ct-line)}
 .ct-tz .ct-cut li{padding:5px 2px}
+.ct-code{width:100%;font:12.5px/1.4 var(--mono,ui-monospace,monospace);padding:8px;border:1px solid var(--ct-line);border-radius:8px;background:transparent;color:var(--ct-ink);resize:vertical}
+.ct-emb{border:1px solid var(--ct-line);border-radius:10px;padding:12px 14px}

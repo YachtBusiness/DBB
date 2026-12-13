@@ -16,6 +16,9 @@
      joinHtml(what)           -> HTML inviting a visitor to join / sign in (what = 'vote' | 'create' | 'results')
      upgradeHtml()            -> HTML for the paid crosstab offer (shown to people who can't cut results)
      shareUrl(short)          -> full address of a poll
+     embedUrl(short)          -> address of the poll's embed page (for other websites)
+     embedScript()            -> address of the embed resize script
+     embedUpgradeHtml()       -> HTML shown to managers who can't embed yet (paid feature)
      report(short)            -> open the host's report form about a poll
      go(hash)                 -> navigate within the host (e.g. 'polls', 'poll=abcd1234')
      render()                 -> ask the host to redraw (the host then calls Crosstabs.render(el) for poll pages)
@@ -36,7 +39,8 @@
   function route(hash) {
     if (hash === 'polls') { S.view = 'home'; S.msg = ''; loadHome(); return true; }
     if (hash === 'polls-archive') { S.view = 'archive'; S.msg = ''; if (!S.archBusy) { S.arch = []; S.archMore = true; loadArchive(); } return true; }
-    if (hash === 'polls-new') { S.view = 'new'; S.msg = ''; if (!S.form) S.form = { kind: 'choice', q: '', note: '', ans: false, opts: ['', ''], max: 10, low: '', high: '' }; return true; }
+    if (hash === 'polls-new') { S.view = 'new'; S.msg = ''; if (!S.form) S.form = { kind: 'choice', q: '', note: '', ans: false, opts: ['', ''], max: 10, low: '', high: '', as: '' };
+      if (!S.pages && H.signedIn()) { S.pages = 'loading'; H.rpc('ct_my_pages', {}).then(r => { S.pages = r || []; H.render(); }).catch(() => { S.pages = []; }); } return true; }
     if (/^poll=[a-z0-9]{8}$/.test(hash)) { const c = hash.slice(5); S.view = 'poll'; S.msg = ''; S.pending = null;
       if (S.short !== c) { S.short = c; S.poll = null; S.cut = null; S.dim = ''; S.resp = null; S.respOpt = null; S.respGroup = null; S.respAll = false; }
       loadPoll(); return true; }
@@ -70,6 +74,7 @@
     S.pollState = 'loading';
     try { S.poll = await H.rpc('ct_poll', { p_short: S.short }); S.pollState = S.poll ? 'ok' : 'missing'; } catch (x) { S.pollState = 'failed'; }
     if (S.poll && S.poll.can.results) loadResp();
+    S.embStats = null; if (S.poll && S.poll.can.own && S.poll.embed_on) H.rpc('ct_embed_stats', { p_short: S.short }).then(r => { S.embStats = r; H.render(); }).catch(() => { S.embStats = []; });
     if (S.poll && S.poll.can.crosstab && !S.dims) { try { S.dims = await H.rpc('ct_dims', {}); } catch (x) { S.dims = []; } }
     if (S.view === 'poll') H.render();
   }
@@ -176,6 +181,7 @@
       <form data-ct-form="1">
         <div class="ct-kinds" role="radiogroup" aria-label="Kind of poll"><label class="inl"><input type="radio" name="ct-kind" value="choice"${sc ? '' : ' checked'} data-ct-kind="choice"> <span><strong>Pick one</strong>: people choose one of your options</span></label>
           <label class="inl"><input type="radio" name="ct-kind" value="scale"${sc ? ' checked' : ''} data-ct-kind="scale"> <span><strong>Score</strong>: people rate it, e.g. 1 to 10</span></label></div>
+        ${Array.isArray(S.pages) && S.pages.length ? `<label>Post as<select id="ct-as"><option value="">Yourself</option>${S.pages.map(pg => `<option value="${e(pg.ref)}"${f.as === pg.ref ? ' selected' : ''}>${e(pg.name)}</option>`).join('')}</select><span class="ct-note">As an owner or manager you can post as the organisation: the poll shows on its entry, and everyone who manages it can manage the poll.</span></label>` : ''}
         <label>Question<input id="ct-q" maxlength="200" required value="${e(f.q)}" placeholder="${sc ? 'How do you rate the new SailGP race weekend format?' : 'Who will win SailGP season 7?'}"></label>
         <label>Note (optional)<textarea id="ct-note" maxlength="500" rows="2">${e(f.note)}</textarea></label>
         ${sc ? `<fieldset class="ct-opts"><legend>Score</legend>
@@ -191,7 +197,7 @@
   }
   function readForm() {
     const f = S.form; const v = id => (document.getElementById(id) || {}).value || '';
-    f.q = v('ct-q'); f.note = v('ct-note');
+    f.q = v('ct-q'); f.note = v('ct-note'); if (document.getElementById('ct-as')) f.as = v('ct-as');
     if (f.kind === 'scale') { f.max = +v('ct-max') || 10; f.low = v('ct-low'); f.high = v('ct-high'); }
     else { f.ans = !!(document.getElementById('ct-ans') || {}).checked; f.opts = f.opts.map((_, i) => v('ct-o' + i)); }
   }
@@ -199,7 +205,7 @@
   function pollPage(el) {
     if (S.pollState === 'loading' && !S.poll) { el.innerHTML = '<div class="ct"><p class="ct-note">Loading…</p></div>'; return; }
     if (!S.poll) { el.innerHTML = `<div class="ct"><h2>Poll not found</h2><p class="ct-note">${S.pollState === 'failed' ? 'It couldn’t be loaded just now.' : 'This poll doesn’t exist or has been taken down.'}</p><div class="acts"><button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`; return; }
-    const p = S.poll, c = p.can, total = p.total || 0, counts = new Map((p.counts || []).map(x => [x.idx, x.n]));
+    const p = S.poll, c = p.can, total = p.total || 0, counts = new Map((p.counts || []).map(x => [x.idx, x.n])), tot = Array.isArray(p.counts);
     const closed = p.correct != null;
     let opts;
     if (p.kind === 'scale') {
@@ -208,11 +214,11 @@
           : p.my_vote != null ? `<p>Your score: <strong>${e(p.options[p.my_vote].label)}</strong> out of ${p.options.length}</p>`
           : `<div class="ct-scorebtns" aria-label="The scores">${p.options.map(o => `<span class="ct-score ct-static" style="--c:${col(p, o.idx)}">${e(o.label)}</span>`).join('')}</div>`}
         ${p.low_label || p.high_label ? `<div class="ct-endl"><span>1 = ${e(p.low_label || '')}</span><span>${p.options.length} = ${e(p.high_label || '')}</span></div>` : ''}
-        ${c.results ? `<div class="ct-avg"><strong>${fmtAvg(avg)}</strong> <span>average out of ${p.options.length}</span></div>
+        ${tot ? `<div class="ct-avg"><strong>${fmtAvg(avg)}</strong> <span>average out of ${p.options.length}</span></div>
           <div class="ct-histo">${p.options.map(o => { const n = counts.get(o.idx) || 0; return `<div class="ct-hcol${p.my_vote === o.idx ? ' ct-mine' : ''}" title="${e(o.label)}: ${n} vote${n === 1 ? '' : 's'}"><span class="ct-hn">${n || ''}</span><i style="height:${Math.round(n / max * 100)}%;background:${col(p, o.idx)}"></i><span class="ct-hl">${e(o.label)}</span></div>`; }).join('')}</div>` : ''}</li>`;
     } else opts = p.options.map(o => {
       const n = counts.get(o.idx) || 0, mine = p.my_vote === o.idx, right = closed && p.correct === o.idx;
-      const bar = c.results ? `<span class="ct-bar"><i style="width:${pct(n, total)}%;background:${col(p, o.idx)}"></i></span><span class="ct-pc">${pct(n, total)}%</span>` : '';
+      const bar = tot ? `<span class="ct-bar"><i style="width:${pct(n, total)}%;background:${col(p, o.idx)}"></i></span><span class="ct-pc">${pct(n, total)}%</span>` : '';
       const label = `<span class="ct-ol">${o.ref ? H.refLink(o.ref, o.label) : e(o.label)}${right ? ' <span class="ct-tag ct-done">Right answer</span>' : ''}${mine ? ' <span class="ct-tag">Your vote</span>' : ''}</span>`;
       return `<li class="ct-opt${mine ? ' ct-mine' : ''}">${c.vote ? `<button type="button" class="ct-pick" data-ct-vote="${o.idx}" aria-pressed="${mine}" title="${mine ? 'Your vote' : p.my_vote != null ? 'Change your vote to this' : 'Vote for this'}">${mine ? '●' : '○'}</button>` : ''}${label}${bar}</li>`;
     }).join('');
@@ -222,18 +228,20 @@
         ${p.has_answer ? `<select id="ct-right"><option value="">${closed ? 'Reopen (no right answer yet)' : 'Mark the right answer…'}</option>${p.options.map(o => `<option value="${o.idx}"${p.correct === o.idx ? ' selected' : ''}>${e(o.label)}</option>`).join('')}</select><button type="button" class="btn" data-ct-mod="resolve">Save</button>` : ''}</div>` : '';
     el.innerHTML = `<div class="ct ct-poll"><p class="ct-crumb"><button type="button" class="linky" data-ct-home="1">Polls</button>${p.featured ? ' · <span class="ct-tag">Featured</span>' : ''}${p.hidden ? ' · <span class="ct-tag ct-warn">Taken down</span>' : ''}</p>
       <h2>${e(p.question)}</h2>
-      <div class="ct-meta">${p.author ? `<span>by ${H.personLink(p.author)}</span>` : ''}<span>${e(H.fmtDate(p.created_at))}</span>${c.results ? `<span>${total} vote${total === 1 ? '' : 's'}</span>` : ''}${closed ? `<span>Closed ${e(H.fmtDate(p.resolved_at))}</span>` : ''}</div>
+      <div class="ct-meta">${p.author ? `<span>by ${H.personLink(p.author)}</span>` : ''}<span>${e(H.fmtDate(p.created_at))}</span>${tot ? `<span>${total} vote${total === 1 ? '' : 's'}</span>` : ''}${closed ? `<span>Closed ${e(H.fmtDate(p.resolved_at))}</span>` : ''}</div>
       ${closed ? `<div class="ct-closedbar"><strong>Closed ${e(H.fmtDate(p.resolved_at))}.</strong> The answer: <strong>${e((p.options.find(o => o.idx === p.correct) || {}).label)}</strong>${p.called != null && total ? ` · ${p.called} of ${total} called it (${pct(p.called, total)}%)` : ''}${p.my_vote != null ? (p.my_vote === p.correct ? ' · <span class="ct-tag ct-done">You called it</span>' : ' · <span class="ct-tag">You missed this one</span>') : ''} · <button type="button" class="linky" data-ct-archive="1">More closed polls</button></div>` : ''}
       ${p.note ? `<p class="ct-notep">${e(p.note)}</p>` : ''}
       ${S.msg ? `<div class="msg">${e(S.msg)}</div>` : ''}
       ${c.vote && (S.pending == null || p.my_vote == null) ? voteNote(p) : ''}
       <ul class="ct-opts-list">${opts}</ul>
       ${c.vote && S.pending != null && p.my_vote != null ? voteNote(p) : ''}
+      ${p.posted_by ? `<p class="ct-note">Posted by ${H.personLink(p.posted_by)} for ${e(p.author ? p.author.name : '')}. Only its managers and the editors see this.</p>` : ''}
       ${!c.results ? `<div class="ct-cta">${H.joinHtml('results')}</div>` : ''}
+      ${c.own ? embedBlock(p) : ''}
       ${c.results ? respBlock(p) : ''}
       ${c.results ? cutBlock(p) : ''}
       ${mod}
-      <div class="acts"><button type="button" class="btn" data-ct-copy="1">Copy link</button>${c.own && !p.hidden ? '<button type="button" class="btn" data-ct-withdraw="1">Withdraw my poll</button>' : ''}${H.signedIn() ? '<button type="button" class="btn" data-ct-report="1">Report this poll</button>' : ''}<button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`;
+      <div class="acts"><button type="button" class="btn" data-ct-copy="1">Copy link</button>${c.own && !p.hidden ? `<button type="button" class="btn" data-ct-withdraw="1">${p.as_ref ? 'Withdraw this poll' : 'Withdraw my poll'}</button>` : ''}${H.signedIn() ? '<button type="button" class="btn" data-ct-report="1">Report this poll</button>' : ''}<button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`;
   }
 
   /* D, 13 Dec 2026: make it clear you can change your vote, and that every change is recorded */
@@ -244,6 +252,18 @@
     if (p.my_vote == null) return `<p class="ct-rule">${p.kind === 'scale' ? 'Tap a score' : 'Tap an option'} to vote. You can change your vote while the poll is open, but <strong>every change is recorded</strong> and shown with your name.</p>`;
     const h = p.my_history || [];
     return `<p class="ct-rule">Your vote: <strong>${e(optLabel(p, p.my_vote))}</strong>${h.length ? ` (${e(H.fmtDate(h[h.length - 1].at))})` : ''}.${h.length > 1 ? ` Your record: ${h.map(x => `${e(optLabel(p, x.idx))} (${e(H.fmtDate(x.at))})`).join(' → ')}.` : ''} Changed your mind? Tap another ${p.kind === 'scale' ? 'score' : 'option'}; your earlier votes stay on the record.</p>`;
+  }
+  /* embedding on other websites (D, 13 Dec 2026): a paid feature, for the poll's managers */
+  function embedBlock(p) {
+    if (!p.can.embed) return `<section class="ct-sec ct-emb"><h3>Embed this poll on your website</h3>${H.embedUpgradeHtml()}</section>`;
+    if (!p.embed_on) return `<section class="ct-sec ct-emb"><h3>Embed this poll on your website</h3><p class="ct-note">Show the question and the overall result on another site, such as your own website or blog. Readers click through to vote here; who voted and the crosstabs stay on the book.</p><div class="acts"><button type="button" class="btn go" data-ct-embed="on">Get the embed code</button></div></section>`;
+    const code = `<iframe src="${H.embedUrl(p.short)}" data-ct-poll title="Poll: ${p.question.replace(/"/g, '&quot;')}" loading="lazy" style="width:100%;max-width:640px;height:420px;border:0"></iframe><script async src="${H.embedScript()}"></scr` + `ipt>`;
+    const st = S.embStats;
+    return `<section class="ct-sec ct-emb"><h3>Embed this poll on your website</h3><p class="ct-note">Paste this where the poll should appear (in WordPress, use a Custom HTML block). It shows the question and the overall result; clicks open the poll here to vote.</p>
+      <textarea class="ct-code" readonly rows="4" id="ct-embcode">${e(code)}</textarea>
+      <div class="acts"><button type="button" class="btn go" data-ct-embcopy="1">Copy the code</button><a class="btn" href="${e(H.embedUrl(p.short))}" target="_blank" rel="noopener">Preview</a><button type="button" class="btn" data-ct-embed="off">Turn embedding off</button></div>
+      <h4 class="ct-sub">Where it’s been seen</h4>${!Array.isArray(st) ? '<p class="ct-note">Loading…</p>' : !st.length ? '<p class="ct-note">No views from other websites yet.</p>'
+        : `<ul class="ct-plist">${st.map(x => `<li>${e(x.site)}: ${x.views} view${x.views === 1 ? '' : 's'}, ${x.clicks} click${x.clicks === 1 ? '' : 's'} through</li>`).join('')}</ul>`}</section>`;
   }
   function respBlock(p) {
     const r = S.resp, byIdx = new Map(p.options.map(o => [o.idx, p.kind === 'scale' ? o.label + '/' + p.options.length : o.label]));
@@ -302,7 +322,7 @@
       if (t.closest('[data-ct-home]')) { ev.preventDefault(); H.go('polls'); return; }
       if (t.closest('[data-ct-archive]')) { ev.preventDefault(); H.go('polls-archive'); return; }
       if (t.closest('[data-ct-archmore]')) { ev.preventDefault(); loadArchive(); return; }
-      if (t.closest('[data-ct-new]')) { ev.preventDefault(); S.form = { kind: 'choice', q: '', note: '', ans: false, opts: ['', ''], max: 10, low: '', high: '' }; H.go('polls-new'); return; }
+      if (t.closest('[data-ct-new]')) { ev.preventDefault(); S.form = { kind: 'choice', q: '', note: '', ans: false, opts: ['', ''], max: 10, low: '', high: '', as: '' }; H.go('polls-new'); return; }
       if (b = t.closest('[data-ct-kind]')) { readForm(); S.form.kind = b.dataset.ctKind; H.render(); return; }
       if (t.closest('[data-ct-addopt]')) { ev.preventDefault(); readForm(); S.form.opts.push(''); H.render(); return; }
       if (b = t.closest('[data-ct-rmopt]')) { ev.preventDefault(); readForm(); S.form.opts.splice(+b.dataset.ctRmopt, 1); H.render(); return; }
@@ -327,6 +347,10 @@
       if (t.closest('[data-ct-withdraw]')) { ev.preventDefault();
         try { S.poll = await H.rpc('ct_moderate', { p_short: S.short, p_action: 'withdraw', p_idx: null }); S.msg = 'Your poll is withdrawn: only you and the editors can see it now.'; } catch (x) { S.msg = errText(x.message); }
         H.render(); return; }
+      if (b = t.closest('[data-ct-embed]')) { ev.preventDefault();
+        try { S.poll = await H.rpc('ct_embed_set', { p_short: S.short, p_on: b.dataset.ctEmbed === 'on' }); S.embStats = []; S.msg = b.dataset.ctEmbed === 'on' ? 'Embedding is on. Copy the code below.' : 'Embedding is off: the poll no longer shows on other websites.'; } catch (x) { S.msg = errText(x.message); }
+        H.render(); return; }
+      if (t.closest('[data-ct-embcopy]')) { ev.preventDefault(); const ta = document.getElementById('ct-embcode'); try { await navigator.clipboard.writeText(ta.value); S.msg = 'Embed code copied.'; } catch (x) { ta.select(); S.msg = 'Select the code and copy it.'; } H.render(); return; }
       if (t.closest('[data-ct-copy]')) { ev.preventDefault(); try { await navigator.clipboard.writeText(H.shareUrl(S.short)); S.msg = 'Link copied.'; } catch (x) { S.msg = H.shareUrl(S.short); } H.render(); return; }
       if (t.closest('[data-ct-report]')) { ev.preventDefault(); H.report(S.short); return; }
     });
@@ -339,7 +363,7 @@
       if (!sc && opts.length < 2) { S.msg = 'A poll needs at least 2 options.'; return H.render(); }
       S.busy = true; S.msg = ''; H.render();
       try { const sh = await H.rpc('ct_create', { p_question: S.form.q.trim(), p_note: S.form.note.trim(), p_options: opts, p_has_answer: sc ? false : S.form.ans,
-          p_kind: S.form.kind, p_scale_max: sc ? S.form.max : null, p_low: sc ? S.form.low.trim() : '', p_high: sc ? S.form.high.trim() : '' });
+          p_kind: S.form.kind, p_scale_max: sc ? S.form.max : null, p_low: sc ? S.form.low.trim() : '', p_high: sc ? S.form.high.trim() : '', p_as: S.form.as || null });
         S.busy = false; S.form = null; S.lists = {}; DASH = null; S.person.clear(); H.go('poll=' + sh); }
       catch (x) { S.busy = false; S.msg = errText(x.message); H.render(); }
     }, true);

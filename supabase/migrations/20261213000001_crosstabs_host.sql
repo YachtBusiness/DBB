@@ -22,7 +22,8 @@ insert into crosstabs_host.settings values
   ('create_per_day', '5'),
   ('fan_groups', '12'),        -- the cut "Fan of" shows the biggest N fan groups
   ('teaser_dim', 'role'),      -- the one cut everyone (visitors too) sees on featured polls, as a taste of crosstabs
-  ('index_min_votes', '5');    -- a poll's public page may be indexed by search engines once featured or with this many votes
+  ('index_min_votes', '5'),    -- a poll's public page may be indexed by search engines once featured or with this many votes
+  ('public_totals', 'true');   -- overall results (bars, averages) for everyone, visitors and embeds included; who voted and the cuts stay signed-in / paid
 revoke all on crosstabs_host.settings from public, anon, authenticated;
 
 create or replace function crosstabs_host.setting(p_key text) returns text
@@ -108,5 +109,27 @@ language sql stable security definer set search_path to '' as $$
   select 'club', coalesce(a.entity_id, lower(btrim(a.value))), coalesce((select e.name from public.entities e where e.id = a.entity_id), a.value)
     from public.profile_answers a where a.user_id = p_user and a.question = 'home_club'
 $$;
+
+revoke all on all functions in schema crosstabs_host from public, anon, authenticated;
+
+-- polls posted as a page of the host site (D, 13 Dec 2026): owners and managers of an entry in the book (an
+-- organisation, team, club, event...) can post a poll as that entry, free. The person who posted it is recorded.
+create or replace function crosstabs_host.can_post_as(p_user uuid, p_ref text) returns boolean
+language sql stable security definer set search_path to '' as $$
+  select p_user is not null and p_ref is not null and exists (select 1 from public.org_roles r join public.members m on m.user_id = r.user_id and m.status = 'member'
+                                                               where r.entity_id = p_ref and r.user_id = p_user) $$;
+create or replace function crosstabs_host.pages_for(p_user uuid) returns table (ref text, name text)
+language sql stable security definer set search_path to '' as $$
+  select e.id, e.name from public.org_roles r join public.entities e on e.id = r.entity_id and e.status = 'curated'
+   join public.members m on m.user_id = r.user_id and m.status = 'member'
+   where r.user_id = p_user order by e.name $$;
+create or replace function crosstabs_host.page(p_ref text) returns jsonb
+language sql stable security definer set search_path to '' as $$
+  select jsonb_build_object('name', e.name, 'photo', null, 'link', 'e:' || e.id, 'page', true) from public.entities e where e.id = p_ref $$;
+-- embedding a poll on another website is for paying members (and editors), for polls they made or manage
+create or replace function crosstabs_host.can_embed(p_user uuid) returns boolean
+language sql stable security definer set search_path to '' as $$
+  select crosstabs_host.is_moderator(p_user)
+      or exists (select 1 from public.members m where m.user_id = p_user and m.status = 'member' and m.tier = 'paid') $$;
 
 revoke all on all functions in schema crosstabs_host from public, anon, authenticated;

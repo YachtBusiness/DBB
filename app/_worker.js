@@ -205,7 +205,7 @@ function teaserHtml(t, kind, labels) {
     const avg = kind === 'scale' && g.n ? (g.counts.reduce((a, c) => a + c.n * (c.idx + 1), 0) / g.n).toFixed(1) : '';
     return `<tr><td class="l">${esc(POLL_SITE.groupLabel(t.dim, g.val, g.label))}</td><td><div class="bar">${g.counts.filter((c) => c.n).map((c) => `<i style="width:${Math.round(c.n / g.n * 100)}%;background:${pcol(kind, c.idx, labels.length)}"></i>`).join('')}</div></td><td class="n">${avg ? `<strong>${avg}</strong> · ` : ''}${g.n}</td></tr>`;
   }).join('');
-  return `<div class="tz"><h3>Crosstab: ${esc(t.label)}</h3>${leg}<table>${rows}</table><p class="m">Members and superfans can cut every poll by fan group, nationality, age, gender and home club.</p></div>`;
+  return `<div class="tz"><h3>Crosstab: ${esc(t.label)}</h3>${leg}<table>${rows}</table><p class="m">Superfans can cut every poll by fan group, nationality, age, gender and home club.</p></div>`;
 }
 function pollHead(title, desc, canon, noindex) {
   return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -219,11 +219,14 @@ async function pollPageHtml(hostname, base, code) {
   const p = await ctCall(hostname, 'ct_public', { p_short: code });
   if (!p) return null;
   const t = p.featured ? await ctCall(hostname, 'ct_teaser', { p_short: code }).catch(() => null) : null;
-  const labels = p.options || [], closed = !!p.resolved_at;
+  const labels = p.options || [], closed = !!p.resolved_at, counts = p.counts, tot = counts ? counts.reduce((a, b) => a + b, 0) : 0;
   const desc = `${p.question} A poll on ${POLL_SITE.name}${p.author ? `, asked by ${p.author}` : ''}. ${closed ? `Closed: the answer was ${p.answer}.` : 'Vote, change your mind, and see how members and fans answered.'}`;
+  /* overall results are public (D, 13 Dec 2026); who voted and the cuts are on the book */
   const opts = p.kind === 'scale'
-    ? `<p>Score from 1 to ${labels.length}${p.low_label ? `: 1 = ${esc(p.low_label)}` : ''}${p.high_label ? `, ${labels.length} = ${esc(p.high_label)}` : ''}.</p><div class="scale">${labels.map((l, i) => `<span style="border-color:${pcol('scale', i, labels.length)}">${esc(l)}</span>`).join('')}</div>`
-    : `<ol class="opts">${labels.map((l) => `<li>${esc(l)}${closed && l === p.answer ? ' <span class="tag">The answer</span>' : ''}</li>`).join('')}</ol>`;
+    ? `<p>Score from 1 to ${labels.length}${p.low_label ? `: 1 = ${esc(p.low_label)}` : ''}${p.high_label ? `, ${labels.length} = ${esc(p.high_label)}` : ''}.</p><div class="scale">${labels.map((l, i) => `<span style="border-color:${pcol('scale', i, labels.length)}">${esc(l)}</span>`).join('')}</div>
+      ${counts && tot ? `<p><strong style="font-size:24px">${(counts.reduce((a, n, i) => a + n * (i + 1), 0) / tot).toFixed(1)}</strong> average out of ${labels.length} · ${tot} vote${tot === 1 ? '' : 's'}</p>` : ''}`
+    : `<ol class="opts">${labels.map((l, i) => { const pc = counts && tot ? Math.round(counts[i] / tot * 100) : null;
+        return `<li>${esc(l)}${closed && l === p.answer ? ' <span class="tag">The answer</span>' : ''}${pc != null ? `<div class="bar" style="margin-top:6px"><i style="width:${pc}%;background:${pcol('choice', i, labels.length)}"></i></div><span class="m">${pc}%</span>` : ''}</li>`; }).join('')}</ol>${counts ? `<p class="m">${tot} vote${tot === 1 ? '' : 's'}</p>` : ''}`;
   return pollHead(`${p.question} · Polls · ${POLL_SITE.name}`, desc, `${base}polls/${p.short}`, !p.indexable) + `
 <p class="n"><a href="${base}polls">Polls</a>${p.featured ? ' · <span class="tag">Featured</span>' : ''}</p>
 <h1>${esc(p.question)}</h1>
@@ -253,6 +256,54 @@ ${closed.length ? `<h3>Recently closed</h3><ol>${closed.map(li).join('')}</ol>` 
 </main></body></html>`;
 }
 
+/* /polls/<code>/embed: the poll for other websites (D, 13 Dec 2026). Only polls a paying member has switched on for
+   embedding. Shows the question and the overall result (bars, or the average for scores); voting, who voted and the
+   crosstabs happen on the book (options open the poll there in a new tab). Counts views and clicks by site. */
+function embedHtml(p, base, sb) {
+  const labels = p.options || [], counts = p.counts || labels.map(() => 0), t = counts.reduce((a, b) => a + b, 0), closed = !!p.resolved_at;
+  const url = `${base}#poll=${p.short}`;
+  let body;
+  if (p.kind === 'scale') {
+    const mx = Math.max(1, ...counts), avg = t ? (counts.reduce((a, n, i) => a + n * (i + 1), 0) / t).toFixed(1) : '–';
+    body = `<div class="avg"><strong>${avg}</strong> <span>average out of ${labels.length} · ${t} vote${t === 1 ? '' : 's'}</span></div>
+<div class="hist">${counts.map((n, i) => `<a class="hc" href="${url}" target="_blank" rel="noopener" data-c="1" title="${esc(labels[i])}: ${n}"><span class="hn">${n || ''}</span><i style="height:${Math.round(n / mx * 100)}%;background:${pcol('scale', i, labels.length)}"></i><span class="hl">${esc(labels[i])}</span></a>`).join('')}</div>
+${p.low_label || p.high_label ? `<div class="ends"><span>1 = ${esc(p.low_label || '')}</span><span>${labels.length} = ${esc(p.high_label || '')}</span></div>` : ''}`;
+  } else {
+    body = `<ul class="opts">${labels.map((l, i) => { const pc = t ? Math.round(counts[i] / t * 100) : 0;
+      return `<li><a href="${url}" target="_blank" rel="noopener" data-c="1"><span class="l">${esc(l)}${closed && l === p.answer ? ' <b class="ok">✓ The answer</b>' : ''}</span><span class="bar"><i style="width:${pc}%;background:${pcol('choice', i, labels.length)}"></i></span><span class="pc">${pc}%</span></a></li>`; }).join('')}</ul>
+<p class="tot">${t} vote${t === 1 ? '' : 's'}</p>`;
+  }
+  return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>${esc(p.question)}</title><style>
+:root{--ink:#0e1d3a;--muted:#5a6680;--line:#dde3ee;--surface:#fff;--navy:#12264d}
+@media (prefers-color-scheme:dark){:root{--ink:#e8edf7;--muted:#9aa6bf;--line:#2a3550;--surface:#111d36;--navy:#8db4ff}}
+*{box-sizing:border-box}html,body{margin:0;background:transparent}body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+h1{font:600 18px/1.3 system-ui,sans-serif;margin:0 0 4px}.m{color:var(--muted);font-size:12.5px;margin:0 0 10px}
+.opts{list-style:none;margin:0;padding:0}.opts li{margin:0 0 6px}.opts a{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr) 42px;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;color:inherit;text-decoration:none}
+.opts a:hover{border-color:var(--navy)}.l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%}.pc{text-align:right;font-variant-numeric:tabular-nums}
+.ok{color:#1f7a6f;font-weight:600;font-size:12px}.tot{color:var(--muted);font-size:12.5px;margin:4px 0 0}
+.avg strong{font-size:26px;color:var(--navy)}.avg span{color:var(--muted);font-size:13px}
+.hist{display:flex;align-items:flex-end;gap:3px;height:100px;margin-top:6px}.hc{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;text-decoration:none;color:inherit}.hc i{display:block;width:100%;border-radius:3px 3px 0 0;min-height:2px}.hn{font-size:11px;color:var(--muted)}.hl{font-size:12px;margin-top:2px}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:4px}
+.closed{background:rgba(42,157,143,.12);border:1px solid #2a9d8f;border-radius:8px;padding:6px 10px;font-size:13.5px;margin:0 0 10px}
+.go{display:inline-block;margin-top:10px;padding:8px 14px;border-radius:8px;background:#12264d;color:#fff;text-decoration:none;font-size:14px}
+.pw{margin-top:10px;font-size:12px;color:var(--muted)}.pw a{color:inherit}
+</style></head><body><div class="card" id="c">
+<h1>${esc(p.question)}</h1><p class="m">${p.author ? `${esc(p.author)} · ` : ''}${p.kind === 'scale' ? 'Score' : 'Poll'}</p>
+${closed ? `<p class="closed"><strong>Closed.</strong> The answer: <strong>${esc(p.answer || '')}</strong></p>` : ''}
+${body}
+<a class="go" href="${url}" target="_blank" rel="noopener" data-c="1">${closed ? 'See the full results' : 'Vote on The Dark Blue Book'}</a>
+<p class="pw">Who voted what, and results by group: on <a href="${base}polls/${esc(p.short)}" target="_blank" rel="noopener">${esc(POLL_SITE.name)}</a></p>
+</div><script>
+(function(){var S=${JSON.stringify(sb)},code=${JSON.stringify(p.short)},site=document.referrer||'';
+function hit(k){try{fetch(S[0]+'/rest/v1/rpc/ct_embed_hit',{method:'POST',keepalive:true,headers:{apikey:S[1],'Content-Type':'application/json'},body:JSON.stringify({p_short:code,p_site:site,p_kind:k})})}catch(e){}}
+hit('view');document.addEventListener('click',function(e){var a=e.target.closest('[data-c]');if(a)hit('click')});
+function size(){try{parent.postMessage({ctPollHeight:document.getElementById('c').getBoundingClientRect().height+4},'*')}catch(e){}}
+size();window.addEventListener('resize',size);
+})();</script></body></html>`;
+}
+
 function rss(list) {
   const items = list.slice(0, 100).map((s) => {
     const names = s.ents.map((e) => e.name).join(', ');
@@ -277,7 +328,8 @@ export default {
     const one = path.match(/^\/jobs\/([0-9a-f]{8})$/);
     const mon = path.match(/^\/news\/(20\d\d-(?:0[1-9]|1[0-2]))$/);
     const poll = path.match(/^\/polls\/([a-z0-9]{8})$/);
-    if (path !== '/news' && path !== '/news.xml' && path !== '/jobs' && path !== '/sitemap.xml' && path !== '/polls' && !poll && !one && !mon) return env.ASSETS.fetch(request);
+    const emb = path.match(/^\/polls\/([a-z0-9]{8})\/embed$/);
+    if (path !== '/news' && path !== '/news.xml' && path !== '/jobs' && path !== '/sitemap.xml' && path !== '/polls' && !poll && !emb && !one && !mon) return env.ASSETS.fetch(request);
     const cache = caches.default, key = new Request(u.origin + path);
     const hit = await cache.match(key);
     if (hit) return hit;
@@ -290,6 +342,18 @@ export default {
         res.headers.set('Cache-Control', 'public, max-age=300');
         if (u.hostname !== 'app.darkbluebook.com') res.headers.set('X-Robots-Tag', 'noindex');
         if (j) ctx.waitUntil(cache.put(key, res.clone()));
+        return res;
+      }
+      if (emb) {
+        const base = u.hostname === 'app.darkbluebook.com' ? APP : u.origin + '/';
+        const p = await ctCall(u.hostname, 'ct_embed', { p_short: emb[1] });
+        res = new Response(p ? embedHtml(p, base, LIVE_HOSTS.includes(u.hostname) ? DB.live : DB.sandbox)
+          : `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><p style="font:14px system-ui;color:#5a6680">This poll isn’t available here. <a href="${base}polls" target="_blank" rel="noopener">See the polls on ${esc(POLL_SITE.name)}</a></p>`,
+          { status: p ? 200 : 404, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+        res.headers.set('Cache-Control', 'public, max-age=60');
+        res.headers.set('X-Robots-Tag', 'noindex');
+        res.headers.set('Content-Security-Policy', 'frame-ancestors *'); /* embeds may sit inside other websites */
+        if (p) ctx.waitUntil(cache.put(key, res.clone()));
         return res;
       }
       if (path === '/polls' || poll) {
