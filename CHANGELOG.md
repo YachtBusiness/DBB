@@ -1,6 +1,11 @@
 # Changelog
 
-Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 1.0 membership network opens · 1.x events and intros. Small fixes in between are 0.x.1, 0.x.2 and so on.
+Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 0.6 Marketplace, Messages, cards, fans · 0.7 polls · **1.0 (14 Dec 2026): the book as it stands, called 1.0 by D** · 1.x next: organisations ready for B2B, the public launch of membership, events and intros. Small fixes are 1.0.1, 1.0.2 and so on; new features 1.1, 1.2.
+
+## 1.0.0 (14 December 2026)
+
+D (14 Dec 2026): "I feel we are in 1.0.0 territory now." The version live since 0.7.2 is called 1.0: the public map, editing, applications and readers, profiles and organisations, news, calendar, media, jobs, points, notes and the Dashboard, payments, the Marketplace and Messages, community editors, the member's card, I'm a fan, About you and reader profiles, and Polls, Predictions and Punditry. No feature changes: a What's new entry and service worker cache `dbb-1.0.0`.
+- The roadmap's old "1.0: membership network opens publicly" list (member guidelines, privacy and security work, member directory) is now "Before the public launch".
 
 ## 0.7.2 (13 December 2026)
 

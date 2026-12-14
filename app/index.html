@@ -3788,6 +3788,12 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');i
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'1.0.0',d:'2026-12-14',t:'The Dark Blue Book 1.0',i:['Six weeks after the first public map, The Dark Blue Book is 1.0: the who’s who of yacht racing, and a network for the people in it.',
+   'The map: sailors, teams, clubs, events, sponsors, suppliers and media, and how they connect, with news, the calendar, media and jobs.',
+   'Members: your own entry and roles, your card for events, the Marketplace and Messages, event attendance and contact details for paid members.',
+   'Fans: readers join free, say what they’re a fan of, fill in About you and get a profile of their own.',
+   'Polls, Predictions and Punditry: vote, change your mind on the record, see the crosstabs, add your take, and embed polls on your own site.',
+   'Thank you to everyone who has joined, tested and told us what was broken. More soon.']},
  {v:'0.7.2',d:'2026-12-13',t:'Other answers and takes on polls',i:['Polls can have an Other answer: vote Other and say what. Only the poll’s owner and the editors see what you wrote, and they can turn a popular one into a real answer, with everyone who wrote it moved onto it.',
    'Takes: paid members can add a one-line take to their vote, shown with their name and answer. Anyone signed in can like a take or report it; no replies. The most liked takes show first, and visitors see the top three.'],
    e:['Database: options.is_other, other_text, takes, take_likes, take_reports; ct_vote takes p_other, ct_others, ct_take_set, ct_takes, ct_take_act, ct_takes_set; ct_edit_option add_other and promote (migration 20261213000007).']},
