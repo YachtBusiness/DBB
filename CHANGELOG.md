@@ -2,6 +2,13 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 0.6 Marketplace, Messages, cards, fans · 0.7 polls · **1.0 (14 Dec 2026): the book as it stands, called 1.0 by D** · 1.x next: organisations ready for B2B, the public launch of membership, events and intros. Small fixes are 1.0.1, 1.0.2 and so on; new features 1.1, 1.2.
 
+## 1.1.0 (14 December 2026)
+
+- Google (D, 13–14 Dec): join as a reader, apply to be listed, or sign in with Google's own button (Google Identity Services, client `769766068263-…`). The `reader` function (action `google`) and the `apply` function (`google`) check the ID token with Google (our client ID, verified email); Google-confirmed emails need no confirm link, so reader accounts are confirmed straight away and applications go straight to the editors. Joining asks for the 18+/privacy tick (an Almost there step if not ticked first). Supabase's own sign-up stays off. No database changes.
+- Notifications for editors (D, 14 Dec): web push when an application is waiting (members.status unconfirmed → pending) or a claim is made. Turned on per device from the Editor dashboard (Notifications tile: turn on/off, Send a test, devices). Table `push_subs`; functions `push_subscribe`, `push_unsubscribe` (editors), `push_key_ok`, `push_vapid`, `push_vapid_init`, `push_targets`, `push_result` (service role), `push_send`; triggers `push_application`, `push_claim`; Vault `push_secret`, `push_url`, and the VAPID key pair made by the new `push` Edge Function on first use. Service worker shows the notification and opens the Editor dashboard. Migration 20261214000001.
+- Privacy notice: Google sign-in, notifications, Google as a processor.
+- preview.darkbluebook.com and sandbox.darkbluebook.com recognised by the app and the functions. Service worker cache `dbb-1.1.0`.
+
 ## 1.0.0 (14 December 2026)
 
 D (14 Dec 2026): "I feel we are in 1.0.0 territory now." The version live since 0.7.2 is called 1.0: the public map, editing, applications and readers, profiles and organisations, news, calendar, media, jobs, points, notes and the Dashboard, payments, the Marketplace and Messages, community editors, the member's card, I'm a fan, About you and reader profiles, and Polls, Predictions and Punditry. No feature changes: a What's new entry and service worker cache `dbb-1.0.0`.
