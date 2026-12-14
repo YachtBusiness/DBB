@@ -3720,6 +3720,7 @@ async function openDashboard(){rpc('community_editor_board',{}).then(r=>{CE_LIST
   const heavy=await rpc('msg_heavy',{p_min:100}).catch(()=>[]);
   /* 12 Dec 2026: home clubs members and readers wrote in that aren't in the book, most mentioned first */
   const clubsMissing=await rpc('profile_clubs_missing',{p_limit:50}).catch(()=>[]);
+  await pushCheck();
   pendingApps=apps.length;pendingClaims=claims.length;openReports=reps.length;
   // housekeeping, from the book already loaded
   /* not on the map: entries that can't be reached from The Dark Blue Book through real links. "Listed in" placeholders
@@ -3757,6 +3758,7 @@ function listDashboard(){
     R.map(r=>li(`<strong>${esc(r.name||'(no name)')}</strong> <span class="role">${r.status==='reader'?'reader':'not confirmed yet'}</span>${r.news_ok?' <span class="role">news</span>':''}`,`<span>${esc(r.email||'')}</span><span>signed up ${day(r.signed_up_at)}</span>`)),
     `<span class="note">${rOk.length} ${rOk.length===1?'reader':'readers'} in all, ${rOk.filter(r=>r.news_ok).length} want news. The count is sign-ups in the last 7 days; unconfirmed ones are deleted after 7 days.</span>`,'No reader sign-ups yet.');
   const tiles=[
+    pushTile(),
     tile('apps','Applications waiting',D.apps.length,D.apps.map(a=>li(`<strong>${esc(a.name||'(no name)')}</strong>`,`<span>applied ${day(a.applied_at)}</span>`)),'<button type="button" class="btn" data-apps="1">Open applications</button>','No applications waiting.'),
     readersTile,
     tile('ce','Community editors: entries and links touched',CE_LIST.length,CE_LIST.map(c=>li(`${c.entity_id&&E.has(c.entity_id)?ent(c.entity_id):`<strong>${esc(c.name||'member')}</strong>`}`,`<span>${Number(c.entries)+Number(c.links)} touched</span><span>${c.entries} ${c.entries==1?'entry':'entries'}, ${c.links} ${c.links==1?'link':'links'}</span><span>${c.last_change?'last change '+day(c.last_change):'no changes yet'}</span><span>since ${day(c.added_at)}</span>`)),'<span class="note">Each entry or link counts once per community editor, however often they change it. Make someone a community editor from their entry.</span>','No community editors yet.'),
@@ -3782,6 +3784,48 @@ function listDashboard(){
     <div class="acts"><button type="button" class="btn" data-cancel="1">Back to the map</button></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dashboard]');if(!b)return;e.preventDefault();const m=document.getElementById('menu');if(m)m.hidden=true;dashOpen.clear();paint();showPanel();openDashboard().then(()=>{panel.scrollTop=0});syncHash()});
 panel.addEventListener('click',e=>{const b=e.target.closest('[data-dashmore]');if(!b)return;const k=b.dataset.dashmore;dashOpen.has(k)?dashOpen.delete(k):dashOpen.add(k);render()});
+
+/* ---------- notifications on this device (D, 14 Dec 2026) ----------
+   Editors only for now: a web push when an application or claim needs approval (database triggers call the push
+   function). Turned on per device from the Editor dashboard. On iPhone and iPad, web push only works once the book is
+   added to the Home Screen and opened from there. */
+let PUSH={state:'unknown',devices:[],msg:''};
+const pushIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const pushInstalled=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function pushDevice(){const u=navigator.userAgent,os=pushIOS()?(/iPad/.test(u)||navigator.maxTouchPoints>1&&/Mac/.test(u)?'iPad':'iPhone'):/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':/Linux/.test(u)?'Linux':'Device';
+  const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'browser';return`${os}, ${pushInstalled()?'installed app':br}`}
+async function pushFn(body){const t=await token();const r=await fetch(`${SB_URL}/functions/v1/push`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'failed');return j}
+async function pushCheck(){PUSH.msg=PUSH.msg||'';
+  PUSH.devices=await apiGet('push_subs?select=endpoint,device,created_at,last_sent_at&order=created_at').catch(()=>[]);
+  if(!('serviceWorker' in navigator)||!('Notification' in window)||!('PushManager' in window)){PUSH.state=pushIOS()&&!pushInstalled()?'ios':'unsupported';return}
+  if(Notification.permission==='denied'){PUSH.state='denied';return}
+  try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();
+    PUSH.state=sub&&PUSH.devices.some(d=>d.endpoint===sub.endpoint)?'on':'off'}catch(_){PUSH.state='off'}}
+function pushTile(){const n=PUSH.devices.length,st=PUSH.state;
+  const said={on:'On for this device.',off:'Off for this device.',denied:'Blocked for this site in this browser’s settings. Allow notifications for the book there, then come back.',
+    ios:'On iPhone and iPad, add the book to your Home Screen first (Share, then Add to Home Screen), open it from there and turn notifications on.',
+    unsupported:'This browser can’t receive notifications from the book.',unknown:'Checking…'}[st];
+  const btn=st==='on'?'<button type="button" class="btn" data-push="test">Send a test</button><button type="button" class="btn" data-push="off">Turn off</button>'
+    :st==='off'?'<button type="button" class="btn go" data-push="on">Turn on for this device</button>':'';
+  return`<section class="dt${st==='on'?'':' has'}"><h3>Notifications <span class="cnt">${n} ${n===1?'device':'devices'}</span></h3>
+    <p class="note">Tells you when an application or a claim needs approval, even when the book isn’t open.</p>
+    ${PUSH.msg?`<div class="msg">${esc(PUSH.msg)}</div>`:''}<p><strong>${esc(said)}</strong></p>
+    ${n?`<ul class="rel">${PUSH.devices.map(d=>`<li><div class="rl"><strong>${esc(d.device||'Device')}</strong></div><div class="meta"><span>since ${new Date(d.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span>${d.last_sent_at?`<span>last sent ${new Date(d.last_sent_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span>`:''}</div></li>`).join('')}</ul>`:''}
+    <div class="acts">${btn}</div></section>`}
+function pushKey(b64){const p='='.repeat((4-b64.length%4)%4),raw=atob((b64+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
+panel.addEventListener('click',async e=>{const b=e.target.closest('[data-push]');if(!b||b.disabled)return;e.preventDefault();b.disabled=true;const act=b.dataset.push;PUSH.msg='';
+  try{const reg=await navigator.serviceWorker.ready;
+    if(act==='on'){if(await Notification.requestPermission()!=='granted')throw new Error('Notifications weren’t allowed.');
+      const {key}=await pushFn({action:'key'});let sub=await reg.pushManager.getSubscription();
+      if(sub&&sub.options&&sub.options.applicationServerKey){const a=new Uint8Array(sub.options.applicationServerKey),k=pushKey(key);if(a.length!==k.length||a.some((x,i)=>x!==k[i])){await sub.unsubscribe();sub=null}}
+      if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKey(key)});
+      const j=sub.toJSON();await rpc('push_subscribe',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_device:pushDevice()});
+      await pushFn({action:'test'}).catch(()=>{});PUSH.msg='Notifications are on. A test is on its way.'}
+    else if(act==='off'){const sub=await reg.pushManager.getSubscription();if(sub){await rpc('push_unsubscribe',{p_endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}PUSH.msg='Notifications are off for this device.'}
+    else if(act==='test'){const r=await pushFn({action:'test'});PUSH.msg=r.sent?`Test sent to ${r.sent} ${r.sent===1?'device':'devices'}.`:'Nothing was sent: no device answered.'}
+  }catch(err){PUSH.msg=String(err&&err.message||err).replace(/^Error: /,'')||'That didn’t work.'}
+  await pushCheck();if(mode==='dashboard')render()});
 
 /* ---------- what's new (0.3.21) ---------- */
 /* Plain-English release notes at #update, newest first. Add an entry here with each release that goes live.
