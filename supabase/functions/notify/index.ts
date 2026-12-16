@@ -142,7 +142,7 @@ Deno.serve(async (req) => {
       await send(inv.email, `Invitation: help manage ${inv.org} on The Dark Blue Book`, [
         `Hi ${first(inv.name || "")},`,
         `${inv.by || "The owner"} has invited you to help manage the profile of ${inv.org} on The Dark Blue Book.`,
-        `Sign in to accept or decline it on your Dashboard: ${APP}#account`,
+        `Sign in to accept or decline it, under You: ${APP}#account`,
       ]);
     } else if (inv && inv.email && inv.kind === "member_role") {
       await send(inv.email, `You can now manage ${inv.org} on The Dark Blue Book`, [
@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
       await send(inv.email, `Invitation: help manage ${inv.org} on The Dark Blue Book`, [
         `Hello,`,
         `${inv.by || "The owner"} has invited you to help manage the profile of ${inv.org} on The Dark Blue Book, the who's who of the business of yacht racing.`,
-        `To accept, first apply to join. It's free and takes a few minutes; please use this email address. Once an editor has accepted your application, the invitation will be waiting on your Dashboard: ${link}`,
+        `To accept, first apply to join. It's free and takes a few minutes; please use this email address. Once an editor has accepted your application, sign in and the invitation will be waiting under You: ${link}`,
         `The invitation lasts 7 days.`,
       ]);
     }
