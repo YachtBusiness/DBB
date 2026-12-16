@@ -3951,7 +3951,10 @@ panel.addEventListener('click',async e=>{const b=e.target.closest('[data-push]')
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
- {v:'1.2.0',d:'2026-12-16',t:'Polls: pick more than one, and rankings',i:['Two new kinds of poll. Pick any lets people choose more than one answer (as many as they like, or up to a number you set). Ranking asks them to put your options in order, such as your favourite sailing venues from 1 to 10.',
+ {v:'1.2.0',d:'2026-12-16',t:'A new way around, and two new kinds of poll',i:['Finding your way around is simpler: Home, Explore, Polls, Market and You. On phones they’re in a bar at the bottom of the screen; on a computer they’re at the top.',
+   'Home opens with your bookmarks, then anything waiting for you, polls, the latest news and what’s on next. News and Calendar are tabs at the top, and All media takes you to the Media page, which you can now bookmark.',
+   'Explore has the search, the map and Media. Market has the Marketplace and Jobs. You has your profile, card, notes, points and the rest of what was on your Dashboard. Messages is the icon at the top.',
+   'Two new kinds of poll. Pick any lets people choose more than one answer (as many as they like, or up to a number you set). Ranking asks them to put your options in order, such as your favourite sailing venues from 1 to 10.',
    'To rank, tap the options in order, then use the arrows to adjust. The result lists them by average position, with how many people put each one first.',
    'Already have a pick one poll? Edit poll can let people pick more than one answer. Votes so far are kept.'],
    e:['Database: poll kinds multi and rank, polls.max_picks, votes.picks; ct_ballot, ct_multi_set, ct_create takes p_max_picks (migration 20261216000001).']},
