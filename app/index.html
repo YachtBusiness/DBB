@@ -419,7 +419,7 @@ body.in .join .acct[data-acct]{display:none}
 <noscript><p style="padding:12px 20px;margin:0;background:#fff3cd;color:#12264d">The map needs JavaScript. You can still read the <a href="/news">yacht racing news</a> or the <a href="/privacy">privacy notice</a>.</p></noscript>
 <div class="offbar" id="offbar" hidden role="status"></div>
 <header class="top">
-  <div class="brand"><h1><a href="./" class="home" id="home" title="Back to the overview">The Dark Blue Book</a></h1><span><span class="tagl">The who's who of yacht racing</span> <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.6.5</a></span></div>
+  <div class="brand"><h1><a href="./" class="home" id="brandlink" title="Back to the overview">The Dark Blue Book</a></h1><span><span class="tagl">The who's who of yacht racing</span> <a href="#update" id="ver" data-updates="1" title="What’s new" style="opacity:.6;margin-left:6px;color:inherit;font-size:smaller">v0.6.5</a></span></div>
   <nav class="topnav" aria-label="Sections"><button type="button" data-tab="home">Home</button><button type="button" data-tab="explore">Explore</button><button type="button" data-tab="polls">Polls</button><button type="button" data-tab="market">Market</button></nav>
   <button type="button" class="msgbtn" id="msgbtn" data-msgs="1" hidden aria-label="Messages"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg><span class="bdg" hidden></span></button>
   <div class="join"><button type="button" class="apply" data-join="1">Join</button><button type="button" class="acct" data-acct="1" aria-haspopup="true" aria-expanded="false">Sign in</button><button type="button" class="youbtn" data-tab="you" data-youtop="1" hidden><i id="topme"></i>You</button><span class="offlab" id="offlab" hidden>Offline</span>
@@ -533,7 +533,7 @@ function centerOn(id){const n=nodes.find(x=>x.id===id);if(!n||n.x==null)return;
 function size(){const b=$('.chart').getBoundingClientRect();if(b.width&&b.height)svg.attr('viewBox',[-b.width/2,-b.height/2,b.width,b.height].join(' '))}
 window.addEventListener('resize',size);
 /* the title goes back to the overview */
-document.getElementById('home').addEventListener('click',e=>{e.preventDefault();const m=document.getElementById('menu');if(m)m.hidden=true;editing=null;msg='';
+document.getElementById('brandlink').addEventListener('click',e=>{e.preventDefault();const m=document.getElementById('menu');if(m)m.hidden=true;editing=null;msg='';
   /* 0.3.54: for signed-in members the Dashboard is home (D, 2 Dec 2026) */
   if(auth&&(hasHome()||canEdit))return goTab('home');mode='view';pick(null);if(typeof showPanel==='function')showPanel()});
 if(window.ResizeObserver)new ResizeObserver(()=>size()).observe(document.querySelector('.chart'));
@@ -617,9 +617,9 @@ function featured(){
     ${group('spon','Partners',8)}${group('ppl','People',6)}</section>`}
 /* short: the newest featured story only, for Home (D, 16 Dec 2026) */
 function inTheNews(short){
-  const items=newsItems(),r=items.filter(n=>n.featured).slice(0,short?1:undefined);if(!items.length||(short&&!r.length))return'';
+  const items=newsItems(),f=items.filter(n=>n.featured),r=short?(f.length?f:items).slice(0,1):f;if(!items.length)return'';
   return`<section><h3><b style="border-color:var(--c-own)"></b>In the news</h3>${short?'':'<p class="note">Business news picked by the editors.</p>'}${r.length?`<ul class="rel">${r.map(n=>newsRow(n,false)).join('')}</ul>`:''}
-    <div class="acts"><button type="button" class="btn" data-allnews="1">All news</button></div></section>`}
+    <div class="acts"><button type="button" class="btn" data-allnews="1">All news</button>${short?'<button type="button" class="btn" data-media="1">All media</button>':''}</div></section>`}
 
 /* ---------- deep links ---------- */
 let booted=false;
@@ -3409,7 +3409,7 @@ function listMedia(){
   const chips=used.length?`<div class="mchips" role="group" aria-label="Filter titles by tag"><button type="button" class="mchip" data-mtag=""${mediaTag?'':' aria-pressed="true"'}>All</button>${used.map(t=>`<button type="button" class="mchip" data-mtag="${esc(t)}"${mediaTag===t?' aria-pressed="true"':''}>${esc(MEDIA_TAGS[t])} <span>${tagCount(t)}</span></button>`).join('')}</div>`:'';
   // freelancers: people linked to the Media cohort itself
   const index=[...people.values()].sort((a,b)=>a.p.name.localeCompare(b.p.name)).map(({p,roles})=>`<li data-q="${esc((p.name+' '+roles.map(r=>r.role+' '+(r.at?r.at.name:'freelance')).join(' ')).toLowerCase())}"><div class="rl">${go(p)}</div><div class="meta">${roles.map(r=>`<span><span class="role">${esc(r.role)}</span> ${r.at?go(r.at):'<span class="role">freelance</span>'}</span>`).join('')}</div></li>`);
-  panel.innerHTML=`<div><div class="kind"><i style="background:var(--t-media,var(--t-org))"></i>Cohort</div><h2>Media</h2>
+  panel.innerHTML=`<div><div class="kind"><i style="background:var(--t-media,var(--t-org))"></i>Cohort</div><h2>Media</h2>${bmkButton(E.get(MEDIA_ID))}
     <p class="note">The magazines, websites, channels and podcasts covering yacht racing, and the people behind them: ${outlets.length} titles and ${people.size} people.</p>
     ${canEdit?`<p class="note"><span class="role">Editors:</span> only entries with the media sector ticked count, plus the people linked to them. Press and comms staff of teams, events and agencies only appear if they also belong to a title. Mark freelance photographers on their own entry (Edit, then Freelance photographer). Add a title’s feeds on its entry (Feeds, then Add a feed); they’re read every hour.${MEDIA_FEEDS?` ${MEDIA_FEEDS.length} feeds on ${new Set(MEDIA_FEEDS.map(f=>f.entity_id)).size} titles${MEDIA_FEEDS.filter(f=>f.error).length?`, <b>${MEDIA_FEEDS.filter(f=>f.error).length} not working</b>: ${MEDIA_FEEDS.filter(f=>f.error).map(f=>E.get(f.entity_id)?go(E.get(f.entity_id)):'').join(', ')}`:''}.`:''}</p>`:''}
     <div class="acts"><button type="button" class="btn" data-medialens="1">See media on the map</button><button type="button" class="btn" data-mediacopy="1">Copy link</button></div></div>
