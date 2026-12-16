@@ -182,6 +182,15 @@ const POLL_SITE = { title: 'Polls, Predictions and Punditry', name: 'The Dark Bl
   groupLabel: (dim, val, label) => label };
 const PAL = ['#1f4e8c', '#2a9d8f', '#e07a2e', '#b5406a', '#6a4c93', '#8ab17d', '#c9a227', '#4f6d7a', '#d1495b', '#00798c', '#7fb3e6', '#1b6b4f', '#f2b880', '#7a2848', '#a58fd1', '#4e6b2e', '#8c6d1f', '#9cb4bf', '#f08a95', '#003f4a'];
 const pcol = (kind, i, n) => kind === 'scale' ? `hsl(${Math.round(i / Math.max(1, n - 1) * 125)},58%,45%)` : PAL[i % PAL.length];
+const PKIND = { choice: 'Pick one', multi: 'Pick any', scale: 'Score', rank: 'Ranking' };
+/* pick any and rankings (D, 16 Dec 2026) as rows, rankings best first: w = bar width, t = the figure (% of voters, or average position) */
+function listRows(kind, labels, counts, avgs, total) {
+  const N = labels.length, l = labels.map((label, i) => { const a = avgs && avgs[i] != null ? +avgs[i] : null;
+    return { label, i, a, w: kind === 'rank' ? (a == null ? 0 : Math.max(3, Math.round((N - a) / Math.max(1, N - 1) * 100))) : total ? Math.round((counts[i] || 0) / total * 100) : 0 }; });
+  l.forEach((x) => { x.t = kind === 'rank' ? (x.a == null ? '–' : x.a.toFixed(1)) : x.w + '%'; });
+  return kind === 'rank' ? l.sort((x, y) => (x.a == null) - (y.a == null) || x.a - y.a) : l;
+}
+const listNote = (kind) => kind === 'rank' ? 'In order of average position: 1 is best' : 'People could pick more than one';
 const POLL_STYLE = `<style>.opts{list-style:none;padding:0;margin:12px 0}.opts li{padding:8px 12px;margin:0 0 6px}.ans{background:rgba(42,157,143,.12);border:1px solid #2a9d8f;border-radius:8px;padding:10px 12px;margin:12px 0}
 .tz{margin:14px 0 4px}.tz table{width:100%;border-collapse:collapse}.tz td{padding:4px 0;font-size:14px;vertical-align:middle}.tz td.l{width:38%;padding-right:10px}.tz td.n{width:56px;text-align:right;color:var(--muted);font-size:13px;white-space:nowrap}
 .bar{display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--line)}.bar i{display:block;height:100%}
@@ -198,6 +207,12 @@ async function ctCall(hostname, fn, args) {
 const pday = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
 function teaserHtml(t, kind, labels) {
   if (!t || !t.groups || !t.groups.length) return '';
+  if (kind === 'multi' || kind === 'rank') {   /* each group's top 3: these can't be one stacked bar */
+    const top = (g) => { const by = new Map(g.counts.map((c) => [c.idx, c])), at = (i) => by.get(i) || { n: 0, pos: 0 };
+      const l = listRows(kind, labels, labels.map((_, i) => at(i).n), labels.map((_, i) => at(i).n ? at(i).pos / at(i).n : null), g.n);
+      return (kind === 'multi' ? l.sort((x, y) => y.w - x.w) : l).slice(0, 3).map((x, n) => `${kind === 'rank' ? `${n + 1}. ` : ''}${esc(x.label)} (${x.t})`).join(', '); };
+    return `<div class="tz"><h3>Crosstab: ${esc(t.label)}</h3><table>${t.groups.map((g) => `<tr><td class="l">${esc(POLL_SITE.groupLabel(t.dim, g.val, g.label))}</td><td>${top(g)}</td><td class="n">${g.n}</td></tr>`).join('')}</table><p class="m">${listNote(kind)}. Superfans can cut every poll by fan group, nationality, age, gender and home club.</p></div>`;
+  }
   const leg = kind === 'scale'
     ? `<div class="leg"><span>1</span><span class="bar" style="width:150px;height:10px">${labels.map((_, i) => `<i style="flex:1;background:${pcol(kind, i, labels.length)}"></i>`).join('')}</span><span>${labels.length}</span></div>`
     : `<div class="leg">${labels.map((l, i) => `<span><i style="background:${pcol(kind, i, labels.length)}"></i>${esc(l)}</span>`).join('')}</div>`;
@@ -221,18 +236,19 @@ async function pollPageHtml(hostname, base, code) {
   const t = p.featured ? await ctCall(hostname, 'ct_teaser', { p_short: code }).catch(() => null) : null;
   /* the most liked takes (D, 13 Dec 2026): visitors see the top 3 */
   const takes = await ctCall(hostname, 'ct_takes', { p_short: code }).catch(() => null);
-  const labels = p.options || [], closed = !!p.resolved_at, counts = p.counts, tot = counts ? counts.reduce((a, b) => a + b, 0) : 0;
+  const labels = p.options || [], closed = !!p.resolved_at, counts = p.counts, tot = !counts ? 0 : p.total != null ? p.total : counts.reduce((a, b) => a + b, 0), list = p.kind === 'multi' || p.kind === 'rank';
   const desc = `${p.question} A poll on ${POLL_SITE.name}${p.author ? `, asked by ${p.author}` : ''}. ${closed ? `Closed: the answer was ${p.answer}.` : 'Vote, change your mind, and see how members and fans answered.'}`;
   /* overall results are public (D, 13 Dec 2026); who voted and the cuts are on the book */
   const opts = p.kind === 'scale'
     ? `<p>Score from 1 to ${labels.length}${p.low_label ? `: 1 = ${esc(p.low_label)}` : ''}${p.high_label ? `, ${labels.length} = ${esc(p.high_label)}` : ''}.</p><div class="scale">${labels.map((l, i) => `<span style="border-color:${pcol('scale', i, labels.length)}">${esc(l)}</span>`).join('')}</div>
       ${counts && tot ? `<p><strong style="font-size:24px">${(counts.reduce((a, n, i) => a + n * (i + 1), 0) / tot).toFixed(1)}</strong> average out of ${labels.length} · ${tot} vote${tot === 1 ? '' : 's'}</p>` : ''}`
+    : list ? `${p.kind === 'rank' ? `<p>Put these ${labels.length} in order.</p>` : `<p>Pick ${p.max_picks ? `up to ${p.max_picks}` : 'as many as apply'}.</p>`}<ol class="opts">${listRows(p.kind, labels, counts || [], p.avgs, tot).map((x, n) => `<li>${p.kind === 'rank' && tot ? `<strong>${n + 1}</strong> ` : ''}${esc(x.label)}${tot ? `<div class="bar" style="margin-top:6px"><i style="width:${x.w}%;background:${pcol(p.kind, x.i, labels.length)}"></i></div><span class="m">${x.t}</span>` : ''}</li>`).join('')}</ol>${counts ? `<p class="m">${tot} vote${tot === 1 ? '' : 's'}${tot ? ` · ${listNote(p.kind)}` : ''}</p>` : ''}`
     : `<ol class="opts">${labels.map((l, i) => { const pc = counts && tot ? Math.round(counts[i] / tot * 100) : null;
         return `<li>${esc(l)}${closed && l === p.answer ? ' <span class="tag">The answer</span>' : ''}${pc != null ? `<div class="bar" style="margin-top:6px"><i style="width:${pc}%;background:${pcol('choice', i, labels.length)}"></i></div><span class="m">${pc}%</span>` : ''}</li>`; }).join('')}</ol>${counts ? `<p class="m">${tot} vote${tot === 1 ? '' : 's'}</p>` : ''}`;
   return pollHead(`${p.question} · Polls · ${POLL_SITE.name}`, desc, `${base}polls/${p.short}`, !p.indexable) + `
 <p class="n"><a href="${base}polls">Polls</a>${p.featured ? ' · <span class="tag">Featured</span>' : ''}</p>
 <h1>${esc(p.question)}</h1>
-<p class="m">${[p.author && `Asked by ${esc(p.author)}`, `<time datetime="${esc(p.created_at)}">${esc(pday(p.created_at))}</time>`, p.kind === 'scale' ? 'Score' : 'Pick one'].filter(Boolean).join(' · ')}</p>
+<p class="m">${[p.author && `Asked by ${esc(p.author)}`, `<time datetime="${esc(p.created_at)}">${esc(pday(p.created_at))}</time>`, PKIND[p.kind]].filter(Boolean).join(' · ')}</p>
 ${closed ? `<div class="ans"><strong>Closed ${esc(pday(p.resolved_at))}.</strong> The answer: <strong>${esc(p.answer)}</strong>.</div>` : ''}
 ${p.note ? `<p>${esc(p.note)}</p>` : ''}
 ${opts}
@@ -247,12 +263,12 @@ async function pollsHtml(hostname, base) {
   const [feat, latest, closed] = await Promise.all([ctCall(hostname, 'ct_list', { p_kind: 'featured', p_limit: 4 }), ctCall(hostname, 'ct_list', { p_kind: 'latest', p_limit: 30 }),
     ctCall(hostname, 'ct_list', { p_kind: 'answered', p_limit: 10 })]);
   const teasers = await Promise.all(feat.map((f) => ctCall(hostname, 'ct_teaser', { p_short: f.short }).catch(() => null)));
-  const li = (p) => `<li><h2><a href="${base}polls/${esc(p.short)}">${esc(p.question)}</a></h2><p class="m">${[p.author && esc(p.author.name), esc(pday(p.created_at)), p.kind === 'scale' ? 'Score' : '', p.resolved ? `Closed: ${esc(p.answer || '')}` : ''].filter(Boolean).join(' · ')}</p></li>`;
+  const li = (p) => `<li><h2><a href="${base}polls/${esc(p.short)}">${esc(p.question)}</a></h2><p class="m">${[p.author && esc(p.author.name), esc(pday(p.created_at)), p.kind === 'choice' ? '' : PKIND[p.kind], p.resolved ? `Closed: ${esc(p.answer || '')}` : ''].filter(Boolean).join(' · ')}</p></li>`;
   return pollHead(`${POLL_SITE.topic[0].toUpperCase() + POLL_SITE.topic.slice(1)} polls · ${POLL_SITE.name}`, `Polls on ${POLL_SITE.topic} from ${POLL_SITE.name}: who will win, how good was it, and what the people in the sport and its fans think. Every vote is public.`, `${base}polls`, false) + `
 <h1>${esc(POLL_SITE.title || 'Polls')}</h1>
 <p class="n">Ask the ${esc(POLL_SITE.topic)} world anything. Every vote is public to signed-in readers and members, and you can change your mind: your history shows. Who voted what, and results by group, are in the app.</p>
 <p><a class="app" href="${base}#polls">Open the polls in the app</a><a class="app" href="${base}${POLL_SITE.join}">Join free</a></p>
-${feat.length ? `<h3>Featured</h3><ol>${feat.map((p, i) => `<li><h2><a href="${base}polls/${esc(p.short)}">${esc(p.question)}</a></h2><p class="m">${[p.author && esc(p.author.name), esc(pday(p.created_at)), p.kind === 'scale' ? 'Score' : 'Pick one'].filter(Boolean).join(' · ')}</p>${teaserHtml(teasers[i], p.kind, p.labels || [])}</li>`).join('')}</ol>` : ''}
+${feat.length ? `<h3>Featured</h3><ol>${feat.map((p, i) => `<li><h2><a href="${base}polls/${esc(p.short)}">${esc(p.question)}</a></h2><p class="m">${[p.author && esc(p.author.name), esc(pday(p.created_at)), PKIND[p.kind]].filter(Boolean).join(' · ')}</p>${teaserHtml(teasers[i], p.kind, p.labels || [])}</li>`).join('')}</ol>` : ''}
 <h3>Open polls</h3><ol>${latest.filter((p) => !p.featured).map(li).join('') || '<li>No open polls yet.</li>'}</ol>
 ${closed.length ? `<h3>Recently closed</h3><ol>${closed.map(li).join('')}</ol>` : ''}
 <footer>Updated ${esc(new Date().toUTCString())}. The book: <a href="${base}">app.darkbluebook.com</a> · <a href="${base}news">News</a> · <a href="${base}privacy">Privacy</a></footer>
@@ -263,7 +279,7 @@ ${closed.length ? `<h3>Recently closed</h3><ol>${closed.map(li).join('')}</ol>` 
    embedding. Shows the question and the overall result (bars, or the average for scores); voting, who voted and the
    crosstabs happen on the book (options open the poll there in a new tab). Counts views and clicks by site. */
 function embedHtml(p, base, sb) {
-  const labels = p.options || [], counts = p.counts || labels.map(() => 0), t = counts.reduce((a, b) => a + b, 0), closed = !!p.resolved_at;
+  const labels = p.options || [], counts = p.counts || labels.map(() => 0), t = p.total != null ? p.total : counts.reduce((a, b) => a + b, 0), closed = !!p.resolved_at;
   const url = `${base}#poll=${p.short}`;
   let body;
   if (p.kind === 'scale') {
@@ -271,6 +287,9 @@ function embedHtml(p, base, sb) {
     body = `<div class="avg"><strong>${avg}</strong> <span>average out of ${labels.length} · ${t} vote${t === 1 ? '' : 's'}</span></div>
 <div class="hist">${counts.map((n, i) => `<a class="hc" href="${url}" target="_blank" rel="noopener" data-c="1" title="${esc(labels[i])}: ${n}"><span class="hn">${n || ''}</span><i style="height:${Math.round(n / mx * 100)}%;background:${pcol('scale', i, labels.length)}"></i><span class="hl">${esc(labels[i])}</span></a>`).join('')}</div>
 ${p.low_label || p.high_label ? `<div class="ends"><span>1 = ${esc(p.low_label || '')}</span><span>${labels.length} = ${esc(p.high_label || '')}</span></div>` : ''}`;
+  } else if (p.kind === 'multi' || p.kind === 'rank') {
+    body = `<ul class="opts">${listRows(p.kind, labels, counts, p.avgs, t).map((x, n) => `<li><a href="${url}" target="_blank" rel="noopener" data-c="1"><span class="l">${p.kind === 'rank' && t ? `<b>${n + 1}</b> ` : ''}${esc(x.label)}</span><span class="bar"><i style="width:${x.w}%;background:${pcol(p.kind, x.i, labels.length)}"></i></span><span class="pc">${t ? x.t : ''}</span></a></li>`).join('')}</ul>
+<p class="tot">${t} vote${t === 1 ? '' : 's'}${t ? ` · ${listNote(p.kind)}` : ''}</p>`;
   } else {
     body = `<ul class="opts">${labels.map((l, i) => { const pc = t ? Math.round(counts[i] / t * 100) : 0;
       return `<li><a href="${url}" target="_blank" rel="noopener" data-c="1"><span class="l">${esc(l)}${closed && l === p.answer ? ' <b class="ok">✓ The answer</b>' : ''}</span><span class="bar"><i style="width:${pc}%;background:${pcol('choice', i, labels.length)}"></i></span><span class="pc">${pc}%</span></a></li>`; }).join('')}</ul>
@@ -293,7 +312,7 @@ h1{font:600 18px/1.3 system-ui,sans-serif;margin:0 0 4px}.m{color:var(--muted);f
 .go{display:inline-block;margin-top:10px;padding:8px 14px;border-radius:8px;background:#12264d;color:#fff;text-decoration:none;font-size:14px}
 .pw{margin-top:10px;font-size:12px;color:var(--muted)}.pw a{color:inherit}
 </style></head><body><div class="card" id="c">
-<h1>${esc(p.question)}</h1><p class="m">${p.author ? `${esc(p.author)} · ` : ''}${p.kind === 'scale' ? 'Score' : 'Poll'}</p>
+<h1>${esc(p.question)}</h1><p class="m">${p.author ? `${esc(p.author)} · ` : ''}${p.kind === 'choice' ? 'Poll' : PKIND[p.kind]}</p>
 ${closed ? `<p class="closed"><strong>Closed.</strong> The answer: <strong>${esc(p.answer || '')}</strong></p>` : ''}
 ${body}
 <a class="go" href="${url}" target="_blank" rel="noopener" data-c="1">${closed ? 'See the full results' : 'Vote on The Dark Blue Book'}</a>

@@ -2,6 +2,14 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 0.6 Marketplace, Messages, cards, fans · 0.7 polls · **1.0 (14 Dec 2026): the book as it stands, called 1.0 by D** · 1.x next: organisations ready for B2B, the public launch of membership, events and intros. Small fixes are 1.0.1, 1.0.2 and so on; new features 1.1, 1.2.
 
+## 1.2.0 (16 December 2026)
+
+- Two new kinds of poll (D, 16 Dec). **Pick any** (`multi`): more than one answer, as many as they like or up to 2–5 (`polls.max_picks`), with Other; percentages are of voters. **Ranking** (`rank`): put 2 to 20 options in order (tap in order, arrows to adjust); result by average position and how many put each first; no Other. Neither has a right answer.
+- A vote stays one row per person: `votes.picks` / `vote_history.picks` hold the chosen answers or the order; `idx` is always `picks[1]`. `ct_ballot` votes on the new kinds (`ct_vote` stays for one answer; both use `crosstabs.cast_vote`). Counts come from `crosstabs.tally`, crosstabs and the teaser from `crosstabs.cut`.
+- Edit poll: More than one answer switches a pick-one poll (without a right answer) to pick any, votes kept, and back while nobody has picked more (`ct_multi_set`). Removing an answer takes it out of every vote; a ranking can't get new answers once someone has ranked.
+- Crosstabs on the new kinds show a short list per group instead of one stacked bar. Public pages and embeds show both kinds.
+- Service worker cache `dbb-1.2.0`. Migration 20261216000001.
+
 ## 1.1.0 (14 December 2026)
 
 - Google (D, 13–14 Dec): join as a reader, apply to be listed, or sign in with Google's own button (Google Identity Services, client `769766068263-…`). The `reader` function (action `google`) and the `apply` function (`google`) check the ID token with Google (our client ID, verified email); Google-confirmed emails need no confirm link, so reader accounts are confirmed straight away and applications go straight to the editors. Joining asks for the 18+/privacy tick (an Almost there step if not ticked first). Supabase's own sign-up stays off. No database changes.
