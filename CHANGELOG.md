@@ -6,6 +6,7 @@ Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-i
 
 - Five sections (D, 16 Dec): Home, Explore, Polls, Market, You. Phones: a permanent footer (`#tabs`); wider screens: the same five in the top bar. Visitors see Join instead of You. Sections with several pages have a row of buttons in the header (`#subnav`): Home (For you, News, Calendar), Explore (The book, Media), Market (Marketplace, Jobs). Logic: `section`, `SUBS`, `navMark`, `goTab`.
 - Home (`#home`, `homePage`): actions due, unread messages, featured polls, news, dates, Marketplace, jobs. Signed-in people land here; visitors still land on the map. Explore has an address (`#explore`).
+- After D's first test (16 Dec): the pages of a section are proper tabs; Home opens with bookmarks (moved from You), then the latest featured story, what's on now or the next event, the newest Marketplace post and job, each with a link to the rest; no greeting; the card sits near the end of You; on desktop You is one button at the far right.
 - You (`#account`, the old Dashboard without the news and dates): rows that open on phones. Old links still work.
 - Messages: an icon with the unread count in the header. Search on phones shows under Explore. Entries on phones take the whole screen, with See on the map.
 - Polls: readable titles in dark mode. No database changes.
