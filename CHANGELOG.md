@@ -2,6 +2,14 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 0.6 Marketplace, Messages, cards, fans · 0.7 polls · **1.0 (14 Dec 2026): the book as it stands, called 1.0 by D** · 1.x next: organisations ready for B2B, the public launch of membership, events and intros. Small fixes are 1.0.1, 1.0.2 and so on; new features 1.1, 1.2.
 
+## Not released yet: navigation (16 December 2026, sandbox)
+
+- Five sections (D, 16 Dec): Home, Explore, Polls, Market, You. Phones: a permanent footer (`#tabs`); wider screens: the same five in the top bar. Visitors see Join instead of You. Sections with several pages have a row of buttons in the header (`#subnav`): Home (For you, News, Calendar), Explore (The book, Media), Market (Marketplace, Jobs). Logic: `section`, `SUBS`, `navMark`, `goTab`.
+- Home (`#home`, `homePage`): actions due, unread messages, featured polls, news, dates, Marketplace, jobs. Signed-in people land here; visitors still land on the map. Explore has an address (`#explore`).
+- You (`#account`, the old Dashboard without the news and dates): rows that open on phones. Old links still work.
+- Messages: an icon with the unread count in the header. Search on phones shows under Explore. Entries on phones take the whole screen, with See on the map.
+- Polls: readable titles in dark mode. No database changes.
+
 ## 1.2.0 (16 December 2026)
 
 - Two new kinds of poll (D, 16 Dec). **Pick any** (`multi`): more than one answer, as many as they like or up to 2–5 (`polls.max_picks`), with Other; percentages are of voters. **Ranking** (`rank`): put 2 to 20 options in order (tap in order, arrows to adjust); result by average position and how many put each first; no Other. Neither has a right answer.

@@ -656,22 +656,25 @@
   }
   /* on the host's dashboard: featured polls (marked when you haven't voted), your polls and your latest votes */
   let DASH = null;
-  function dashBlock(link) {
+  /* part: 'featured' or 'mine' (your polls and votes); both when left out */
+  function dashBlock(link, part) {
     if (!H) return '';
-    if (DASH === null) { DASH = 'loading';
-      Promise.all([H.rpc('ct_list', { p_kind: 'featured', p_limit: 3 }), H.rpc('ct_list', { p_kind: 'mine', p_limit: 5 }), link ? H.rpc('ct_person', { p_person: link }) : Promise.resolve(null)])
-        .then(([f, m, pr]) => { DASH = { featured: f || [], mine: m || [], votes: (pr && pr.votes) || [] }; H.render(); })
+    if (DASH === null || (DASH.link === '' && link)) { DASH = 'loading';
+      Promise.all([H.rpc('ct_list', { p_kind: 'featured', p_limit: 3 }), H.signedIn() ? H.rpc('ct_list', { p_kind: 'mine', p_limit: 5 }) : Promise.resolve([]), link ? H.rpc('ct_person', { p_person: link }) : Promise.resolve(null)])
+        .then(([f, m, pr]) => { DASH = { link: link || '', featured: f || [], mine: m || [], votes: (pr && pr.votes) || [] }; H.render(); })
         .catch(() => { DASH = 'failed'; H.render(); }); }
     const d = DASH; let body;
     if (d === 'loading') body = '<p class="ct-note">Loading…</p>';
     else if (d === 'failed') body = '<p class="ct-note">Couldn’t be loaded just now.</p>';
     else {
+      if (part === 'featured' && !d.featured.length) return '';
+      const fe = part === 'mine' ? [] : d.featured, mi = part === 'featured' ? [] : d.mine, vo = part === 'featured' ? [] : d.votes;
       const row = (p, sub) => `<li class="ct-drow"><div class="ct-dtxt"><button type="button" class="ct-dq" data-ct-go="${e(p.short)}">${e(p.question)}</button>${sub ? `<div class="ct-dsub">${sub}</div>` : ''}</div><button type="button" class="ct-minib" data-ct-go="${e(p.short)}" aria-label="Open the poll">${mini(p)}</button></li>`;
       const vrow = v => `<li class="ct-drow ct-dvote"><div class="ct-dtxt"><button type="button" class="ct-dq" data-ct-go="${e(v.short)}">${e(v.question)}</button><div class="ct-dsub">You: <strong>${e(v.answer)}${v.of ? '/' + v.of : ''}</strong>${v.right === true ? ' <span class="ct-tag ct-done">Called it</span>' : v.right === false ? ' <span class="ct-tag">Missed</span>' : ''}</div></div></li>`;
-      body = `${d.featured.length ? `<h4 class="ct-sub">Featured</h4><ul class="ct-dlist">${d.featured.map(x => row(x, x.voted ? '<span class="ct-tag">Voted</span>' : '<span class="ct-tag ct-done">Vote now</span>')).join('')}</ul>` : ''}
-      ${d.mine.length ? `<h4 class="ct-sub">Your polls</h4><ul class="ct-dlist">${d.mine.map(x => row(x, `${x.total != null ? `${x.total} vote${x.total === 1 ? '' : 's'}` : ''}${x.resolved ? ' · Closed' : ''}`)).join('')}</ul>` : ''}
-      ${d.votes.length ? `<h4 class="ct-sub">Your latest votes</h4><ul class="ct-dlist">${d.votes.slice(0, 3).map(vrow).join('')}</ul>` : ''}
-      ${!d.featured.length && !d.mine.length && !d.votes.length ? '<p class="ct-note">Ask the yacht racing world anything, or vote in other people’s polls. Every vote is public.</p>' : ''}`;
+      body = `${fe.length ? `${part ? '' : '<h4 class="ct-sub">Featured</h4>'}<ul class="ct-dlist">${fe.map(x => row(x, x.voted ? '<span class="ct-tag">Voted</span>' : '<span class="ct-tag ct-done">Vote now</span>')).join('')}</ul>` : ''}
+      ${mi.length ? `<h4 class="ct-sub">Your polls</h4><ul class="ct-dlist">${mi.map(x => row(x, `${x.total != null ? `${x.total} vote${x.total === 1 ? '' : 's'}` : ''}${x.resolved ? ' · Closed' : ''}`)).join('')}</ul>` : ''}
+      ${vo.length ? `<h4 class="ct-sub">Your latest votes</h4><ul class="ct-dlist">${vo.slice(0, 3).map(vrow).join('')}</ul>` : ''}
+      ${!fe.length && !mi.length && !vo.length ? '<p class="ct-note">Ask the yacht racing world anything, or vote in other people’s polls. Every vote is public.</p>' : ''}`;
     }
     return body;
   }
