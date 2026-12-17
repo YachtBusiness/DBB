@@ -151,6 +151,6 @@ button.ct-tchip{cursor:pointer;padding:8px 12px}button.ct-tchip.on{border-color:
 button.ct-tchip:focus-visible{outline:2px solid var(--head,var(--ct-accent));outline-offset:2px}
 .ct-tedit .ct-tr{cursor:pointer}.ct-tr.ct-over,.ct-tray.ct-over{background:var(--ct-line)}
 .ct-tray{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}.ct-tnow{margin:0 0 4px;font-size:16px}
-.ct-bsm .ct-tr{min-height:32px;grid-template-columns:minmax(44px,92px) minmax(0,1fr)}.ct-bsm .ct-tl{font-size:13px}.ct-bsm .ct-tchip{font-size:13px;padding:2px 7px}.ct-bsm .ct-tc{padding:4px 6px;gap:4px}
+.ct-bsm .ct-tr{min-height:32px;grid-template-columns:minmax(44px,96px) minmax(0,1fr)}.ct-bsm .ct-tl{font-size:12.5px}.ct-bsm .ct-tl>span{padding:4px 3px}.ct-bsm .ct-tchip{font-size:13px;padding:2px 7px}.ct-bsm .ct-tc{padding:4px 6px;gap:4px}
 .ct-tsw{flex:none;width:18px;height:18px;border-radius:4px;align-self:center}
 @media (hover:hover){.ct-tedit .ct-tr:hover .ct-tl{filter:brightness(1.06)}}
