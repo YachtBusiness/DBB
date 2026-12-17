@@ -2,6 +2,13 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 0.6 Marketplace, Messages, cards, fans · 0.7 polls · **1.0 (14 Dec 2026): the book as it stands, called 1.0 by D** · 1.x next: organisations ready for B2B, the public launch of membership, events and intros. Small fixes are 1.0.1, 1.0.2 and so on; new features 1.1, 1.2.
 
+## 1.3.0 (on preview since 17 December 2026, not live)
+
+- Tiers (D, 17 Dec), poll kind `tier`: put each option in a tier, best first. 2 to 7 tiers, A to F unless renamed (`polls.tiers`). Tap a tier to place the highlighted option, or drag. Options can be left out. Result: the average tier among those who placed it, with the spread. No Other, no right answer.
+- `votes.tiers` / `vote_history.tiers` run alongside `picks` (sorted best tier first, so `idx = picks[1]` holds). `ct_create_tier`, `ct_tier_vote`, `ct_tiers_set` (rename any time; change the number only before the first vote). Answers can be added after votes.
+- Preview uses the live database, so the setting `preview_kinds` (`crosstabs_host.settings`) hides kinds the live app can't show from every site but preview and sandbox (`crosstabs_host.kind_shown`, by the request's Origin). **When this ships: set `preview_kinds` to an empty string, after `main` has built.**
+- Service worker cache `dbb-1.3.0`. Migration 20261217000001.
+
 ## 1.2.0 (16 December 2026)
 
 - Navigation: five sections (D, 16 Dec): Home, Explore, Polls, Market, You. Phones: a permanent footer (`#tabs`); wider screens: the same five in the top bar. Visitors see Join instead of You. Sections with several pages have a row of buttons in the header (`#subnav`): Home (For you, News, Calendar), Explore (The book, Media), Market (Marketplace, Jobs). Logic: `section`, `SUBS`, `navMark`, `goTab`.

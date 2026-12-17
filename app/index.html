@@ -9,7 +9,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://app.darkbluebook.com/og.jpg">
 <title>The Dark Blue Book</title>
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="crosstabs/crosstabs.css?v=20261216c">
+<link rel="stylesheet" href="crosstabs/crosstabs.css?v=20261217a">
 <link rel="alternate" type="application/rss+xml" title="The Dark Blue Book: yacht racing news" href="/news.xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#12264d"><link rel="icon" href="/icons/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Dark Blue Book"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 /* Layout: one working screen. A chart table (the graph) with a reference page beside it, like a pilot book open next to the chart. */
@@ -455,7 +455,7 @@ body.in .join .acct[data-acct]{display:none}
 
 
 <!-- bump ?v= whenever the crosstabs module changes, so browsers fetch the new copy -->
-<script src="crosstabs/crosstabs.js?v=20261216c"></script>
+<script src="crosstabs/crosstabs.js?v=20261217a"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script>
 (function(){
@@ -3951,6 +3951,8 @@ panel.addEventListener('click',async e=>{const b=e.target.closest('[data-push]')
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'1.3.0',d:'2026-12-17',t:'Tier polls',i:['A new kind of poll: Tiers. Put each team, sailor or venue in a tier, A to F or the poll’s own names, from Crushed it to Absolute shocker. Leave out any you have no view on.',
+   'The result puts each one on its average tier. See the spread shows how split people were.']},
  {v:'1.2.0',d:'2026-12-16',t:'A new way around, and two new kinds of poll',i:['Finding your way around is simpler: Home, Explore, Polls, Market and You. On phones they’re in a bar at the bottom of the screen; on a computer they’re at the top.',
    'Home opens with your bookmarks, then anything waiting for you, polls, the latest news and what’s on next. News and Calendar are tabs at the top, and All media takes you to the Media page, which you can now bookmark.',
    'Explore has the search, the map and Media. Market has the Marketplace and Jobs. You has your profile, card, notes, points and the rest of what was on your Dashboard. Messages is the icon at the top.',

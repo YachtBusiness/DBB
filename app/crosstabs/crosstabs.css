@@ -136,5 +136,21 @@
 .ct-more{display:inline}.ct-more summary{display:inline;cursor:pointer;font-weight:400;font-size:13px;color:var(--ct-muted);text-decoration:underline}
 .ct-gcards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}.ct-gcards>li{border:1px solid var(--ct-line);border-radius:10px;padding:10px 12px}
 .ct-ghd{display:flex;justify-content:space-between;gap:10px}.ct-gcards summary{cursor:pointer;font-size:13px;color:var(--ct-muted)}
-.ct-more::details-content{display:inline}
+.ct-more[open]::details-content{display:inline}
 @media (prefers-color-scheme:dark){.ct-tick{border-color:var(--head)}.ct-tick[aria-checked=true]{background:var(--head);color:#091228}.ct-opt.ct-mine{border-color:var(--head)}}
+
+/* tiers (17 Dec 2026): the coloured label keeps dark text in both modes */
+.ct-tboard{border:1px solid var(--ct-line);border-radius:10px;overflow:hidden;margin:8px 0}
+.ct-tr{display:grid;grid-template-columns:minmax(64px,120px) minmax(0,1fr);min-height:48px;border-top:1px solid var(--ct-line)}.ct-tr:first-child{border-top:0}
+.ct-tl{background:var(--tc);color:#14213d;font-weight:700;font-size:15px;line-height:1.2;display:flex;align-items:stretch;justify-content:center;text-align:center;overflow-wrap:anywhere}
+.ct-tl>span,.ct-tl>button{flex:1;display:flex;align-items:center;justify-content:center;padding:6px}
+.ct-tl>button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;overflow-wrap:anywhere}.ct-tl>button:focus-visible{outline:2px solid #14213d;outline-offset:-4px}
+.ct-tc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 8px}
+.ct-tchip{font:inherit;font-size:14px;line-height:1.25;border:1px solid var(--ct-line);border-radius:8px;padding:5px 10px;background:var(--ct-surface);color:var(--ct-ink);text-align:left}
+button.ct-tchip{cursor:pointer;padding:8px 12px}button.ct-tchip.on{border-color:var(--head,var(--ct-accent));box-shadow:0 0 0 1px var(--head,var(--ct-accent));font-weight:700}
+button.ct-tchip:focus-visible{outline:2px solid var(--head,var(--ct-accent));outline-offset:2px}
+.ct-tedit .ct-tr{cursor:pointer}.ct-tr.ct-over,.ct-tray.ct-over{background:var(--ct-line)}
+.ct-tray{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}.ct-tnow{margin:0 0 4px;font-size:16px}
+.ct-bsm .ct-tr{min-height:32px;grid-template-columns:minmax(44px,92px) minmax(0,1fr)}.ct-bsm .ct-tl{font-size:13px}.ct-bsm .ct-tchip{font-size:13px;padding:2px 7px}.ct-bsm .ct-tc{padding:4px 6px;gap:4px}
+.ct-tsw{flex:none;width:18px;height:18px;border-radius:4px;align-self:center}
+@media (hover:hover){.ct-tedit .ct-tr:hover .ct-tl{filter:brightness(1.06)}}

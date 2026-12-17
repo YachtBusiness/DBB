@@ -182,7 +182,7 @@ const POLL_SITE = { title: 'Polls, Predictions and Punditry', name: 'The Dark Bl
   groupLabel: (dim, val, label) => label };
 const PAL = ['#1f4e8c', '#2a9d8f', '#e07a2e', '#b5406a', '#6a4c93', '#8ab17d', '#c9a227', '#4f6d7a', '#d1495b', '#00798c', '#7fb3e6', '#1b6b4f', '#f2b880', '#7a2848', '#a58fd1', '#4e6b2e', '#8c6d1f', '#9cb4bf', '#f08a95', '#003f4a'];
 const pcol = (kind, i, n) => kind === 'scale' ? `hsl(${Math.round(i / Math.max(1, n - 1) * 125)},58%,45%)` : PAL[i % PAL.length];
-const PKIND = { choice: 'Pick one', multi: 'Pick any', scale: 'Score', rank: 'Ranking' };
+const PKIND = { choice: 'Pick one', multi: 'Pick any', scale: 'Score', rank: 'Ranking', tier: 'Tiers' };
 /* pick any and rankings (D, 16 Dec 2026) as rows, rankings best first: w = bar width, t = the figure (% of voters, or average position) */
 function listRows(kind, labels, counts, avgs, total) {
   const N = labels.length, l = labels.map((label, i) => { const a = avgs && avgs[i] != null ? +avgs[i] : null;
@@ -190,23 +190,33 @@ function listRows(kind, labels, counts, avgs, total) {
   l.forEach((x) => { x.t = kind === 'rank' ? (x.a == null ? '–' : x.a.toFixed(1)) : x.w + '%'; });
   return kind === 'rank' ? l.sort((x, y) => (x.a == null) - (y.a == null) || x.a - y.a) : l;
 }
-const listNote = (kind) => kind === 'rank' ? 'In order of average position: 1 is best' : 'People could pick more than one';
+/* tiers (D, 17 Dec 2026): each option on its average tier, best first; colours as in crosstabs.js */
+const TCOL = ['#7fc98f', '#b5d67a', '#e6d96a', '#f3bf66', '#f09a6a', '#e57f7f', '#c98a9b'];
+const TIER_CSS = '.tb{width:100%;border-collapse:collapse;margin:10px 0}.tb td{border:1px solid var(--line);padding:6px 8px;font-size:14px}.tb td:first-child{width:24%;color:#14213d;font-weight:700;text-align:center;overflow-wrap:anywhere}.tb span{display:inline-block;border:1px solid var(--line);border-radius:7px;padding:2px 8px;margin:2px 4px 2px 0}';
+function tierBoard(tiers, labels, avgs) {
+  const l = labels.map((label, i) => ({ label, a: avgs && avgs[i] != null ? +avgs[i] : null })).sort((x, y) => (x.a == null) - (y.a == null) || x.a - y.a), out = l.filter((x) => x.a == null);
+  return `<table class="tb">${tiers.map((t, k) => `<tr><td style="background:${TCOL[Math.round(k / Math.max(1, tiers.length - 1) * 6)]}">${esc(t)}</td><td>${l.filter((x) => x.a != null && Math.round(x.a) === k + 1).map((x) => `<span>${esc(x.label)}</span>`).join('')}</td></tr>`).join('')}</table>${out.length ? `<p class="m">Not placed yet: ${out.map((x) => esc(x.label)).join(', ')}</p>` : ''}`;
+}
+const listNote = (kind) => kind === 'tier' ? 'On their average tier' : kind === 'rank' ? 'In order of average position: 1 is best' : 'People could pick more than one';
 const POLL_STYLE = `<style>.opts{list-style:none;padding:0;margin:12px 0}.opts li{padding:8px 12px;margin:0 0 6px}.ans{background:rgba(42,157,143,.12);border:1px solid #2a9d8f;border-radius:8px;padding:10px 12px;margin:12px 0}
 .tz{margin:14px 0 4px}.tz table{width:100%;border-collapse:collapse}.tz td{padding:4px 0;font-size:14px;vertical-align:middle}.tz td.l{width:38%;padding-right:10px}.tz td.n{width:56px;text-align:right;color:var(--muted);font-size:13px;white-space:nowrap}
 .bar{display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--line)}.bar i{display:block;height:100%}
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--muted);margin:6px 0}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .scale{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}.scale span{min-width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;border:2px solid;font-weight:600}
-.tag{font-size:12px;border:1px solid var(--line);border-radius:9px;padding:0 7px;color:var(--muted)}</style>`;
+.tag{font-size:12px;border:1px solid var(--line);border-radius:9px;padding:0 7px;color:var(--muted)}${TIER_CSS}</style>`;
 
+/* Origin: the database shows poll kinds still being tried out only to the preview and sandbox sites (crosstabs_host.kind_shown) */
 async function ctCall(hostname, fn, args) {
   const [url, key] = LIVE_HOSTS.includes(hostname) ? DB.live : DB.sandbox;
-  const r = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
+  const r = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json', Origin: `https://${hostname}` }, body: JSON.stringify(args || {}) });
   if (!r.ok) throw new Error(fn + ' ' + r.status);
   return r.json();
 }
 const pday = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
-function teaserHtml(t, kind, labels) {
+function teaserHtml(t, kind, labels, tiers) {
   if (!t || !t.groups || !t.groups.length) return '';
+  if (kind === 'tier') return `<div class="tz"><h3>Crosstab: ${esc(t.label)}</h3>${t.groups.map((g) => { const by = new Map(g.counts.map((c) => [c.idx, c]));
+    return `<h4>${esc(POLL_SITE.groupLabel(t.dim, g.val, g.label))} (${g.n})</h4>${tierBoard(tiers, labels, labels.map((_, i) => by.get(i) && by.get(i).n ? by.get(i).pos / by.get(i).n : null))}`; }).join('')}<p class="m">Superfans can cut every poll by fan group, nationality, age, gender and home club.</p></div>`;
   if (kind === 'multi' || kind === 'rank') {   /* each group's top 3: these can't be one stacked bar */
     const top = (g) => { const by = new Map(g.counts.map((c) => [c.idx, c])), at = (i) => by.get(i) || { n: 0, pos: 0 };
       const l = listRows(kind, labels, labels.map((_, i) => at(i).n), labels.map((_, i) => at(i).n ? at(i).pos / at(i).n : null), g.n);
@@ -242,6 +252,7 @@ async function pollPageHtml(hostname, base, code) {
   const opts = p.kind === 'scale'
     ? `<p>Score from 1 to ${labels.length}${p.low_label ? `: 1 = ${esc(p.low_label)}` : ''}${p.high_label ? `, ${labels.length} = ${esc(p.high_label)}` : ''}.</p><div class="scale">${labels.map((l, i) => `<span style="border-color:${pcol('scale', i, labels.length)}">${esc(l)}</span>`).join('')}</div>
       ${counts && tot ? `<p><strong style="font-size:24px">${(counts.reduce((a, n, i) => a + n * (i + 1), 0) / tot).toFixed(1)}</strong> average out of ${labels.length} · ${tot} vote${tot === 1 ? '' : 's'}</p>` : ''}`
+    : p.kind === 'tier' ? `<p>Put each one in a tier.</p>${tierBoard(p.tiers, labels, p.avgs)}${counts ? `<p class="m">${tot} vote${tot === 1 ? '' : 's'}${tot ? ` · ${listNote(p.kind)}` : ''}</p>` : ''}`
     : list ? `${p.kind === 'rank' ? `<p>Put these ${labels.length} in order.</p>` : `<p>Pick ${p.max_picks ? `up to ${p.max_picks}` : 'as many as apply'}.</p>`}<ol class="opts">${listRows(p.kind, labels, counts || [], p.avgs, tot).map((x, n) => `<li>${p.kind === 'rank' && tot ? `<strong>${n + 1}</strong> ` : ''}${esc(x.label)}${tot ? `<div class="bar" style="margin-top:6px"><i style="width:${x.w}%;background:${pcol(p.kind, x.i, labels.length)}"></i></div><span class="m">${x.t}</span>` : ''}</li>`).join('')}</ol>${counts ? `<p class="m">${tot} vote${tot === 1 ? '' : 's'}${tot ? ` · ${listNote(p.kind)}` : ''}</p>` : ''}`
     : `<ol class="opts">${labels.map((l, i) => { const pc = counts && tot ? Math.round(counts[i] / tot * 100) : null;
         return `<li>${esc(l)}${closed && l === p.answer ? ' <span class="tag">The answer</span>' : ''}${pc != null ? `<div class="bar" style="margin-top:6px"><i style="width:${pc}%;background:${pcol('choice', i, labels.length)}"></i></div><span class="m">${pc}%</span>` : ''}</li>`; }).join('')}</ol>${counts ? `<p class="m">${tot} vote${tot === 1 ? '' : 's'}</p>` : ''}`;
@@ -252,7 +263,7 @@ async function pollPageHtml(hostname, base, code) {
 ${closed ? `<div class="ans"><strong>Closed ${esc(pday(p.resolved_at))}.</strong> The answer: <strong>${esc(p.answer)}</strong>.</div>` : ''}
 ${p.note ? `<p>${esc(p.note)}</p>` : ''}
 ${opts}
-${teaserHtml(t, p.kind, labels)}
+${teaserHtml(t, p.kind, labels, p.tiers)}
 ${Array.isArray(takes) && takes.length ? `<h2 style="font-size:18px;margin:22px 0 8px">Takes</h2>${takes.map((k) => `<blockquote style="margin:0 0 10px;padding:8px 12px;border-left:3px solid #c9d3e6"><p style="margin:0 0 4px">${esc(k.text)}</p><p class="m" style="margin:0">${esc((k.person && k.person.name) || '')} · ${esc(k.answer || '')} · ♥ ${k.likes}</p></blockquote>`).join('')}` : ''}
 <p><a class="app" href="${base}#poll=${esc(p.short)}">${closed ? 'See the results' : 'Vote'}</a><a class="app" href="${base}${POLL_SITE.join}">Join free</a></p>
 <p class="m">Every vote is public to signed-in readers and members, and you can change your mind: your history shows.</p>
@@ -268,7 +279,7 @@ async function pollsHtml(hostname, base) {
 <h1>${esc(POLL_SITE.title || 'Polls')}</h1>
 <p class="n">Ask the ${esc(POLL_SITE.topic)} world anything. Every vote is public to signed-in readers and members, and you can change your mind: your history shows. Who voted what, and results by group, are in the app.</p>
 <p><a class="app" href="${base}#polls">Open the polls in the app</a><a class="app" href="${base}${POLL_SITE.join}">Join free</a></p>
-${feat.length ? `<h3>Featured</h3><ol>${feat.map((p, i) => `<li><h2><a href="${base}polls/${esc(p.short)}">${esc(p.question)}</a></h2><p class="m">${[p.author && esc(p.author.name), esc(pday(p.created_at)), PKIND[p.kind]].filter(Boolean).join(' · ')}</p>${teaserHtml(teasers[i], p.kind, p.labels || [])}</li>`).join('')}</ol>` : ''}
+${feat.length ? `<h3>Featured</h3><ol>${feat.map((p, i) => `<li><h2><a href="${base}polls/${esc(p.short)}">${esc(p.question)}</a></h2><p class="m">${[p.author && esc(p.author.name), esc(pday(p.created_at)), PKIND[p.kind]].filter(Boolean).join(' · ')}</p>${teaserHtml(teasers[i], p.kind, p.labels || [], p.tiers)}</li>`).join('')}</ol>` : ''}
 <h3>Open polls</h3><ol>${latest.filter((p) => !p.featured).map(li).join('') || '<li>No open polls yet.</li>'}</ol>
 ${closed.length ? `<h3>Recently closed</h3><ol>${closed.map(li).join('')}</ol>` : ''}
 <footer>Updated ${esc(new Date().toUTCString())}. The book: <a href="${base}">app.darkbluebook.com</a> · <a href="${base}news">News</a> · <a href="${base}privacy">Privacy</a></footer>
@@ -287,6 +298,8 @@ function embedHtml(p, base, sb) {
     body = `<div class="avg"><strong>${avg}</strong> <span>average out of ${labels.length} · ${t} vote${t === 1 ? '' : 's'}</span></div>
 <div class="hist">${counts.map((n, i) => `<a class="hc" href="${url}" target="_blank" rel="noopener" data-c="1" title="${esc(labels[i])}: ${n}"><span class="hn">${n || ''}</span><i style="height:${Math.round(n / mx * 100)}%;background:${pcol('scale', i, labels.length)}"></i><span class="hl">${esc(labels[i])}</span></a>`).join('')}</div>
 ${p.low_label || p.high_label ? `<div class="ends"><span>1 = ${esc(p.low_label || '')}</span><span>${labels.length} = ${esc(p.high_label || '')}</span></div>` : ''}`;
+  } else if (p.kind === 'tier') {
+    body = `<a href="${url}" target="_blank" rel="noopener" data-c="1" style="color:inherit;text-decoration:none">${tierBoard(p.tiers, labels, p.avgs)}</a><p class="tot">${t} vote${t === 1 ? '' : 's'}${t ? ` · ${listNote(p.kind)}` : ''}</p>`;
   } else if (p.kind === 'multi' || p.kind === 'rank') {
     body = `<ul class="opts">${listRows(p.kind, labels, counts, p.avgs, t).map((x, n) => `<li><a href="${url}" target="_blank" rel="noopener" data-c="1"><span class="l">${p.kind === 'rank' && t ? `<b>${n + 1}</b> ` : ''}${esc(x.label)}</span><span class="bar"><i style="width:${x.w}%;background:${pcol(p.kind, x.i, labels.length)}"></i></span><span class="pc">${t ? x.t : ''}</span></a></li>`).join('')}</ul>
 <p class="tot">${t} vote${t === 1 ? '' : 's'}${t ? ` · ${listNote(p.kind)}` : ''}</p>`;
@@ -297,6 +310,7 @@ ${p.low_label || p.high_label ? `<div class="ends"><span>1 = ${esc(p.low_label |
   }
   return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>${esc(p.question)}</title><style>
+${TIER_CSS}
 :root{--ink:#0e1d3a;--muted:#5a6680;--line:#dde3ee;--surface:#fff;--navy:#12264d}
 @media (prefers-color-scheme:dark){:root{--ink:#e8edf7;--muted:#9aa6bf;--line:#2a3550;--surface:#111d36;--navy:#8db4ff}}
 *{box-sizing:border-box}html,body{margin:0;background:transparent}body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
