@@ -428,11 +428,11 @@
       ${takesBlock(p)}
       ${c.edit && p.options.some(o => o.other) ? othersBlock(p) : ''}
       ${c.embed || c.own ? embedBlock(p) : ''}
+      ${H.qr ? qrBlock(p) : ''}
       ${c.results ? respBlock(p) : ''}
       ${c.results ? cutBlock(p) : ''}
       ${mod}
-      ${S.qrOpen ? qrBlock(p) : ''}
-      <div class="acts"><button type="button" class="btn" data-ct-copy="1">Copy link</button>${H.qr ? `<button type="button" class="btn" data-ct-qr="1" aria-expanded="${!!S.qrOpen}">QR code</button>` : ''}${H.signedIn() ? '<button type="button" class="btn" data-ct-dup="1" title="A new poll with the same answers, to edit before you post it">Duplicate</button>' : ''}${c.edit ? '<button type="button" class="btn" data-ct-editon="1">Edit poll</button>' : ''}${c.own && !p.hidden ? `<button type="button" class="btn" data-ct-withdraw="1">${p.as_ref ? 'Withdraw this poll' : 'Withdraw my poll'}</button>` : ''}${H.signedIn() ? '<button type="button" class="btn" data-ct-report="1">Report this poll</button>' : ''}<button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`;
+      <div class="acts"><button type="button" class="btn" data-ct-copy="1">Copy link</button>${H.signedIn() ? '<button type="button" class="btn" data-ct-dup="1" title="A new poll with the same answers, to edit before you post it">Duplicate</button>' : ''}${c.edit ? '<button type="button" class="btn" data-ct-editon="1">Edit poll</button>' : ''}${c.own && !p.hidden ? `<button type="button" class="btn" data-ct-withdraw="1">${p.as_ref ? 'Withdraw this poll' : 'Withdraw my poll'}</button>` : ''}${H.signedIn() ? '<button type="button" class="btn" data-ct-report="1">Report this poll</button>' : ''}<button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`;
   }
 
   /* QR codes (D, 22 Dec 2026: "Good for people who produce video for non-phone devices"): a code that opens the poll,
@@ -446,11 +446,12 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 2 * m} ${n + 2 * m}" shape-rendering="crispEdges" role="img" aria-label="QR code for this poll"><rect width="100%" height="100%" fill="${bg || '#fff'}"/><path d="${d}" fill="${fg || '#0b1630'}"/></svg>`;
   }
   function qrBlock(p) {
+    if (!S.qrOpen) return `<section class="ct-sec ct-qr"><h3>QR code for this poll</h3><p class="ct-note">For video, TV, slides and print: viewers scan it with their phone to vote.</p><div class="acts"><button type="button" class="btn" data-ct-qr="1" aria-expanded="false">Get the QR code</button></div></section>`;
     const url = qrLink(p.short), svg = qrSvgOf(url);
     return `<section class="ct-sec ct-qr"><h3>QR code for this poll</h3>
       <p class="ct-note">Put it on screen in a video, on TV, on a slide or in print: viewers scan it with their phone and land on the poll to vote. It opens <span class="ct-mono">${e(url)}</span></p>
       <div class="ct-qrbox">${svg || '<p class="ct-note">Drawing the code…</p>'}</div>
-      ${svg ? `<div class="acts"><button type="button" class="btn go" data-ct-qrdl="tile">Overlay for video (see-through PNG)</button><button type="button" class="btn" data-ct-qrdl="slide">Full-screen slide (1920 × 1080)</button><button type="button" class="btn" data-ct-qrdl="svg">SVG for designers</button></div>
+      ${svg ? `<div class="acts"><button type="button" class="btn go" data-ct-qrdl="tile">Overlay for video (see-through PNG)</button><button type="button" class="btn" data-ct-qrdl="slide">Landscape slide (16:9, 1920 × 1080)</button><button type="button" class="btn" data-ct-qrdl="tall">Portrait card (9:16, 1080 × 1920)</button><button type="button" class="btn" data-ct-qrdl="svg">SVG for designers</button></div>
       <p class="ct-note">For video: keep the code at least a fifth of the screen's height and on screen for five seconds or more, and keep the white tile behind it over moving footage.</p>` : ''}</section>`;
   }
   function qrDownload(kind) {
@@ -472,6 +473,15 @@
       draw(x, 40, 40, W - 80);
       x.fillStyle = '#12264d'; x.textAlign = 'center'; x.font = '700 62px "IBM Plex Sans",system-ui,sans-serif'; x.fillText('Scan to vote', W / 2, W + 40);
       if (site) { x.fillStyle = '#5a6680'; x.font = '400 34px "IBM Plex Sans",system-ui,sans-serif'; x.fillText(site, W / 2, W + 100); }
+    } else if (kind === 'tall') {   /* 9:16 card for phone-shaped video (Reels, Shorts, TikTok, Stories): question on top, big code below */
+      const W = 1080, H2 = 1920, qs = 820; cv.width = W; cv.height = H2;
+      x.fillStyle = '#12264d'; x.fillRect(0, 0, W, H2); x.textAlign = 'center';
+      x.fillStyle = '#9fb3d9'; x.font = '600 40px "IBM Plex Sans",system-ui,sans-serif'; x.fillText((site ? site + ' · ' : '') + 'Poll', W / 2, 220);
+      x.fillStyle = '#ffffff'; x.font = '600 72px "Newsreader",Georgia,serif';
+      const lines = wrap(x, p.question, W - 160).slice(0, 5); lines.forEach((l, i) => x.fillText(l, W / 2, 360 + i * 88));
+      const qy = Math.max(360 + lines.length * 88 + 40, 820); draw(x, (W - qs) / 2, qy, qs);
+      x.fillStyle = '#f2b880'; x.font = '700 64px "IBM Plex Sans",system-ui,sans-serif'; x.fillText('Scan to vote', W / 2, qy + qs + 110);
+      x.fillStyle = '#9fb3d9'; x.font = '400 32px "IBM Plex Sans",system-ui,sans-serif'; x.fillText(url.replace(/^https?:\/\//, ''), W / 2, H2 - 90, W - 120);
     } else {                  /* 16:9 slide: the question on the left, the code on the right */
       const W = 1920, H2 = 1080, qs = 760; cv.width = W; cv.height = H2;
       x.fillStyle = '#12264d'; x.fillRect(0, 0, W, H2);
@@ -482,7 +492,7 @@
       x.fillStyle = '#f2b880'; x.font = '700 54px "IBM Plex Sans",system-ui,sans-serif'; x.fillText('Scan to vote →', 120, H2 - 170);
       x.fillStyle = '#9fb3d9'; x.font = '400 34px "IBM Plex Sans",system-ui,sans-serif'; x.fillText(url.replace(/^https?:\/\//, ''), 120, H2 - 110);
     }
-    cv.toBlob(b => { if (b) save(b, base + (kind === 'tile' ? ' overlay' : ' slide') + '.png'); }, 'image/png');
+    cv.toBlob(b => { if (b) save(b, base + (kind === 'tile' ? ' overlay' : kind === 'tall' ? ' portrait' : ' slide') + '.png'); }, 'image/png');
   }
 
   /* D, 13 Dec 2026: make it clear you can change your vote, and that every change is recorded */
