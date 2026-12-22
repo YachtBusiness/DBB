@@ -17,6 +17,8 @@
      upgradeHtml()            -> HTML for the paid crosstab offer (shown to people who can't cut results)
      pageOptions()            -> [{ref, label}] pages an editor can show a poll on (optional; organisations, teams…)
      maxOptions               -> most answers a pick-one poll may have (optional; default 10; match the host's max_options)
+     qr(text)                 -> a QR code object (getModuleCount, isDark) for text, or null while it loads (optional)
+     qrUrl(short)             -> address a QR code opens (optional; default shareUrl)
      homeTitle                -> heading of the polls home page (optional; default 'Polls')
      shareUrl(short)          -> full address of a poll
      embedUrl(short)          -> address of the poll's embed page (for other websites)
@@ -84,7 +86,7 @@
       if (!S.pages && H.signedIn()) { S.pages = 'loading'; H.rpc('ct_my_pages', {}).then(r => { S.pages = r || []; H.render(); }).catch(() => { S.pages = []; }); } return true; }
     if (/^poll=[a-z0-9]{8}$/.test(hash)) { const c = hash.slice(5); S.view = 'poll'; S.msg = ''; S.pending = null;
       if (S.short !== c) { S.short = c; S.poll = null; S.cut = null; S.dim = ''; S.resp = null; S.respOpt = null; S.respGroup = null; S.respAll = false; }
-      S.editing = false; S.rmIdx = null; S.otherOpen = null; S.draft = null; S.sel = null; S.tview = 'all'; S.spread = false; S.draftOther = null; S.reRank = false; loadPoll(); return true; }
+      S.editing = false; S.rmIdx = null; S.otherOpen = null; S.draft = null; S.sel = null; S.tview = 'all'; S.spread = false; S.draftOther = null; S.reRank = false; S.qrOpen = false; loadPoll(); return true; }
     return false;
   }
   const hash = () => S.view === 'poll' && S.short ? '#poll=' + S.short : S.view === 'new' ? '#polls-new' : S.view === 'archive' ? '#polls-archive' : '#polls';
@@ -429,7 +431,58 @@
       ${c.results ? respBlock(p) : ''}
       ${c.results ? cutBlock(p) : ''}
       ${mod}
-      <div class="acts"><button type="button" class="btn" data-ct-copy="1">Copy link</button>${H.signedIn() ? '<button type="button" class="btn" data-ct-dup="1" title="A new poll with the same answers, to edit before you post it">Duplicate</button>' : ''}${c.edit ? '<button type="button" class="btn" data-ct-editon="1">Edit poll</button>' : ''}${c.own && !p.hidden ? `<button type="button" class="btn" data-ct-withdraw="1">${p.as_ref ? 'Withdraw this poll' : 'Withdraw my poll'}</button>` : ''}${H.signedIn() ? '<button type="button" class="btn" data-ct-report="1">Report this poll</button>' : ''}<button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`;
+      ${S.qrOpen ? qrBlock(p) : ''}
+      <div class="acts"><button type="button" class="btn" data-ct-copy="1">Copy link</button>${H.qr ? `<button type="button" class="btn" data-ct-qr="1" aria-expanded="${!!S.qrOpen}">QR code</button>` : ''}${H.signedIn() ? '<button type="button" class="btn" data-ct-dup="1" title="A new poll with the same answers, to edit before you post it">Duplicate</button>' : ''}${c.edit ? '<button type="button" class="btn" data-ct-editon="1">Edit poll</button>' : ''}${c.own && !p.hidden ? `<button type="button" class="btn" data-ct-withdraw="1">${p.as_ref ? 'Withdraw this poll' : 'Withdraw my poll'}</button>` : ''}${H.signedIn() ? '<button type="button" class="btn" data-ct-report="1">Report this poll</button>' : ''}<button type="button" class="btn" data-ct-home="1">All polls</button></div></div>`;
+  }
+
+  /* QR codes (D, 22 Dec 2026: "Good for people who produce video for non-phone devices"): a code that opens the poll,
+     to put on screen in a video, on TV, on a slide or in print. Three downloads: a see-through overlay tile, a full 16:9
+     slide, and an SVG for designers. Anyone can make one: it's only the poll's link. */
+  const qrLink = sh => (H.qrUrl ? H.qrUrl(sh) : H.shareUrl(sh));
+  function qrSvgOf(text, fg, bg) {
+    const q = H.qr(text); if (!q) return '';
+    const n = q.getModuleCount(), m = 4; let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 2 * m} ${n + 2 * m}" shape-rendering="crispEdges" role="img" aria-label="QR code for this poll"><rect width="100%" height="100%" fill="${bg || '#fff'}"/><path d="${d}" fill="${fg || '#0b1630'}"/></svg>`;
+  }
+  function qrBlock(p) {
+    const url = qrLink(p.short), svg = qrSvgOf(url);
+    return `<section class="ct-sec ct-qr"><h3>QR code for this poll</h3>
+      <p class="ct-note">Put it on screen in a video, on TV, on a slide or in print: viewers scan it with their phone and land on the poll to vote. It opens <span class="ct-mono">${e(url)}</span></p>
+      <div class="ct-qrbox">${svg || '<p class="ct-note">Drawing the code…</p>'}</div>
+      ${svg ? `<div class="acts"><button type="button" class="btn go" data-ct-qrdl="tile">Overlay for video (see-through PNG)</button><button type="button" class="btn" data-ct-qrdl="slide">Full-screen slide (1920 × 1080)</button><button type="button" class="btn" data-ct-qrdl="svg">SVG for designers</button></div>
+      <p class="ct-note">For video: keep the code at least a fifth of the screen's height and on screen for five seconds or more, and keep the white tile behind it over moving footage.</p>` : ''}</section>`;
+  }
+  function qrDownload(kind) {
+    const p = S.poll; if (!p) return; const url = qrLink(p.short), q = H.qr(url); if (!q) return;
+    const site = H.siteName ? H.siteName() : '';
+    const base = (p.question.replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 60) || 'Poll') + ' - QR';
+    const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
+    if (kind === 'svg') return save(new Blob([qrSvgOf(url)], { type: 'image/svg+xml' }), base + '.svg');
+    const n = q.getModuleCount(), quiet = 4;
+    const draw = (x, ox, oy, size) => { const cell = Math.floor(size / (n + 2 * quiet)), s2 = cell * (n + 2 * quiet), dx = Math.round(ox + (size - s2) / 2), dy = Math.round(oy + (size - s2) / 2);
+      x.fillStyle = '#ffffff'; x.fillRect(dx, dy, s2, s2); x.fillStyle = '#0b1630';
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect(dx + (c + quiet) * cell, dy + (r + quiet) * cell, cell, cell); };
+    const wrap = (x, text, maxW) => { const words = text.split(/\s+/), lines = []; let l = '';
+      for (const w of words) { const t = l ? l + ' ' + w : w; if (x.measureText(t).width > maxW && l) { lines.push(l); l = w; } else l = t; } if (l) lines.push(l); return lines; };
+    const cv = document.createElement('canvas'), x = cv.getContext('2d');
+    if (kind === 'tile') {   /* white rounded tile on a see-through picture: drop it over video */
+      const W = 720, H2 = 900; cv.width = W; cv.height = H2;
+      x.fillStyle = '#ffffff'; const r = 40; x.beginPath(); x.moveTo(r, 0); x.arcTo(W, 0, W, H2, r); x.arcTo(W, H2, 0, H2, r); x.arcTo(0, H2, 0, 0, r); x.arcTo(0, 0, W, 0, r); x.closePath(); x.fill();
+      draw(x, 40, 40, W - 80);
+      x.fillStyle = '#12264d'; x.textAlign = 'center'; x.font = '700 62px "IBM Plex Sans",system-ui,sans-serif'; x.fillText('Scan to vote', W / 2, W + 40);
+      if (site) { x.fillStyle = '#5a6680'; x.font = '400 34px "IBM Plex Sans",system-ui,sans-serif'; x.fillText(site, W / 2, W + 100); }
+    } else {                  /* 16:9 slide: the question on the left, the code on the right */
+      const W = 1920, H2 = 1080, qs = 760; cv.width = W; cv.height = H2;
+      x.fillStyle = '#12264d'; x.fillRect(0, 0, W, H2);
+      draw(x, W - 120 - qs, (H2 - qs) / 2, qs);
+      x.fillStyle = '#9fb3d9'; x.font = '600 40px "IBM Plex Sans",system-ui,sans-serif'; x.fillText((site ? site + ' · ' : '') + 'Poll', 120, 200);
+      x.fillStyle = '#ffffff'; x.font = '600 76px "Newsreader",Georgia,serif';
+      wrap(x, p.question, W - qs - 360).slice(0, 6).forEach((l, i) => x.fillText(l, 120, 330 + i * 92));
+      x.fillStyle = '#f2b880'; x.font = '700 54px "IBM Plex Sans",system-ui,sans-serif'; x.fillText('Scan to vote →', 120, H2 - 170);
+      x.fillStyle = '#9fb3d9'; x.font = '400 34px "IBM Plex Sans",system-ui,sans-serif'; x.fillText(url.replace(/^https?:\/\//, ''), 120, H2 - 110);
+    }
+    cv.toBlob(b => { if (b) save(b, base + (kind === 'tile' ? ' overlay' : ' slide') + '.png'); }, 'image/png');
   }
 
   /* D, 13 Dec 2026: make it clear you can change your vote, and that every change is recorded */
@@ -683,6 +736,8 @@
             S.poll = await H.rpc('ct_edit_option', { p_short: S.short, p_action: 'add', p_label: l, p_ref: refOf(l) }); S.msg = 'Answer added.'; }
         } catch (x) { S.msg = errText(x.message); }
         H.render(); return; }
+      if (t.closest('[data-ct-qr]')) { ev.preventDefault(); S.qrOpen = !S.qrOpen; H.render(); return; }
+      if (b = t.closest('[data-ct-qrdl]')) { ev.preventDefault(); qrDownload(b.dataset.ctQrdl); return; }
       if (t.closest('[data-ct-copy]')) { ev.preventDefault(); try { await navigator.clipboard.writeText(H.shareUrl(S.short)); S.msg = 'Link copied.'; } catch (x) { S.msg = H.shareUrl(S.short); } H.render(); return; }
       if (t.closest('[data-ct-report]')) { ev.preventDefault(); H.report(S.short); return; }
     });

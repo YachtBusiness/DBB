@@ -9,7 +9,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://app.darkbluebook.com/og.jpg">
 <title>The Dark Blue Book</title>
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="crosstabs/crosstabs.css?v=20261217b">
+<link rel="stylesheet" href="crosstabs/crosstabs.css?v=20261222a">
 <link rel="alternate" type="application/rss+xml" title="The Dark Blue Book: yacht racing news" href="/news.xml"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#12264d"><link rel="icon" href="/icons/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Dark Blue Book"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 /* Layout: one working screen. A chart table (the graph) with a reference page beside it, like a pilot book open next to the chart. */
@@ -455,7 +455,7 @@ body.in .join .acct[data-acct]{display:none}
 
 
 <!-- bump ?v= whenever the crosstabs module changes, so browsers fetch the new copy -->
-<script src="crosstabs/crosstabs.js?v=20261217b"></script>
+<script src="crosstabs/crosstabs.js?v=20261222a"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script>
 (function(){
@@ -1784,7 +1784,7 @@ function myCardCode(){if(!ME||ME.status!=='member')return'';const u=nUid();
   if(MYINVITE&&MYINVITE!=='loading'&&MYINVITE.code){try{localStorage.setItem(MYCARD_KEY,JSON.stringify({u,code:MYINVITE.code}))}catch(e){}return MYINVITE.code}
   try{const k=JSON.parse(localStorage.getItem(MYCARD_KEY)||'null');if(k&&k.u===u&&/^[a-z0-9]{8}$/.test(k.code))return k.code}catch(e){}return''}
 function loadQr(){if(typeof qrcode==='function'||QR_STATE)return;QR_STATE='loading';const s=document.createElement('script');s.src='/vendor/qrcode.js';
-  s.onload=()=>{QR_STATE='ok';if(mode==='mine')render();if(document.getElementById('cardfull'))cardFull()};s.onerror=()=>{QR_STATE='';};document.head.appendChild(s)}
+  s.onload=()=>{QR_STATE='ok';if(mode==='mine'||mode==='polls')render();if(document.getElementById('cardfull'))cardFull()};s.onerror=()=>{QR_STATE='';};document.head.appendChild(s)}
 function qrOf(t){const q=qrcode(0,'M');q.addData(t);q.make();return q}
 function qrSvg(t,label){if(typeof qrcode!=='function'){loadQr();return'<p class="note">Drawing your code…</p>'}
   const q=qrOf(t),n=q.getModuleCount(),m=4;let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;
@@ -2706,6 +2706,9 @@ if(window.Crosstabs)Crosstabs.init({
   maxOptions:20,
   pageOptions:()=>CT_PAGES||(CT_PAGES=[...E.values()].filter(e=>e.type!=='person'&&e.type!=='group').map(e=>({ref:e.id,label:e.name})).sort((a,b)=>a.label.localeCompare(b.label))),
   shareUrl:ctPollUrl,
+  qr:t=>{if(typeof qrcode!=='function'){loadQr();return null}return qrOf(t)},
+  qrUrl:s=>(IS_SANDBOX||location.hostname!=='app.darkbluebook.com'?location.origin+'/':'https://app.darkbluebook.com/')+'#poll='+s,
+  siteName:()=>'The Dark Blue Book',
   embedUrl:s=>ctPollUrl(s)+'/embed',
   embedScript:()=>(IS_SANDBOX||location.hostname!=='app.darkbluebook.com'?location.origin+'/':'https://app.darkbluebook.com/')+'crosstabs/embed.js',
   embedUpgradeHtml:()=>`<p class="ct-note">Paid members can show their polls on other websites, such as your club’s or organisation’s own site, with the overall result and a link back here to vote.</p><div class="acts"><button type="button" class="btn go" data-tomine="1">Become a paid member</button></div>`,
