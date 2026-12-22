@@ -2,6 +2,10 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 0.6 Marketplace, Messages, cards, fans · 0.7 polls · **1.0 (14 Dec 2026): the book as it stands, called 1.0 by D** · 1.x next: organisations ready for B2B, the public launch of membership, events and intros. Small fixes are 1.0.1, 1.0.2 and so on; new features 1.1, 1.2.
 
+## 1.4.0 (22 December 2026)
+
+- QR codes for polls (D, 22 Dec: "Good for people who produce video for non-phone devices"): a QR code for this poll section on every poll page, after the embed section, open to everyone. The code opens the poll in the app (`#poll=<code>`). Downloads drawn in the browser: a see-through overlay tile (720 × 900 PNG), a 16:9 slide (1920 × 1080), a 9:16 portrait card (1080 × 1920) and an SVG. Host options `qr`, `qrUrl`, `siteName` in the crosstabs module; uses the self-hosted qrcode-generator. No database change. Service worker cache `dbb-1.4.0`.
+
 ## 1.3.0 (17 December 2026)
 
 - Tiers (D, 17 Dec), poll kind `tier`: put each option in a tier, best first. 2 to 7 tiers, A to F unless renamed (`polls.tiers`). Tap a tier to place the highlighted option, or drag. Options can be left out. Result: the average tier among those who placed it, with the spread. No Other, no right answer.
