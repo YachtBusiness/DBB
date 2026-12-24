@@ -2,6 +2,10 @@
 
 Version plan: 0.1 public map live · 0.2 editing moves to Supabase · 0.3 sign-in, applications and claims · 0.4 paid features (contact details for paid members, extra profile links, job board, organisation editing, verified roles), switched on by editors before payments · 0.5 payments (Stripe, tiers, prices) · 0.6 Marketplace, Messages, cards, fans · 0.7 polls · **1.0 (14 Dec 2026): the book as it stands, called 1.0 by D** · 1.x next: organisations ready for B2B, the public launch of membership, events and intros. Small fixes are 1.0.1, 1.0.2 and so on; new features 1.1, 1.2.
 
+## 1.4.2 (24 December 2026)
+
+- The owner's editor-only account shows the book's logo on polls and takes instead of a blank photo (D, 24 Dec). `crosstabs_host.person` returns the app file `/icons/icon-180.png` for the owner; the app reads a photo starting with "/" as its own file. Migration 20261224000001. Service worker cache `dbb-1.4.2`.
+
 ## 1.4.1 (24 December 2026)
 
 - People lists (D, 24 Dec): someone with several links to the same entry appears once, with the events folded underneath (e.g. Adam Minoprio on Riptide Racing); on a person, each team or organisation appears once the same way. Mixed roles share the row and each event line names its own. Section counts, signed-out ones included, count people or teams rather than links. People links only; no database change. Service worker cache `dbb-1.4.1`.

@@ -1863,7 +1863,7 @@ async function setCE(u,on,b){b.disabled=true;try{await rpc('set_community_editor
     msg=on?`They’re a community editor now${paysOwn?' (they already pay, so no free access was added)':', with free paid access for 12 months'}. ${sent?'They’ve been emailed about it.':'The email to them didn’t go: use Send the email again.'} They’ll see the editing tools next time they sign in or reload.`:'Community editor role removed. Any free access runs to its end date.'}
   catch(e){const t=String(e.message);msg='Not changed: '+(/ce_is_editor/.test(t)?'they’re already an editor.':/ce_not_member/.test(t)?'only accepted members can be community editors.':t.slice(0,140))}render()}
 let PROFILES=new Map(),EDITOR_ROLES=[],IS_OWNER=false,MEMBERS_BY_ENTITY=new Map(),pdraft=null,photoBusy='';
-const photoUrl=p=>p?`${SB_URL}/storage/v1/object/public/avatars/${p}`:'';
+const photoUrl=p=>!p?'':p[0]==='/'?p:`${SB_URL}/storage/v1/object/public/avatars/${p}`; /* "/…" is a file of the app: the owner's logo */
 const SILHOUETTE=`<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="30" r="13" fill="currentColor"/><path d="M14 72c2-15 13-23 26-23s24 8 26 23" fill="currentColor"/></svg>`;
 const avatar=(path,name,cls='')=>path?`<img class="av ${cls}" crossorigin="anonymous" src="${esc(photoUrl(path))}" alt="${esc(name)}" width="400" height="400" loading="lazy">`:`<span class="av ph ${cls}" role="img" aria-label="No photo yet">${SILHOUETTE}</span>`;
 const monthYear=d=>d?new Date(d).toLocaleDateString('en-GB',{month:'short',year:'numeric'}):'';
@@ -3975,6 +3975,7 @@ panel.addEventListener('click',async e=>{const b=e.target.closest('[data-push]')
    "editors" lines show only to signed-in editors. CHANGELOG.md keeps the technical detail. */
 const UPD_HASH='update';
 const UPDATES=[
+ {v:'1.4.2',d:'2026-12-24',t:'A logo for the Editor',i:['On polls, the Editor account now shows the book’s logo instead of a blank photo.']},
  {v:'1.4.1',d:'2026-12-24',t:'Tidier people lists',i:['Each person now appears once on a team, event or organisation, with their events folded underneath. Open it to see each one.',
    'On a person’s entry, each team or organisation appears once in the same way.']},
  {v:'1.4.0',d:'2026-12-22',t:'QR codes for polls',i:['Every poll has a QR code, for video, TV, slides and print: viewers scan it with their phone and land on the poll to vote.',
