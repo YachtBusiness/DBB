@@ -172,6 +172,11 @@ h2{font-family:var(--display);font-weight:600;font-size:28px;line-height:1.12;ma
 h3{font-size:11px;letter-spacing:.09em;text-transform:uppercase;font-weight:600;margin:0 0 6px;display:flex;align-items:center;gap:7px}
 h3 b{width:14px;border-top:2px solid}
 ul.rel{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+ul.rel li.many.soon>.rl::after{content:'Upcoming'}ul.rel li.many:not(.soon)>.rl::after{content:none}ul.rel li.many>.rl,ul.rel li>details.evs{grid-column:1/-1}
+ul.rel details.evs>summary{display:list-item;list-style:disclosure-closed inside;font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;background:none;border-radius:0;margin:0;padding:3px 0;color:var(--muted);cursor:pointer}
+ul.rel details.evs[open]>summary{list-style-type:disclosure-open}ul.rel details.evs>summary::after{content:none}
+ul.rel li.many ul.evl li.past{opacity:1}
+ul.evl{list-style:none;margin:2px 0 0;padding:0 0 0 12px;border-left:2px solid var(--line)}ul.rel ul.evl li{padding:5px 0;border:0}
 ul.rel li{padding:9px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px}
 /* Membership offers on the Dashboard: name and price, line, button stacked (the two-column list squashed them; D, 6 Dec 2026) */
 ul.rel.plans li{display:flex;flex-direction:column;align-items:flex-start;gap:4px}ul.rel.plans li .acts{margin-top:4px}ul.rel.plans .btn{white-space:nowrap}
@@ -705,6 +710,22 @@ function row(l,me){const out=l.from===me,o=E.get(out?l.to:l.from);if(!o)return''
   const ctx=l.context&&E.get(l.context)?`<span>in ${esc(E.get(l.context).name)}</span>`:'',w=when(l);
   return`<li class="${ended(l)?'past':ahead(l)?'soon':''}"><div class="rl">${out?role+who:who+role}</div>${canEdit||ceLink(l)?`<button type="button" class="mini" data-editlink="${esc(l.id)}">Edit</button>`:''}
     <div class="meta">${ctx}${w?`<span>${esc(w)}</span>`:''}${l.note?`<span>${esc(l.note)}</span>`:''}${src(l)}</div></li>`}
+/* D, 24 Dec 2026: in people lists each person (or, on a person, each team) appears once; the events fold out underneath */
+const EVS_OPEN=new Set();
+const otherEnd=(l,me)=>l.from===me?l.to:l.from;
+const pplKey=(l,me)=>(CATS[l.cat]?l.cat:'str')==='ppl'?(l.from===me?'>':'<')+otherEnd(l,me):l.id;
+function byOther(links,me){const m=new Map();for(const l of links){const k=pplKey(l,me);m.has(k)?m.get(k).push(l):m.set(k,[l])}return[...m]}
+function rows(links,me,sect){return byOther(links,me).map(([k,g])=>g.length>1?groupRow(g,me,sect+' '+me+' '+k):row(g[0],me)).join('')}
+function groupRow(g,me,key){const out=g[0].from===me,o=E.get(otherEnd(g[0],me));if(!o)return'';
+  const roles=new Map();for(const l of g){const r=l.role.trim().toLowerCase();if(!roles.has(r))roles.set(r,l.role.trim())}
+  const who=`<button type="button" class="ent" data-go="${esc(o.id)}">${esc(o.name)}</button>`,role=`<span class="role">${esc([...roles.values()].join(', '))}</span>`;
+  const ev=l=>l.context&&E.get(l.context),day=l=>(ev(l)&&ev(l).startDate)||l.start||'';
+  const n=new Set(g.filter(ev).map(l=>l.context)).size,label=n?n+(n>1?' events':' event'):g.length+' entries';
+  const lines=g.slice().sort((a,b)=>day(b).localeCompare(day(a))||(ev(a)?ev(a).name:'').localeCompare(ev(b)?ev(b).name:'')).map(l=>{const c=ev(l),w=when(l);
+    return`<li class="${ended(l)?'past':ahead(l)?'soon':''}"><div class="rl">${c?`<button type="button" class="ent" data-go="${esc(c.id)}">${esc(c.name)}</button>`:'<span>No event given</span>'}${roles.size>1?`<span class="role">${esc(l.role)}</span>`:''}</div>${canEdit||ceLink(l)?`<button type="button" class="mini" data-editlink="${esc(l.id)}">Edit</button>`:''}
+      <div class="meta">${w?`<span>${esc(w)}</span>`:''}${l.note?`<span>${esc(l.note)}</span>`:''}${src(l)}</div></li>`}).join('');
+  return`<li class="many${g.every(ended)?' past':g.every(ahead)?' soon':''}"><div class="rl">${out?role+who:who+role}</div><details class="evs" data-evs="${esc(key)}"${EVS_OPEN.has(key)?' open':''}><summary>${label}</summary><ul class="evl">${lines}</ul></details></li>`}
+document.addEventListener('toggle',ev=>{const d=ev.target;if(!d.dataset||!d.dataset.evs)return;d.open?EVS_OPEN.add(d.dataset.evs):EVS_OPEN.delete(d.dataset.evs)},true);
 function timeline(mine,me){const d=mine.filter(l=>yr(l.start)!=null||yr(l.end)!=null);if(d.length<2)return'';
   const ys=d.flatMap(l=>[yr(l.start),yr(l.end)]).filter(v=>v!=null),min=Math.min(...ys),max=Math.max(NOW,...ys),span=max-min+1;
   const rows=d.slice().sort((a,b)=>(yr(a.start)||min)-(yr(b.start)||min)).map(l=>{const a=yr(l.start)==null?min:yr(l.start),b=yr(l.end)==null?max:yr(l.end),o=E.get(l.from===me?l.to:l.from);
@@ -777,12 +798,12 @@ function render(){navMark();
   if(sel){const e=E.get(sel),mine=L.filter(l=>l.from===sel||l.to===sel).sort((a,b)=>(active(b)-active(a))||((yr(b.start)||0)-(yr(a.start)||0)));let h='';
     const past=mine.filter(ended),cur=mine.filter(l=>!ended(l));
     for(const c of ['ppl','spon','own','str']){const g=cur.filter(l=>(CATS[l.cat]?l.cat:'str')===c);
-      if(g.length)h+=`<details class="grp"${h?'':' open data-nav="links"'}><summary><b style="border-color:var(--c-${c})"></b>${c==='ppl'&&e.type==='person'?'Role':CATS[c]} <span class="cnt">${g.length}</span></summary><ul class="rel">${g.map(l=>row(l,sel)).join('')}</ul></details>`}
+      if(g.length)h+=`<details class="grp"${h?'':' open data-nav="links"'}><summary><b style="border-color:var(--c-${c})"></b>${c==='ppl'&&e.type==='person'?'Role':CATS[c]} <span class="cnt">${byOther(g,sel).length}</span></summary><ul class="rel">${rows(g,sel,'now')}</ul></details>`}
     h+=attOfGroup(e);h+=fanOfGroup(e);
     /* D, 13 Dec 2026: a member's polls at the bottom, below Fan of */
     /* D, 13 Dec 2026: organisations, teams, clubs and events show the polls posted as them */
     if((e.type!=='person'||PROFILES.has(e.id))&&window.Crosstabs){const cb=Crosstabs.personBlock('e:'+e.id,{page:e.type!=='person'});if(cb)h+=`<details class="grp ctgrp"><summary><b style="border-color:var(--muted)"></b>Polls</summary>${cb}</details>`}
-    if(past.length)h+=`<details class="grp"><summary><b style="border-color:var(--muted)"></b>Past <span class="cnt">${past.length}</span></summary><ul class="rel">${past.map(l=>row(l,sel)).join('')}</ul></details>`;
+    if(past.length)h+=`<details class="grp"><summary><b style="border-color:var(--muted)"></b>Past <span class="cnt">${byOther(past,sel).length}</span></summary><ul class="rel">${rows(past,sel,'past')}</ul></details>`;
     panel.innerHTML=`<div><div class="kind"><i style="background:${tvar(e)}"></i>${esc(kindLabel(e))}${e.sectors.length?`<span class="sec">${esc(e.sectors.join(' \u00b7 '))}</span>`:''}${e.origin==='member'?'<span class="chip mem">added by member</span>':''}${e.country?`<span class="cc">${esc(e.country)}</span>`:''}</div>${canEdit&&e.origin==='member'?`<div class="owner"><span>Added by a member${e.sectorNote?': “'+esc(e.sectorNote)+'”':''}. Check it, then</span><button type="button" class="btn" data-promote="entities" data-pid="${esc(e.id)}">Mark as checked</button></div>`:''}
       <h2>${esc(e.name)}</h2>${bmkButton(e)}${fanButton(e)}${eventDatesBlock(e)}${e.note?`<p class="note">${esc(e.note)}</p>`:''}</div>${attendBlock(e)}${profileBlock(e)}${pqOfBlock(e)}${e.type!=='org'?aboutBlock(e):''}${e.type!=='org'?notesBlock({entity:e.id}):''}${e.type!=='org'?newsBlock(e):''}${orgProfileBlock(e)}${e.type==='org'?aboutBlock(e):''}${e.type==='org'?notesBlock({entity:e.id}):''}${latestBlock(e)}${e.type==='org'?newsBlock(e):''}${jobsOrgBlock(e)}${m}
       ${offersGroups(e)}${h||'<p class="note">No links recorded yet.</p>'}${fansBlock(e)}${(t=>t?`<details class="tld"><summary>Timeline</summary>${t}</details>`:'')(timeline(mine,sel))}${tools}${ceTools}<div class="acts"><button type="button" class="btn" data-go="">Back to overview</button>${window.claude?'':'<button type="button" class="btn" data-copy="1">Copy link</button>'}<button type="button" class="btn" data-report="1">Report an error</button></div>${aboutFoot(e)}`;
@@ -1505,8 +1526,8 @@ function seesLinks(){return !!auth&&(canEdit||hasHome()||!!(ME&&(ME.status==='pe
 function linkTip(d){return d.ptip&&!seesLinks()?d.ptip:d.tip}
 function refreshTips(){try{linkG.selectAll('path').select('title').text(d=>linkTip(d))}catch(e){}if(mode==='view'&&sel)render()}
 function publicEntry(e,tools,m){const mine=L.filter(l=>l.from===e.id||l.to===e.id),past=mine.filter(ended),cur=mine.filter(l=>!ended(l));
-  const rows=['ppl','spon','own','str'].map(c=>[c,cur.filter(l=>(CATS[l.cat]?l.cat:'str')===c).length]).filter(x=>x[1]);
-  const cnts=rows.map(([c,n])=>`<li><b style="border-color:var(--c-${c})"></b>${c==='ppl'&&e.type==='person'?'Role':CATS[c]} <span class="cnt">${n}</span></li>`).join('')+(past.length?`<li><b style="border-color:var(--muted)"></b>Past <span class="cnt">${past.length}</span></li>`:'');
+  const rows=['ppl','spon','own','str'].map(c=>[c,byOther(cur.filter(l=>(CATS[l.cat]?l.cat:'str')===c),e.id).length]).filter(x=>x[1]);
+  const cnts=rows.map(([c,n])=>`<li><b style="border-color:var(--c-${c})"></b>${c==='ppl'&&e.type==='person'?'Role':CATS[c]} <span class="cnt">${n}</span></li>`).join('')+(past.length?`<li><b style="border-color:var(--muted)"></b>Past <span class="cnt">${byOther(past,e.id).length}</span></li>`:'');
   const p=PROFILES.get(e.id);let bio='';
   if(p)bio=`<section class="prof">${avatar(p.photo_path,p.name)}<div class="pbody">${memberBadge(p)}${p.bio?`<p class="pbio">${esc(p.bio)}</p>`:''}</div></section>`;
   else if(e.type==='org'&&(e.logo||e.about))bio=`<section class="prof org">${e.logo?`<img class="logo" crossorigin="anonymous" src="${esc(logoUrl(e.logo))}" alt="${esc(e.name)} logo" loading="lazy">`:''}<div class="pbody">${e.about?`<p class="pbio">${esc(e.about)}</p>`:''}</div></section>`;
